@@ -13,5 +13,5 @@
     "allowJs": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["client", "server", "models", "vitest.setup.ts"]
+  "include": ["client", "server", "models", "tests", "vitest.setup.ts"]
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { getPhaseCopy, getPhaseName } from './phaseCopy'
-import { startSession } from './timer'
+import { getPhaseCopy, getPhaseName } from '../../../client/lib/phaseCopy'
+import { startSession } from '../../../client/lib/timer'
 
 const focus = startSession(1, 25, 5, 0)
 

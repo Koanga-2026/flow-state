@@ -4,7 +4,7 @@ import {
   parseId,
   parseNewSession,
   parseSessionUpdate,
-} from './sessions'
+} from '../../../server/validators/sessions'
 
 describe('parseId', () => {
   it('accepts positive whole numbers', () => {

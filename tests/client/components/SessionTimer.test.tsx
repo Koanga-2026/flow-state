@@ -2,9 +2,9 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { ActiveSession } from '../../models/activeSession'
-import { startSession } from '../lib/timer'
-import SessionTimer from './SessionTimer'
+import type { ActiveSession } from '../../../models/activeSession'
+import { startSession } from '../../../client/lib/timer'
+import SessionTimer from '../../../client/components/SessionTimer'
 
 const running = startSession(1, 25, 5, 0)
 

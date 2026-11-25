@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ActiveSession } from '../../models/activeSession'
+import type { ActiveSession } from '../../../models/activeSession'
 import {
   advanceSession,
   focusSeconds,
@@ -9,7 +9,7 @@ import {
   startSession,
   toProgressUpdate,
   togglePause,
-} from './timer'
+} from '../../../client/lib/timer'
 
 // A 25/5 session whose focus started at 0 and ends at 1,500,000 ms
 const session: ActiveSession = startSession(1, 25, 5, 0)

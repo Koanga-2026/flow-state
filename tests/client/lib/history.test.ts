@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { makeSession } from '../test/fixtures'
-import { isAbandoned, visibleSessions } from './history'
+import { makeSession } from '../../helpers/fixtures'
+import { isAbandoned, visibleSessions } from '../../../client/lib/history'
 
 const abandoned = makeSession({
   id: 3,

@@ -71,7 +71,6 @@ client/
   hooks/       React Query hooks and the session, clock and music hooks
   lib/         pure helpers: timer maths, formatting, recovery storage
   styles/      CSS
-  test/        test helpers (fake fetch, fixtures)
 server/
   db/          Knex connection, migrations, seeds and query functions
   routes/      Express routers
@@ -79,7 +78,12 @@ server/
   server.ts    Express app
   index.ts     starts the server
 models/        TypeScript types shared by client and server
+tests/
+  client/      tests for client code, same folders as client/
+  server/      tests for server code, same folders as server/
+  helpers/     shared test helpers (fake fetch, fixtures)
 ```
 
-Tests sit next to the code they test (`*.test.ts` / `*.test.tsx`).
+Each test file mirrors the path of the code it tests, e.g.
+`client/lib/timer.ts` is tested by `tests/client/lib/timer.test.ts`.
 See `CONVENTIONS.md` in the team docs for code style and commit rules.

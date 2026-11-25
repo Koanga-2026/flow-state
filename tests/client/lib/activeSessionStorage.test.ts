@@ -5,8 +5,8 @@ import {
   isActiveSession,
   loadActiveSession,
   storeActiveSession,
-} from './activeSessionStorage'
-import { startSession } from './timer'
+} from '../../../client/lib/activeSessionStorage'
+import { startSession } from '../../../client/lib/timer'
 
 const session = startSession(7, 25, 5, 0)
 

@@ -1,7 +1,7 @@
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import connection from '../db/connection'
-import server from '../server'
+import connection from '../../../server/db/connection'
+import server from '../../../server/server'
 
 beforeAll(async () => {
   await connection.migrate.latest()

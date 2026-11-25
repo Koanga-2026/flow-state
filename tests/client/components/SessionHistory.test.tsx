@@ -2,10 +2,10 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { makeSession } from '../test/fixtures'
-import { mockFetch } from '../test/mockFetch'
-import { renderWithQuery } from '../test/renderWithQuery'
-import SessionHistory from './SessionHistory'
+import { makeSession } from '../../helpers/fixtures'
+import { mockFetch } from '../../helpers/mockFetch'
+import { renderWithQuery } from '../../helpers/renderWithQuery'
+import SessionHistory from '../../../client/components/SessionHistory'
 
 const sessions = [
   makeSession({ id: 2, theme: 'ocean', total_focus_seconds: 1500 }),

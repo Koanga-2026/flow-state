@@ -1,10 +1,10 @@
 import request from 'supertest'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import * as db from '../db/sessions'
-import server from '../server'
+import * as db from '../../../server/db/sessions'
+import server from '../../../server/server'
 
 // Every db function fails, to check each route answers with a 500
-vi.mock('../db/sessions')
+vi.mock('../../../server/db/sessions')
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})

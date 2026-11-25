@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import connection from './connection'
-import * as db from './sessions'
+import connection from '../../../server/db/connection'
+import * as db from '../../../server/db/sessions'
 
 beforeAll(async () => {
   await connection.migrate.latest()

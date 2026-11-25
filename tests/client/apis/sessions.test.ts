@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bodyOf, mockFetch } from '../test/mockFetch'
-import { makeSession } from '../test/fixtures'
+import { bodyOf, mockFetch } from '../../helpers/mockFetch'
+import { makeSession } from '../../helpers/fixtures'
 import {
   ApiError,
   addSession,
@@ -8,7 +8,7 @@ import {
   getSessionById,
   getSessions,
   updateSession,
-} from './sessions'
+} from '../../../client/apis/sessions'
 
 describe('sessions api', () => {
   it('getSessions fetches the list', async () => {

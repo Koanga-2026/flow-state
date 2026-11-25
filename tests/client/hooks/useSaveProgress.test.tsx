@@ -3,11 +3,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import * as api from '../apis/sessions'
-import { startSession } from '../lib/timer'
-import useSaveProgress from './useSaveProgress'
+import * as api from '../../../client/apis/sessions'
+import { startSession } from '../../../client/lib/timer'
+import useSaveProgress from '../../../client/hooks/useSaveProgress'
 
-vi.mock('../apis/sessions')
+vi.mock('../../../client/apis/sessions')
 
 function wrapper({ children }: { children: ReactNode }) {
   return (

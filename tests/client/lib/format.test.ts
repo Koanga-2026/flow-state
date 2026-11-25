@@ -5,7 +5,7 @@ import {
   formatTime,
   pluraliseIntervals,
   wholeMinutes,
-} from './format'
+} from '../../../client/lib/format'
 
 describe('capitalise', () => {
   it('upper-cases the first letter', () => {

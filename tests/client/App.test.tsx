@@ -2,16 +2,16 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import App from './App'
-import { SESSION_STORAGE_KEY } from './lib/activeSessionStorage'
-import { startSession } from './lib/timer'
-import { makeSession } from './test/fixtures'
-import { bodyOf, mockFetch } from './test/mockFetch'
-import { renderWithQuery } from './test/renderWithQuery'
+import App from '../../client/App'
+import { SESSION_STORAGE_KEY } from '../../client/lib/activeSessionStorage'
+import { startSession } from '../../client/lib/timer'
+import { makeSession } from '../helpers/fixtures'
+import { bodyOf, mockFetch } from '../helpers/mockFetch'
+import { renderWithQuery } from '../helpers/renderWithQuery'
 
 // jsdom cannot play audio, so swap in a silent stand-in
 const chime = vi.fn()
-vi.mock('./lib/audio', () => ({
+vi.mock('../../client/lib/audio', () => ({
   SessionAudio: class {
     playFocus = async () => {}
     playBreak = async () => {}
