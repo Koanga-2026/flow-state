@@ -1,3 +1,8 @@
+// Pseudocode:
+//   whenever the session or the time changes
+//     no session -> tab title "Flowstate — Room to focus"
+//     session    -> tab title "<time left> · <phase> — Flowstate"
+
 import { useEffect } from 'react'
 import type { ActiveSession } from '../../models/activeSession'
 import { formatTime } from '../lib/format'

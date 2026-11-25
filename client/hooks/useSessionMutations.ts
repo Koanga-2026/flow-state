@@ -1,3 +1,8 @@
+// Pseudocode:
+//   useAddSession    -> POST a new session
+//   useDeleteSession -> DELETE a session by id
+//   after either succeeds -> mark the session log stale so it reloads
+
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { addSession, deleteSession } from '../apis/sessions'
 import { SESSIONS_KEY } from './useSessions'

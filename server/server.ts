@@ -1,3 +1,12 @@
+// Pseudocode:
+//   create the Express app
+//   -> read JSON request bodies (max 8kb)
+//   -> send /api/v1/sessions requests to the sessions router
+//   -> any other /api path -> 404 JSON
+//   -> in production, also serve the built React app from dist/
+//      (and send index.html for any other page so refreshes work)
+//   -> bad or oversized JSON -> 400/413 JSON instead of an HTML error
+
 import express from 'express'
 import type { ErrorRequestHandler } from 'express'
 import { resolve } from 'node:path'

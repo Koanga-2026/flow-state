@@ -1,3 +1,6 @@
+// Pseudocode:
+//   render a friendly placeholder for when the session log is empty
+
 function EmptyHistory() {
   return (
     <div className="empty">

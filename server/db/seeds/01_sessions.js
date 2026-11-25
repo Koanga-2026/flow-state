@@ -1,3 +1,8 @@
+// Pseudocode:
+//   delete every session
+//   -> insert three sample sessions (two finished, one unfinished)
+//   -> on Postgres, move the id counter past the sample ids
+
 export async function seed(knex) {
   await knex('sessions').del()
   await knex('sessions').insert([

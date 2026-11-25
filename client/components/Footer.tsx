@@ -1,3 +1,6 @@
+// Pseudocode:
+//   render the page footer: a tagline on the left, the team name on the right
+
 function Footer() {
   return (
     <footer>

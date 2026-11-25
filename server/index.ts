@@ -1,3 +1,8 @@
+// Pseudocode:
+//   load settings from .env (if there is one)
+//   -> read PORT (default 3000)
+//   -> start the Express server listening on that port
+
 import 'dotenv/config'
 import server from './server'
 

@@ -1,3 +1,6 @@
+// Pseudocode:
+//   render the home screen heading and the short welcome text
+
 function Intro() {
   return (
     <div className="intro">

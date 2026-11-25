@@ -1,3 +1,11 @@
+// Pseudocode:
+//   up   -> create the sessions table:
+//             id, focus and break minutes, theme,
+//             intervals completed, total focus seconds,
+//             optional image and music links,
+//             started, ended (empty until finished) and created times
+//   down -> drop the sessions table (undo)
+
 export async function up(knex) {
   await knex.schema.createTable('sessions', (table) => {
     table.increments('id').primary()

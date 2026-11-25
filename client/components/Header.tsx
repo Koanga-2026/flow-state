@@ -1,3 +1,8 @@
+// Pseudocode:
+//   render the brand link (back to home) and the tagline
+//   -> render the sound button showing "Sound on" or "Sound off"
+//   -> clicking it calls onToggleSound
+
 interface Props {
   isSoundOn: boolean
   onToggleSound: () => void

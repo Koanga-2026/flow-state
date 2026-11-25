@@ -1,7 +1,7 @@
 import type { ActiveSession } from '../../models/activeSession'
 import type { SessionUpdate } from '../../models/session'
 
-// How the timer works (pseudocode):
+// Pseudocode (how the timer works):
 //   - A running phase stores a `deadline` timestamp instead of counting down,
 //     so the timer stays correct even if the tab sleeps.
 //   - Pausing stores the seconds left in `remaining`; resuming turns that

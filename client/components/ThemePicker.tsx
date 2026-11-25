@@ -1,3 +1,10 @@
+// Pseudocode:
+//   for each theme (forest, ocean, dusk)
+//     -> render a button with a colour swatch and the theme name
+//     -> mark it pressed if it is the chosen theme
+//     -> clicking it calls onChange with that theme
+//   disable every button while a session is starting
+
 import { THEMES } from '../../models/session'
 import type { Theme } from '../../models/session'
 import { capitalise } from '../lib/format'

@@ -1,3 +1,7 @@
+// Pseudocode:
+//   whenever the theme changes
+//   -> set <body data-theme="..."> so the CSS recolours the page
+
 import { useEffect } from 'react'
 import type { Theme } from '../../models/session'
 

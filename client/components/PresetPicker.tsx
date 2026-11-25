@@ -1,3 +1,9 @@
+// Pseudocode:
+//   for each preset (Quick 15/3, Classic 25/5, Deep 50/10)
+//     -> render a button showing its name and lengths
+//     -> mark it pressed when both current lengths match it
+//     -> clicking it calls onPick with its focus and break lengths
+
 export const PRESETS = [
   { label: 'Quick', focus: 15, rest: 3 },
   { label: 'Classic', focus: 25, rest: 5 },

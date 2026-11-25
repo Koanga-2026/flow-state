@@ -1,3 +1,10 @@
+// Pseudocode:
+//   list the themes and the longest allowed focus and break lengths
+//   SessionData   -> what the client sends to start a session
+//   Session       -> a saved row from the database (adds id, progress, times)
+//   SessionUpdate -> the fields a PATCH is allowed to change
+//   both the client and the server import these, so they always agree
+
 export const THEMES = ['forest', 'ocean', 'dusk'] as const
 export type Theme = (typeof THEMES)[number]
 

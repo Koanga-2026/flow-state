@@ -1,3 +1,9 @@
+// Pseudocode:
+//   shared   -> where the migrations and seeds folders are
+//   development -> SQLite file server/db/dev.sqlite3
+//   test        -> SQLite in memory (fresh and fast for every test run)
+//   production  -> Postgres, using the DATABASE_URL environment variable
+
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 

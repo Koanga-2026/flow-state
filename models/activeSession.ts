@@ -1,3 +1,10 @@
+// Pseudocode:
+//   describe the timer that runs in the browser:
+//     which session it belongs to, focus and break lengths,
+//     the current phase, when the phase ends, whether it is paused,
+//     and the focus time and intervals completed so far
+//   this shape is also what gets saved to localStorage
+
 export type Phase = 'focus' | 'break' | 'ready'
 
 // The running timer, kept in the browser (and localStorage) only

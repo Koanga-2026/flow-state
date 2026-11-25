@@ -1,3 +1,12 @@
+// Pseudocode:
+//   getPhaseCopy(session)
+//     ready  -> "A moment well spent" words + BREAK caption
+//     break  -> "Room to reset" words + BREAK caption
+//     focus  -> "Time to focus" words (or "Take your time" when paused)
+//               + FOCUS caption
+//     caption also shows the interval number, e.g. INTERVAL 02
+//   getPhaseName(session) -> 'Focus', 'Breathe' or 'Ready' for the tab title
+
 import type { ActiveSession } from '../../models/activeSession'
 
 export interface PhaseCopy {

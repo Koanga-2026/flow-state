@@ -1,3 +1,8 @@
+// Pseudocode:
+//   render the home section
+//   -> the welcome text on one side
+//   -> the start form on the other, passing the theme and start handlers through
+
 import type { Theme } from '../../models/session'
 import Intro from './Intro'
 import SetupForm from './SetupForm'

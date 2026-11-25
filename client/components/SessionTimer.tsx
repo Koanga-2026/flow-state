@@ -1,3 +1,10 @@
+// Pseudocode:
+//   pick the words for the current phase (focus, paused, break, ready)
+//   -> render the label, title and subtitle
+//   -> render the countdown ring
+//   -> if the break is over: show "next focus or finish" buttons
+//      otherwise: show pause/resume and finish buttons
+
 import type { ActiveSession } from '../../models/activeSession'
 import { getPhaseCopy } from '../lib/phaseCopy'
 import ProgressRing from './ProgressRing'

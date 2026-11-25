@@ -1,3 +1,10 @@
+// Pseudocode:
+//   when shown -> move keyboard focus to "Start next focus"
+//   render two buttons:
+//     "Start next focus" -> onContinue
+//     "Finish for now"   -> onFinish
+//   disable both while a save is in progress
+
 import { useEffect, useRef } from 'react'
 
 interface Props {

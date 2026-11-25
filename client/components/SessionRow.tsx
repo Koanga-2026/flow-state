@@ -1,3 +1,13 @@
+// Pseudocode:
+//   render a collapsible row for one session
+//   summary  -> theme, start time, focus minutes, status
+//               (Saved / In progress / Unfinished)
+//   details  -> focus and break lengths, completed intervals
+//            -> a delete button, unless this is the running session
+//   clicking delete -> ask "are you sure?" -> if yes call onDelete(id)
+//   while any row is deleting -> disable delete buttons,
+//                                show "Deleting…" on that row
+
 import type { Session } from '../../models/session'
 import {
   capitalise,

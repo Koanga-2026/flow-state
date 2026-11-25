@@ -1,3 +1,10 @@
+// Pseudocode:
+//   notify(message)
+//     -> show the message
+//     -> cancel any earlier hide timer
+//     -> start a new timer that clears the message after `durationMs`
+//   when the component unmounts -> cancel the timer
+
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type Notify = (message: string) => void

@@ -1,3 +1,11 @@
+// Pseudocode:
+//   small display helpers, each takes a value and returns text or a number:
+//     capitalise        'forest' -> 'Forest'
+//     formatTime        seconds -> 'MM:SS'
+//     wholeMinutes      seconds -> whole minutes (rounded down)
+//     formatStartedAt   ISO date -> 'Nov 25, 4:00 PM' (viewer's time zone)
+//     pluraliseIntervals 1 -> '1 completed interval', 2 -> '2 ... intervals'
+
 // 'forest' -> 'Forest'
 export function capitalise(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1)

@@ -1,3 +1,8 @@
+// Pseudocode:
+//   render a labelled number input for minutes (1 to max)
+//   -> keep the value as text so the box can be empty while typing
+//   -> every change calls onChange with the new text
+
 interface Props {
   id: string
   label: string

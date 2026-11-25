@@ -1,3 +1,10 @@
+// Pseudocode:
+//   when shown -> move keyboard focus to the pause button
+//   render two buttons:
+//     "Pause session" / "Resume session" -> onPause
+//     "Finish session"                   -> onFinish
+//   disable both while a save is in progress
+
 import { useEffect, useRef } from 'react'
 
 interface Props {
