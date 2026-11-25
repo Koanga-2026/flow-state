@@ -64,3 +64,42 @@ test('music starts immediately, reuses an authorised player, and resumes without
     else Reflect.deleteProperty(globalThis, 'Audio')
   }
 })
+
+test('a cancelled play request is ignored, other errors are passed on', async () => {
+  const abort = Object.assign(new Error('cancelled'), { name: 'AbortError' })
+  let failure: Error = abort
+  class FailingAudio {
+    src = ''
+    paused = true
+    async play() {
+      throw failure
+    }
+    pause() {}
+  }
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'Audio')
+  Object.defineProperty(globalThis, 'Audio', {
+    configurable: true,
+    value: FailingAudio,
+  })
+  try {
+    const audio = new SessionAudio()
+    await audio.playFocus()
+    failure = new Error('NotAllowedError')
+    await assert.rejects(audio.playBreak(), /NotAllowedError/)
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'Audio', original)
+    else Reflect.deleteProperty(globalThis, 'Audio')
+  }
+})
+
+test('chime does nothing when the browser has no Web Audio', () => {
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {},
+  })
+  try {
+    assert.doesNotThrow(() => new SessionAudio().chime())
+  } finally {
+    Reflect.deleteProperty(globalThis, 'window')
+  }
+})

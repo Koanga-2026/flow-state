@@ -1,3 +1,13 @@
+// Plays the session music and the end-of-interval chime.
+//
+// Pseudocode:
+//   - One <audio> player is reused for the whole visit. Browsers only let
+//     audio start after a click, and reusing the player keeps that
+//     permission for later phases.
+//   - playFocus / playBreak: switch track only if it changed (so resuming
+//     continues where it left off), then play on a loop.
+//   - chime: three short rising notes made with the Web Audio API.
+//   - If audio is unavailable, the timer still works silently.
 export class SessionAudio {
   private context?: AudioContext
   private player?: HTMLAudioElement
