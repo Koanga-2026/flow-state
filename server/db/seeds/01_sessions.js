@@ -35,4 +35,11 @@ export async function seed(knex) {
       created_at: '2026-11-22T20:00:00.000Z',
     },
   ])
+  // Postgres does not move its id counter when ids are given, so point it
+  // past the seeded rows or the next new session would reuse id 1
+  if (knex.client.config.client === 'pg') {
+    await knex.raw(
+      "SELECT setval(pg_get_serial_sequence('sessions', 'id'), (SELECT MAX(id) FROM sessions))",
+    )
+  }
 }

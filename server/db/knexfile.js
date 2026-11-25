@@ -22,4 +22,12 @@ export default {
     useNullAsDefault: true,
     connection: { filename: ':memory:' },
   },
+
+  // Render (or any host) provides DATABASE_URL for its Postgres database
+  production: {
+    ...shared,
+    client: 'pg',
+    connection: process.env.DATABASE_URL,
+    pool: { min: 2, max: 10 },
+  },
 }
