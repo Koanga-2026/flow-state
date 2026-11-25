@@ -14,7 +14,7 @@ async function request<T>(
   })
   if (!response.ok) {
     const error = await response.json()
-    throw new Error(error.error || 'Could not save your session')
+    throw new Error(error.message || 'Could not save your session')
   }
   return response.status === 204 ? (undefined as T) : response.json()
 }
@@ -29,7 +29,7 @@ export const sessionsApi = {
       theme,
     }),
   save: (session: ActiveSession, finished = false) =>
-    request<Session>(`/${session.id}`, 'PATCH', {
+    request<void>(`/${session.id}`, 'PATCH', {
       intervals_completed: session.intervals,
       total_focus_seconds: focusSeconds(session),
       ...(finished ? { ended_at: new Date().toISOString() } : {}),

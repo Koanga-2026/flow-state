@@ -7,9 +7,9 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "node server/server.ts",
+    "dev": "concurrently -n client,server -c cyan,magenta \"vite\" \"tsx watch server/index.ts\"",
     "build": "tsc --noEmit && vite build",
-    "start": "NODE_ENV=production node server/server.ts",
+    "start": "NODE_ENV=production tsx server/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "prestart": "npm run build",
@@ -17,13 +17,16 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:watch": "vitest",
-    "knex": "knex --knexfile ./server/db/knexfile.js"
+    "knex": "knex --knexfile ./server/db/knexfile.js",
+    "predev": "npm run knex migrate:latest"
   },
   "dependencies": {
     "better-sqlite3": "12.4.1",
+    "express": "5.1.0",
     "knex": "3.1.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
+    "tsx": "4.20.6",
     "vite": "6.4.6"
   },
   "devDependencies": {
@@ -31,15 +34,19 @@
     "@testing-library/jest-dom": "6.8.0",
     "@testing-library/react": "16.3.0",
     "@testing-library/user-event": "14.6.1",
+    "@types/express": "5.0.3",
     "@types/node": "22.20.5",
     "@types/react": "18.3.31",
     "@types/react-dom": "^18.3.0",
+    "@types/supertest": "6.0.3",
     "@vitejs/plugin-react": "4.7.0",
+    "concurrently": "9.2.1",
     "eslint": "9.39.5",
     "eslint-plugin-react-hooks": "5.2.0",
     "globals": "16.5.0",
     "jsdom": "26.1.0",
     "prettier": "3.6.2",
+    "supertest": "7.1.4",
     "typescript": "5.9.3",
     "typescript-eslint": "8.46.2",
     "vitest": "3.2.4"

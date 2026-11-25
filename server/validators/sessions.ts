@@ -1,0 +1,102 @@
+import {
+  MAX_BREAK_MINUTES,
+  MAX_FOCUS_MINUTES,
+  THEMES,
+} from '../../models/session'
+import type { SessionData, SessionUpdate, Theme } from '../../models/session'
+
+// Pseudocode:
+//   parseId           -> turn "12" into 12, anything else into null
+//   parseNewSession   -> check focus/break are whole numbers in range,
+//                        theme is a known theme (default forest),
+//                        image/music links are http(s) URLs or missing;
+//                        return clean data, or null if anything is wrong
+//   parseSessionUpdate -> keep only the fields a PATCH may change,
+//                        check each one, null if none given or any invalid
+
+export function parseId(value: string): number | null {
+  const id = Number(value)
+  return Number.isInteger(id) && id > 0 ? id : null
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isWholeNumberBetween(value: unknown, min: number, max: number) {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= min &&
+    value <= max
+  )
+}
+
+function isTheme(value: unknown): value is Theme {
+  return THEMES.includes(value as Theme)
+}
+
+export function isHttpUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  try {
+    const url = new URL(value)
+    return url.protocol === 'http:' || url.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+function isOptionalUrl(value: unknown) {
+  return value === undefined || value === null || isHttpUrl(value)
+}
+
+function isOptionalTimestamp(value: unknown) {
+  return (
+    value === null ||
+    (typeof value === 'string' && !Number.isNaN(Date.parse(value)))
+  )
+}
+
+export function parseNewSession(body: unknown): SessionData | null {
+  if (!isObject(body)) return null
+  const { focus_minutes, break_minutes, image_url, audio_url } = body
+  const theme = body.theme ?? 'forest'
+
+  if (!isWholeNumberBetween(focus_minutes, 1, MAX_FOCUS_MINUTES)) return null
+  if (!isWholeNumberBetween(break_minutes, 1, MAX_BREAK_MINUTES)) return null
+  if (!isTheme(theme)) return null
+  if (!isOptionalUrl(image_url) || !isOptionalUrl(audio_url)) return null
+
+  return {
+    focus_minutes: focus_minutes as number,
+    break_minutes: break_minutes as number,
+    theme,
+    image_url: (image_url as string | undefined) ?? null,
+    audio_url: (audio_url as string | undefined) ?? null,
+  }
+}
+
+const updateCheckers: Record<keyof SessionUpdate, (value: unknown) => boolean> =
+  {
+    intervals_completed: (value) =>
+      isWholeNumberBetween(value, 0, Number.MAX_SAFE_INTEGER),
+    total_focus_seconds: (value) =>
+      isWholeNumberBetween(value, 0, Number.MAX_SAFE_INTEGER),
+    ended_at: isOptionalTimestamp,
+    image_url: isOptionalUrl,
+    audio_url: isOptionalUrl,
+  }
+
+export function parseSessionUpdate(body: unknown): SessionUpdate | null {
+  if (!isObject(body)) return null
+  const fields = Object.keys(updateCheckers).filter(
+    (field) => field in body,
+  ) as (keyof SessionUpdate)[]
+
+  if (fields.length === 0) return null
+  if (!fields.every((field) => updateCheckers[field](body[field]))) return null
+
+  return Object.fromEntries(
+    fields.map((field) => [field, body[field]]),
+  ) as SessionUpdate
+}
