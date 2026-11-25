@@ -1,6 +1,15 @@
 import type { ActiveSession } from '../../models/activeSession'
+import type { SessionUpdate } from '../../models/session'
 
-export const SESSION_STORAGE_KEY = 'flowstate-active-v1'
+// How the timer works (pseudocode):
+//   - A running phase stores a `deadline` timestamp instead of counting down,
+//     so the timer stays correct even if the tab sleeps.
+//   - Pausing stores the seconds left in `remaining`; resuming turns that
+//     back into a new deadline.
+//   - When focus reaches 0 -> add a full interval to the total and start
+//     the break.
+//   - When the break reaches 0 -> stop at 'ready' and wait for the user to
+//     start the next focus or finish.
 
 export function remainingSeconds(
   session: ActiveSession,
@@ -11,19 +20,67 @@ export function remainingSeconds(
     : Math.max(0, (session.deadline - now) / 1000)
 }
 
+// Focus seconds so far: earlier intervals plus the current one
 export function focusSeconds(session: ActiveSession, now = Date.now()): number {
   if (session.phase !== 'focus') return session.total
-  return (
-    session.total +
-    Math.max(0, Math.round(session.focus * 60 - remainingSeconds(session, now)))
-  )
+  const phaseSeconds = session.focus * 60
+  const elapsed = Math.round(phaseSeconds - remainingSeconds(session, now))
+  return session.total + Math.max(0, elapsed)
 }
 
-export function formatTime(seconds: number): string {
-  const rounded = Math.ceil(seconds)
-  return `${String(Math.floor(rounded / 60)).padStart(2, '0')}:${String(rounded % 60).padStart(2, '0')}`
+export function startSession(
+  id: number,
+  focus: number,
+  rest: number,
+  now = Date.now(),
+): ActiveSession {
+  return {
+    id,
+    focus,
+    rest,
+    phase: 'focus',
+    deadline: now + focus * 60_000,
+    paused: false,
+    remaining: focus * 60,
+    total: 0,
+    intervals: 0,
+  }
 }
 
+export function togglePause(
+  session: ActiveSession,
+  now = Date.now(),
+): ActiveSession {
+  if (session.paused) {
+    return {
+      ...session,
+      deadline: now + session.remaining * 1000,
+      paused: false,
+    }
+  }
+  return { ...session, remaining: remainingSeconds(session, now), paused: true }
+}
+
+export function freezeSession(
+  session: ActiveSession,
+  now = Date.now(),
+): ActiveSession {
+  return { ...session, remaining: remainingSeconds(session, now), paused: true }
+}
+
+export function startNextFocus(
+  session: ActiveSession,
+  now = Date.now(),
+): ActiveSession {
+  return {
+    ...session,
+    phase: 'focus',
+    deadline: now + session.focus * 60_000,
+    paused: false,
+  }
+}
+
+// Returns the same object when nothing changed, so callers can compare
 export function advanceSession(
   session: ActiveSession,
   now = Date.now(),
@@ -46,26 +103,15 @@ export function advanceSession(
   return { ...session, phase: 'ready', remaining: 0, paused: true }
 }
 
-export function isActiveSession(value: unknown): value is ActiveSession {
-  if (!value || typeof value !== 'object') return false
-  const session = value as ActiveSession
-  return (
-    Number.isInteger(session.id) &&
-    session.id > 0 &&
-    ['focus', 'break', 'ready'].includes(session.phase) &&
-    typeof session.paused === 'boolean' &&
-    Number.isFinite(session.deadline) &&
-    Number.isFinite(session.focus) &&
-    session.focus > 0 &&
-    session.focus <= 180 &&
-    Number.isFinite(session.rest) &&
-    session.rest > 0 &&
-    session.rest <= 60 &&
-    Number.isFinite(session.remaining) &&
-    session.remaining >= 0 &&
-    Number.isInteger(session.total) &&
-    session.total >= 0 &&
-    Number.isInteger(session.intervals) &&
-    session.intervals >= 0
-  )
+// The PATCH body that saves this session's progress
+export function toProgressUpdate(
+  session: ActiveSession,
+  isFinished = false,
+  now = Date.now(),
+): SessionUpdate {
+  return {
+    intervals_completed: session.intervals,
+    total_focus_seconds: focusSeconds(session, now),
+    ...(isFinished ? { ended_at: new Date(now).toISOString() } : {}),
+  }
 }

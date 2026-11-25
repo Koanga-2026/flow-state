@@ -1,44 +1,62 @@
-import type { ActiveSession } from '../../models/activeSession'
-import type { Session, Theme } from '../../models/session'
-import { focusSeconds } from '../lib/timer'
+import type { Session, SessionData, SessionUpdate } from '../../models/session'
 
+const rootUrl = '/api/v1/sessions'
+
+// An error from the API that remembers the HTTP status (e.g. 404)
+export class ApiError extends Error {
+  status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+// Pseudocode:
+//   send the request with a JSON body (if any)
+//   if the response is not OK -> read its { message } and throw an ApiError
+//   if the response is 204 No Content -> return nothing
+//   otherwise -> return the parsed JSON
 async function request<T>(
-  path = '',
+  path: string,
   method = 'GET',
-  data?: unknown,
+  body?: unknown,
 ): Promise<T> {
-  const response = await fetch(`/api/v1/sessions${path}`, {
+  const response = await fetch(`${rootUrl}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json' },
-    body: data === undefined ? undefined : JSON.stringify(data),
+    body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!response.ok) {
-    const error = await response.json()
-    throw new Error(error.message || 'Could not save your session')
+    const error = await response.json().catch(() => ({}))
+    throw new ApiError(
+      error.message || 'Something went wrong. Please try again.',
+      response.status,
+    )
   }
   return response.status === 204 ? (undefined as T) : response.json()
 }
 
-export const sessionsApi = {
-  list: () => request<Session[]>(),
-  get: (id: number) => request<Session>(`/${id}`),
-  create: (focus: number, rest: number, theme: Theme) =>
-    request<Session>('', 'POST', {
-      focus_minutes: focus,
-      break_minutes: rest,
-      theme,
-    }),
-  save: (session: ActiveSession, finished = false) =>
-    request<void>(`/${session.id}`, 'PATCH', {
-      intervals_completed: session.intervals,
-      total_focus_seconds: focusSeconds(session),
-      ...(finished ? { ended_at: new Date().toISOString() } : {}),
-    }),
-  remove: (id: number) => request<void>(`/${id}`, 'DELETE'),
+export function getSessions(): Promise<Session[]> {
+  return request<Session[]>('')
 }
 
-export function errorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : 'Something went wrong. Please try again.'
+export function getSessionById(id: number): Promise<Session> {
+  return request<Session>(`/${id}`)
+}
+
+export function addSession(data: SessionData): Promise<Session> {
+  return request<Session>('', 'POST', data)
+}
+
+export function updateSession(
+  id: number,
+  changes: SessionUpdate,
+): Promise<void> {
+  return request<void>(`/${id}`, 'PATCH', changes)
+}
+
+export function deleteSession(id: number): Promise<void> {
+  return request<void>(`/${id}`, 'DELETE')
 }

@@ -1,6 +1,6 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { SessionAudio } from './audio.ts'
+import { SessionAudio } from './audio'
 
 test('music starts immediately, reuses an authorised player, and resumes without restarting', async () => {
   const players: FakeAudio[] = []

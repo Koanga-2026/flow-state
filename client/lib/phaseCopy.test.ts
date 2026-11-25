@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest'
+import { getPhaseCopy, getPhaseName } from './phaseCopy'
+import { startSession } from './timer'
+
+const focus = startSession(1, 25, 5, 0)
+
+describe('getPhaseCopy', () => {
+  it('encourages focus while running', () => {
+    expect(getPhaseCopy(focus)).toMatchObject({
+      label: 'TIME TO FOCUS',
+      title: 'Just this moment.',
+      caption: 'FOCUS / INTERVAL 01',
+    })
+  })
+
+  it('changes the words while paused', () => {
+    expect(getPhaseCopy({ ...focus, paused: true }).label).toBe(
+      'TAKE YOUR TIME',
+    )
+  })
+
+  it('shows break words during a break', () => {
+    const copy = getPhaseCopy({ ...focus, phase: 'break', intervals: 1 })
+    expect(copy.label).toBe('ROOM TO RESET')
+    expect(copy.caption).toBe('BREAK / INTERVAL 02')
+  })
+
+  it('invites the next interval when ready', () => {
+    expect(getPhaseCopy({ ...focus, phase: 'ready' }).title).toBe(
+      'Ready when you are.',
+    )
+  })
+})
+
+describe('getPhaseName', () => {
+  it('names each phase for the tab title', () => {
+    expect(getPhaseName(focus)).toBe('Focus')
+    expect(getPhaseName({ ...focus, phase: 'break' })).toBe('Breathe')
+    expect(getPhaseName({ ...focus, phase: 'ready' })).toBe('Ready')
+  })
+})
