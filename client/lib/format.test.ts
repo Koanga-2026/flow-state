@@ -43,8 +43,12 @@ describe('pluraliseIntervals', () => {
 })
 
 describe('formatStartedAt', () => {
-  it('includes the month and day', () => {
-    expect(formatStartedAt('2026-11-20T12:00:00.000Z')).toMatch(/Nov/)
-    expect(formatStartedAt('2026-11-20T12:00:00.000Z')).toMatch(/20/)
+  it('shows the month, day and time in the viewer’s time zone', () => {
+    // Built from local time so the test passes in any time zone
+    const started = new Date(2026, 10, 20, 9, 5).toISOString()
+
+    expect(formatStartedAt(started)).toMatch(/Nov/)
+    expect(formatStartedAt(started)).toMatch(/20/)
+    expect(formatStartedAt(started)).toMatch(/9:05/)
   })
 })
