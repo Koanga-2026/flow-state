@@ -6,8 +6,8 @@ import {
   formatTime,
   isActiveSession,
   remainingSeconds,
-} from '../src/timer.ts'
-import type { ActiveSession } from '../src/types.ts'
+} from './timer.ts'
+import type { ActiveSession } from '../../models/session.ts'
 
 const session: ActiveSession = {
   id: 1,

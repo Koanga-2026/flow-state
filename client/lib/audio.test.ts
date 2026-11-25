@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { SessionAudio } from '../src/audio.ts'
+import { SessionAudio } from './audio.ts'
 
 test('music starts immediately, reuses an authorised player, and resumes without restarting', async () => {
   const players: FakeAudio[] = []

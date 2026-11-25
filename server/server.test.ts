@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Readable } from 'node:stream'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { createSessionApi } from '../server.ts'
+import { createSessionApi } from './server.ts'
 
 test('session API validates, saves, lists and deletes SQLite records', async () => {
   const api = createSessionApi(':memory:')

@@ -1,4 +1,4 @@
-import type { ActiveSession } from './types'
+import type { ActiveSession } from '../../models/session'
 
 export const SESSION_STORAGE_KEY = 'flowstate-active-v1'
 

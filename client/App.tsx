@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { errorMessage, sessionsApi } from './api'
-import { SessionAudio } from './audio'
+import { errorMessage, sessionsApi } from './apis/sessions'
+import { SessionAudio } from './lib/audio'
 import { SetupForm } from './components/SetupForm'
 import { SessionTimer } from './components/SessionTimer'
 import { SessionHistory } from './components/SessionHistory'
@@ -10,8 +10,8 @@ import {
   isActiveSession,
   remainingSeconds,
   SESSION_STORAGE_KEY,
-} from './timer'
-import type { ActiveSession, SessionRecord, Theme } from './types'
+} from './lib/timer'
+import type { ActiveSession, SessionRecord, Theme } from '../models/session'
 
 export default function App() {
   const [session, setSession] = useState<ActiveSession | null>(null)

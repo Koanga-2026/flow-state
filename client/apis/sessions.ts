@@ -1,5 +1,5 @@
-import type { ActiveSession, SessionRecord, Theme } from './types'
-import { focusSeconds } from './timer'
+import type { ActiveSession, SessionRecord, Theme } from '../../models/session'
+import { focusSeconds } from '../lib/timer'
 
 async function request<T>(
   path = '',

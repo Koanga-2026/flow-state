@@ -7,10 +7,10 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "node server.ts",
+    "dev": "node server/server.ts",
     "build": "tsc --noEmit && vite build",
-    "start": "NODE_ENV=production node server.ts",
-    "test": "node --test tests/*.test.ts",
+    "start": "NODE_ENV=production node server/server.ts",
+    "test": "node --test \"client/**/*.test.ts\" \"server/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "prestart": "npm run build",
     "lint": "eslint .",

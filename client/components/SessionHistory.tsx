@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { SessionRecord } from '../types'
+import type { SessionRecord } from '../../models/session'
 
 interface Props {
   rows: SessionRecord[]

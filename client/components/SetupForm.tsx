@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import type { Theme } from '../types'
+import type { Theme } from '../../models/session'
 
 interface Props {
   theme: Theme

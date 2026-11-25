@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "server.ts", "tests"]
+  "include": ["client", "server", "models"]
 }
