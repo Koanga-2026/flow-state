@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import type { SessionRecord } from '../../models/session'
+import type { Session } from '../../models/session'
 
 interface Props {
-  rows: SessionRecord[]
+  rows: Session[]
   activeId?: number
   onDelete: (id: number) => Promise<void>
 }

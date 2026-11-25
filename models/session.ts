@@ -1,25 +1,39 @@
-export type Theme = 'forest' | 'ocean' | 'dusk'
-export type Phase = 'focus' | 'break' | 'ready'
+export const THEMES = ['forest', 'ocean', 'dusk'] as const
+export type Theme = (typeof THEMES)[number]
 
-export interface SessionRecord {
-  id: number
+// Limits shared by the start form and the API validation
+export const MAX_FOCUS_MINUTES = 180
+export const MAX_BREAK_MINUTES = 60
+
+// What the client sends to start a session
+export interface SessionData {
   focus_minutes: number
   break_minutes: number
   theme: Theme
-  started_at: string
-  ended_at: string | null
-  intervals_completed: number
-  total_focus_seconds: number
+  image_url?: string | null
+  audio_url?: string | null
 }
 
-export interface ActiveSession {
+// A session as saved in the database
+export interface Session extends SessionData {
   id: number
-  focus: number
-  rest: number
-  phase: Phase
-  deadline: number
-  paused: boolean
-  remaining: number
-  total: number
-  intervals: number
+  image_url: string | null
+  audio_url: string | null
+  intervals_completed: number
+  total_focus_seconds: number
+  started_at: string
+  ended_at: string | null
+  created_at: string
 }
+
+// The fields PATCH /api/v1/sessions/:id may change
+export type SessionUpdate = Partial<
+  Pick<
+    Session,
+    | 'intervals_completed'
+    | 'total_focus_seconds'
+    | 'ended_at'
+    | 'image_url'
+    | 'audio_url'
+  >
+>

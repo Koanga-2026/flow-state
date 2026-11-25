@@ -7,7 +7,7 @@ import {
   isActiveSession,
   remainingSeconds,
 } from './timer.ts'
-import type { ActiveSession } from '../../models/session.ts'
+import type { ActiveSession } from '../../models/activeSession.ts'
 
 const session: ActiveSession = {
   id: 1,

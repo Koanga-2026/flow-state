@@ -16,9 +16,12 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "knex": "knex --knexfile ./server/db/knexfile.js"
   },
   "dependencies": {
+    "better-sqlite3": "12.4.1",
+    "knex": "3.1.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "vite": "6.4.6"
@@ -42,6 +45,7 @@
     "vitest": "3.2.4"
   },
   "allowScripts": {
-    "esbuild@0.25.12": true
+    "esbuild@0.25.12": true,
+    "better-sqlite3@12.4.1": true
   }
 }

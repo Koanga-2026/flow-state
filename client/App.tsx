@@ -11,14 +11,15 @@ import {
   remainingSeconds,
   SESSION_STORAGE_KEY,
 } from './lib/timer'
-import type { ActiveSession, SessionRecord, Theme } from '../models/session'
+import type { ActiveSession } from '../models/activeSession'
+import type { Session, Theme } from '../models/session'
 
 export default function App() {
   const [session, setSession] = useState<ActiveSession | null>(null)
   const sessionRef = useRef<ActiveSession | null>(null)
   const [theme, setTheme] = useState<Theme>('forest')
   const [soundOn, setSoundOn] = useState(true)
-  const [history, setHistory] = useState<SessionRecord[]>([])
+  const [history, setHistory] = useState<Session[]>([])
   const [now, setNow] = useState(Date.now())
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)

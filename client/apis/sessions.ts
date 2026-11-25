@@ -1,4 +1,5 @@
-import type { ActiveSession, SessionRecord, Theme } from '../../models/session'
+import type { ActiveSession } from '../../models/activeSession'
+import type { Session, Theme } from '../../models/session'
 import { focusSeconds } from '../lib/timer'
 
 async function request<T>(
@@ -19,16 +20,16 @@ async function request<T>(
 }
 
 export const sessionsApi = {
-  list: () => request<SessionRecord[]>(),
-  get: (id: number) => request<SessionRecord>(`/${id}`),
+  list: () => request<Session[]>(),
+  get: (id: number) => request<Session>(`/${id}`),
   create: (focus: number, rest: number, theme: Theme) =>
-    request<SessionRecord>('', 'POST', {
+    request<Session>('', 'POST', {
       focus_minutes: focus,
       break_minutes: rest,
       theme,
     }),
   save: (session: ActiveSession, finished = false) =>
-    request<SessionRecord>(`/${session.id}`, 'PATCH', {
+    request<Session>(`/${session.id}`, 'PATCH', {
       intervals_completed: session.intervals,
       total_focus_seconds: focusSeconds(session),
       ...(finished ? { ended_at: new Date().toISOString() } : {}),

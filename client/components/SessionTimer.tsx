@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { ActiveSession } from '../../models/session'
+import type { ActiveSession } from '../../models/activeSession'
 import { formatTime, remainingSeconds } from '../lib/timer'
 
 interface Props {
