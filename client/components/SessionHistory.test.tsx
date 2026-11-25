@@ -1,0 +1,107 @@
+// @vitest-environment jsdom
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { makeSession } from '../test/fixtures'
+import { mockFetch } from '../test/mockFetch'
+import { renderWithQuery } from '../test/renderWithQuery'
+import SessionHistory from './SessionHistory'
+
+const sessions = [
+  makeSession({ id: 2, theme: 'ocean', total_focus_seconds: 1500 }),
+  makeSession({ id: 1, total_focus_seconds: 3000 }),
+]
+
+describe('SessionHistory', () => {
+  it('shows a loading message, then each session and the total', async () => {
+    mockFetch(() => ({ body: sessions }))
+    renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    expect(screen.getByText('Loading your sessions...')).toBeInTheDocument()
+    expect(await screen.findByText('Ocean focus')).toBeInTheDocument()
+    expect(screen.getByText('Forest focus')).toBeInTheDocument()
+    expect(screen.getByText('75 minutes of focus')).toBeInTheDocument()
+  })
+
+  it('shows the empty message when there are no sessions', async () => {
+    mockFetch(() => ({ body: [] }))
+    renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    expect(
+      await screen.findByText('Your first moment is waiting.'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows an error when the log cannot load', async () => {
+    mockFetch(() => ({ status: 500, body: { message: 'Down' } }))
+    renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    expect(
+      await screen.findByText(/Session history unavailable/),
+    ).toBeInTheDocument()
+  })
+
+  it('marks the running session and hides its delete button', async () => {
+    mockFetch(() => ({ body: [makeSession({ id: 5, ended_at: null })] }))
+    renderWithQuery(<SessionHistory activeId={5} notify={vi.fn()} />)
+
+    expect(await screen.findByText('In progress')).toBeInTheDocument()
+    expect(screen.queryByText('Delete session')).not.toBeInTheDocument()
+  })
+
+  it('deletes a session after confirming, then reloads the log', async () => {
+    let current = sessions
+    const fetchMock = mockFetch((url, init) => {
+      if (init.method === 'DELETE') {
+        current = current.filter((session) => session.id !== 2)
+        return { status: 204 }
+      }
+      return { body: current }
+    })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const user = userEvent.setup()
+    renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    await user.click(await screen.findByText('Ocean focus'))
+    await user.click(screen.getAllByText('Delete session')[0])
+
+    await waitFor(() =>
+      expect(screen.queryByText('Ocean focus')).not.toBeInTheDocument(),
+    )
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/sessions/2',
+      expect.objectContaining({ method: 'DELETE' }),
+    )
+  })
+
+  it('keeps the session when the delete is cancelled', async () => {
+    const fetchMock = mockFetch(() => ({ body: sessions }))
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const user = userEvent.setup()
+    renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    await user.click(await screen.findByText('Ocean focus'))
+    await user.click(screen.getAllByText('Delete session')[0])
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports a failed delete', async () => {
+    mockFetch((url, init) =>
+      init.method === 'DELETE'
+        ? { status: 500, body: { message: 'Could not delete your session' } }
+        : { body: sessions },
+    )
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const notify = vi.fn()
+    const user = userEvent.setup()
+    renderWithQuery(<SessionHistory notify={notify} />)
+
+    await user.click(await screen.findByText('Ocean focus'))
+    await user.click(screen.getAllByText('Delete session')[0])
+
+    await waitFor(() =>
+      expect(notify).toHaveBeenCalledWith('Could not delete your session'),
+    )
+  })
+})
