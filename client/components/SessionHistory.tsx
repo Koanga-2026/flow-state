@@ -3,6 +3,7 @@ import { useDeleteSession } from '../hooks/useSessionMutations'
 import type { Notify } from '../hooks/useToast'
 import errorMessage from '../lib/errorMessage'
 import { wholeMinutes } from '../lib/format'
+import { visibleSessions } from '../lib/history'
 import EmptyHistory from './EmptyHistory'
 import SessionRow from './SessionRow'
 
@@ -12,13 +13,14 @@ interface Props {
 }
 
 // Pseudocode:
-//   load the session log
+//   load the session log (minus abandoned 0-minute sessions)
 //   -> loading / error message while that happens
 //   -> total the focus minutes
 //   -> show each session as a row (or the empty message)
 //   deleting a row -> DELETE it; the log refreshes itself afterwards
 function SessionHistory({ activeId, notify }: Props) {
-  const { data: sessions, isPending, isError } = useSessions()
+  const { data, isPending, isError } = useSessions()
+  const sessions = data && visibleSessions(data, activeId)
   const deleteSession = useDeleteSession()
 
   async function handleDelete(id: number) {

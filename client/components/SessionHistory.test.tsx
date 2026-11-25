@@ -49,6 +49,24 @@ describe('SessionHistory', () => {
     expect(screen.queryByText('Delete session')).not.toBeInTheDocument()
   })
 
+  it('hides sessions abandoned before any focus time', async () => {
+    mockFetch(() => ({
+      body: [
+        makeSession({
+          id: 9,
+          theme: 'dusk',
+          ended_at: null,
+          total_focus_seconds: 0,
+        }),
+        ...sessions,
+      ],
+    }))
+    renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    expect(await screen.findByText('Ocean focus')).toBeInTheDocument()
+    expect(screen.queryByText('Dusk focus')).not.toBeInTheDocument()
+  })
+
   it('deletes a session after confirming, then reloads the log', async () => {
     let current = sessions
     const fetchMock = mockFetch((url, init) => {
