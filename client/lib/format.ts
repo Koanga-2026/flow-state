@@ -1,0 +1,41 @@
+// Pseudocode:
+//   small display helpers, each takes a value and returns text or a number:
+//     capitalise        'forest' -> 'Forest'
+//     formatTime        seconds -> 'MM:SS'
+//     wholeMinutes      seconds -> whole minutes (rounded down)
+//     formatStartedAt   ISO date -> 'Nov 25, 4:00 PM' (viewer's time zone)
+//     pluraliseIntervals 1 -> '1 completed interval', 2 -> '2 ... intervals'
+
+// 'forest' -> 'Forest'
+export function capitalise(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1)
+}
+
+// 61 seconds -> '01:01'. Rounds up so the timer shows 00:01, not 00:00,
+// during the last second.
+export function formatTime(seconds: number): string {
+  const rounded = Math.ceil(seconds)
+  const minutes = String(Math.floor(rounded / 60)).padStart(2, '0')
+  const remainder = String(rounded % 60).padStart(2, '0')
+  return `${minutes}:${remainder}`
+}
+
+// 3599 seconds -> 59
+export function wholeMinutes(seconds: number): number {
+  return Math.floor(seconds / 60)
+}
+
+// '2026-11-25T03:00:00.000Z' -> 'Nov 25, 4:00 PM' in the viewer's time zone
+export function formatStartedAt(isoDate: string): string {
+  return new Date(isoDate).toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+// 1 -> '1 completed interval', 2 -> '2 completed intervals'
+export function pluraliseIntervals(count: number): string {
+  return `${count} completed interval${count === 1 ? '' : 's'}`
+}

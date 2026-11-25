@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import {
+  capitalise,
+  formatStartedAt,
+  formatTime,
+  pluraliseIntervals,
+  wholeMinutes,
+} from '../../../client/lib/format'
+
+describe('capitalise', () => {
+  it('upper-cases the first letter', () => {
+    expect(capitalise('forest')).toBe('Forest')
+    expect(capitalise('')).toBe('')
+  })
+})
+
+describe('formatTime', () => {
+  it.each([
+    [0, '00:00'],
+    [0.2, '00:01'],
+    [59, '00:59'],
+    [60.1, '01:01'],
+    [1500, '25:00'],
+    [10800, '180:00'],
+  ])('shows %d seconds as %s', (seconds, expected) => {
+    expect(formatTime(seconds)).toBe(expected)
+  })
+})
+
+describe('wholeMinutes', () => {
+  it('rounds down', () => {
+    expect(wholeMinutes(3599)).toBe(59)
+    expect(wholeMinutes(59)).toBe(0)
+  })
+})
+
+describe('pluraliseIntervals', () => {
+  it('uses the singular only for one', () => {
+    expect(pluraliseIntervals(0)).toBe('0 completed intervals')
+    expect(pluraliseIntervals(1)).toBe('1 completed interval')
+    expect(pluraliseIntervals(2)).toBe('2 completed intervals')
+  })
+})
+
+describe('formatStartedAt', () => {
+  it('shows the month, day and time in the viewer’s time zone', () => {
+    // Built from local time so the test passes in any time zone
+    const started = new Date(2026, 10, 20, 9, 5).toISOString()
+
+    expect(formatStartedAt(started)).toMatch(/Nov/)
+    expect(formatStartedAt(started)).toMatch(/20/)
+    expect(formatStartedAt(started)).toMatch(/9:05/)
+  })
+})

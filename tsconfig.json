@@ -10,7 +10,8 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
+    "allowJs": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "server.ts", "tests"]
+  "include": ["client", "server", "models", "tests", "vitest.setup.ts"]
 }

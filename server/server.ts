@@ -1,0 +1,47 @@
+// Pseudocode:
+//   create the Express app
+//   -> read JSON request bodies (max 8kb)
+//   -> send /api/v1/sessions requests to the sessions router
+//   -> any other /api path -> 404 JSON
+//   -> in production, also serve the built React app from dist/
+//      (and send index.html for any other page so refreshes work)
+//   -> bad or oversized JSON -> 400/413 JSON instead of an HTML error
+
+import express from 'express'
+import type { ErrorRequestHandler } from 'express'
+import { resolve } from 'node:path'
+import sessionRoutes from './routes/sessions'
+
+const server = express()
+
+server.use(express.json({ limit: '8kb' }))
+server.use('/api/v1/sessions', sessionRoutes)
+
+// Unknown API paths get JSON, not the React app
+server.use('/api', (req, res) => {
+  res.status(404).json({ message: 'Not found' })
+})
+
+// In production Express also serves the built React app from dist/.
+// In development Vite serves it and proxies /api here.
+if (process.env.NODE_ENV === 'production') {
+  const dist = resolve('dist')
+  server.use(express.static(dist))
+  server.get('/{*splat}', (req, res) => {
+    res.sendFile(resolve(dist, 'index.html'))
+  })
+}
+
+// Bad JSON or an oversized body: answer with JSON instead of an HTML page
+const handleBodyError: ErrorRequestHandler = (error, req, res, next) => {
+  if (error?.type === 'entity.parse.failed') {
+    res.status(400).json({ message: 'Invalid request body' })
+  } else if (error?.type === 'entity.too.large') {
+    res.status(413).json({ message: 'Request too large' })
+  } else {
+    next(error)
+  }
+}
+server.use(handleBodyError)
+
+export default server

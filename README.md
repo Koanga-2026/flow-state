@@ -1,47 +1,89 @@
 # Flowstate
 
-A focus and breathing-break app built with React, TypeScript, TSX, and Vite. The TypeScript Node server stores session history in SQLite. npm manages dependencies and scripts.
+A focus and breathing-break timer. Pick a focus and break length and a
+theme, then work in intervals with lo-fi music during focus and
+meditation music during breaks. Every session is saved to a session log.
 
-## Run
+Built with React, TypeScript, React Query and Vite on the client, and
+Express, Knex and TypeScript on the server.
 
-Requires Node.js 24 or later and npm.
+## Run it locally
+
+Requires Node.js 24 (see `.nvmrc`) and npm. The music files are stored
+with Git LFS, so run `git lfs pull` once if they don't play.
 
 ```sh
 npm install
+npm run knex seed:run   # optional: add sample sessions
 npm run dev
 ```
 
-Open the address printed in the terminal (normally http://localhost:5173). Development automatically tries the next port if it is occupied. To choose a specific port, use `PORT=5174 npm run dev`.
+`npm run dev` applies any new migrations, then starts Vite on
+http://localhost:5173 and the API on http://localhost:3000 (Vite proxies
+`/api` to it). Copy `.env.example` to `.env` to change the API port.
 
-## Build and check
+## Scripts
 
-```sh
-npm run typecheck
-npm test
-npm run build
-npm start
+| Command                       | What it does                                 |
+| ----------------------------- | -------------------------------------------- |
+| `npm run dev`                 | Client and API with live reload              |
+| `npm test`                    | Run every test once (`test:watch` to watch)  |
+| `npm run typecheck`           | Check types                                  |
+| `npm run lint` / `format`     | ESLint / Prettier                            |
+| `npm run build`               | Type-check and build the client into `dist/` |
+| `npm start`                   | Serve the built app and API in production    |
+| `npm run knex migrate:latest` | Apply database migrations                    |
+| `npm run knex seed:run`       | Reset the database to the sample sessions    |
+
+## Deploy to Render
+
+1. Create a **PostgreSQL** database on Render and copy its _Internal
+   Database URL_.
+2. Create a **Web Service** from this repo with:
+   - Build command:
+     `npm ci --include=dev && npm run build && npm run knex migrate:latest`
+   - Start command: `npm start`
+   - Environment: `NODE_ENV=production` and `DATABASE_URL=<the URL above>`
+
+Development and tests use SQLite (`server/db/dev.sqlite3` and an
+in-memory database). Production uses Postgres, so data survives
+restarts.
+
+## API
+
+| Method | Route                  | Body                                                                                      | Response          |
+| ------ | ---------------------- | ----------------------------------------------------------------------------------------- | ----------------- |
+| GET    | `/api/v1/sessions`     |                                                                                           | 200, newest first |
+| GET    | `/api/v1/sessions/:id` |                                                                                           | 200 or 404        |
+| POST   | `/api/v1/sessions`     | `focus_minutes`, `break_minutes`, `theme?`, `image_url?`, `audio_url?`                    | 201 with session  |
+| PATCH  | `/api/v1/sessions/:id` | any of `intervals_completed`, `total_focus_seconds`, `ended_at`, `image_url`, `audio_url` | 204 or 404        |
+| DELETE | `/api/v1/sessions/:id` |                                                                                           | 204 or 404        |
+
+Invalid input gets a 400 and server errors a 500, both with a
+`{ message }` body.
+
+## Folder structure
+
+```
+client/
+  apis/        fetch functions, one per API route
+  components/  React components, one per file
+  hooks/       React Query hooks and the session, clock and music hooks
+  lib/         pure helpers: timer maths, formatting, recovery storage
+  styles/      CSS
+server/
+  db/          Knex connection, migrations, seeds and query functions
+  routes/      Express routers
+  validators/  request body checks
+  server.ts    Express app
+  index.ts     starts the server
+models/        TypeScript types shared by client and server
+tests/
+  client/      tests for client code, same folders as client/
+  server/      tests for server code, same folders as server/
+  helpers/     shared test helpers (fake fetch, fixtures)
 ```
 
-`npm start` builds and serves the production app. The server listens on loopback for local use.
-
-## Features
-
-- Configurable focus and break intervals, countdown, progress ring, pause/resume
-- End-of-interval chimes, lo-fi focus music, and meditation music for breaks
-- Animated landscapes, guided breathing, continue-or-finish controls
-- SQLite session history with expandable details and deletion
-- Active-session recovery from browser storage
-- Responsive layout, keyboard controls, reduced-motion support
-
-## Source layout
-
-- `src/App.tsx`: session lifecycle, recovery, and application state
-- `src/components/`: setup form, session timer, and history
-- `src/timer.ts`: timer calculations and recovery validation
-- `src/audio.ts`: Web Audio ambience and chimes
-- `src/api.ts` and `src/types.ts`: typed API client and shared frontend models
-- `src/style.css`: appearance, themes, and responsive rules
-- `server.ts`: TypeScript HTTP server and SQLite API
-- `tests/`: TypeScript timer and API tests
-
-The API uses `/api/v1/sessions` (GET/POST) and `/api/v1/sessions/:id` (GET/PATCH/DELETE). Existing `sessions.sqlite3` data and the `flowstate-active-v1` browser recovery format remain compatible. Set `FLOWSTATE_DB` to choose a different SQLite file. No authentication or deployment is configured. Google Fonts are optional; the interface falls back to system fonts offline.
+Each test file mirrors the path of the code it tests, e.g.
+`client/lib/timer.ts` is tested by `tests/client/lib/timer.test.ts`.
+See `CONVENTIONS.md` in the team docs for code style and commit rules.

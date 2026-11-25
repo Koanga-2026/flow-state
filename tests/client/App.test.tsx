@@ -1,0 +1,212 @@
+// @vitest-environment jsdom
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../../client/App'
+import { SESSION_STORAGE_KEY } from '../../client/lib/activeSessionStorage'
+import { startSession } from '../../client/lib/timer'
+import { makeSession } from '../helpers/fixtures'
+import { bodyOf, mockFetch } from '../helpers/mockFetch'
+import { renderWithQuery } from '../helpers/renderWithQuery'
+
+// jsdom cannot play audio, so swap in a silent stand-in
+const chime = vi.fn()
+vi.mock('../../client/lib/audio', () => ({
+  SessionAudio: class {
+    playFocus = async () => {}
+    playBreak = async () => {}
+    resetTracks = () => {}
+    unlock = () => {}
+    stop = () => {}
+    chime = chime
+  },
+}))
+
+// A tiny fake API that remembers sessions in memory
+function fakeServer(initial = [makeSession()]) {
+  let sessions = [...initial]
+  const fetchMock = mockFetch((url, init) => {
+    const id = Number(url.split('/').pop())
+    const method = init.method ?? 'GET'
+    if (method === 'POST') {
+      const created = makeSession({
+        ...(bodyOf(init) as object),
+        id: 99,
+        ended_at: null,
+        intervals_completed: 0,
+        total_focus_seconds: 0,
+      })
+      sessions = [created, ...sessions]
+      return { status: 201, body: created }
+    }
+    if (method === 'PATCH') {
+      sessions = sessions.map((session) =>
+        session.id === id
+          ? { ...session, ...(bodyOf(init) as object) }
+          : session,
+      )
+      return { status: 204 }
+    }
+    if (Number.isInteger(id)) {
+      const session = sessions.find((session) => session.id === id)
+      return session
+        ? { body: session }
+        : { status: 404, body: { message: 'Session not found' } }
+    }
+    return { body: sessions }
+  })
+  const callsTo = (method: string) =>
+    fetchMock.mock.calls.filter(([, init]) => init?.method === method)
+  return { fetchMock, callsTo }
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  document.body.dataset.theme = ''
+})
+
+describe('App', () => {
+  it('shows the start form and the session log', async () => {
+    fakeServer()
+    renderWithQuery(<App />)
+
+    expect(screen.getByText(/Less noise/)).toBeInTheDocument()
+    expect(await screen.findByText('Forest focus')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Begin focus/ })).toBeEnabled()
+  })
+
+  it('starts a session in the chosen theme and saves it for recovery', async () => {
+    const { callsTo } = fakeServer()
+    const user = userEvent.setup()
+    renderWithQuery(<App />)
+
+    await user.click(screen.getByText('Customise session'))
+    await user.click(screen.getByRole('button', { name: 'Dusk' }))
+    await user.click(await screen.findByRole('button', { name: /Begin focus/ }))
+
+    expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
+    expect(bodyOf(callsTo('POST')[0][1])).toEqual({
+      focus_minutes: 25,
+      break_minutes: 5,
+      theme: 'dusk',
+    })
+    expect(document.body.dataset.theme).toBe('dusk')
+    const saved = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY)!)
+    expect(saved).toMatchObject({ id: 99, phase: 'focus', focus: 25 })
+  })
+
+  it('saves progress on pause and an end time on finish', async () => {
+    const { callsTo } = fakeServer()
+    const user = userEvent.setup()
+    renderWithQuery(<App />)
+
+    await user.click(await screen.findByRole('button', { name: /Begin focus/ }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Pause session' }),
+    )
+    expect(screen.getByText('TAKE YOUR TIME')).toBeInTheDocument()
+    await waitFor(() => expect(callsTo('PATCH')).toHaveLength(1))
+    expect(bodyOf(callsTo('PATCH')[0][1])).toEqual({
+      intervals_completed: 0,
+      total_focus_seconds: expect.any(Number),
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Finish session' }))
+
+    expect(await screen.findByText(/Session saved/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Begin focus/ })).toBeVisible()
+    expect(bodyOf(callsTo('PATCH')[1][1])).toHaveProperty('ended_at')
+    expect(localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull()
+  })
+
+  it('shows the server error when a session cannot start', async () => {
+    mockFetch((url, init) =>
+      init.method === 'POST'
+        ? { status: 500, body: { message: 'Could not start your session' } }
+        : { body: [] },
+    )
+    const user = userEvent.setup()
+    renderWithQuery(<App />)
+
+    await user.click(await screen.findByRole('button', { name: /Begin focus/ }))
+
+    expect(
+      await screen.findByText('Could not start your session'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+  })
+
+  it('restores an unfinished session after a reload', async () => {
+    fakeServer([makeSession({ id: 7, theme: 'ocean', ended_at: null })])
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify(startSession(7, 25, 5, Date.now())),
+    )
+    renderWithQuery(<App />)
+
+    expect(await screen.findByRole('timer')).toBeInTheDocument()
+    expect(screen.getByText(/Welcome back/)).toBeInTheDocument()
+    expect(document.body.dataset.theme).toBe('ocean')
+  })
+
+  it('forgets a saved session that was already finished', async () => {
+    fakeServer([makeSession({ id: 7 })])
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify(startSession(7, 25, 5, Date.now())),
+    )
+    renderWithQuery(<App />)
+
+    await waitFor(() =>
+      expect(localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull(),
+    )
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+  })
+
+  it('forgets a saved session that was deleted', async () => {
+    fakeServer([])
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify(startSession(7, 25, 5, Date.now())),
+    )
+    renderWithQuery(<App />)
+
+    await waitFor(() =>
+      expect(localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull(),
+    )
+  })
+
+  it('moves to the break when focus time is up, chimes and saves', async () => {
+    const { callsTo } = fakeServer([
+      makeSession({ id: 7, ended_at: null, intervals_completed: 0 }),
+    ])
+    // A focus that ended a second ago
+    const startedAt = Date.now() - 25 * 60_000 - 1000
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify(startSession(7, 25, 5, startedAt)),
+    )
+    renderWithQuery(<App />)
+
+    expect(await screen.findByText('ROOM TO RESET')).toBeInTheDocument()
+    expect(chime).toHaveBeenCalled()
+    await waitFor(() => expect(callsTo('PATCH')).toHaveLength(1))
+    expect(bodyOf(callsTo('PATCH')[0][1])).toEqual({
+      intervals_completed: 1,
+      total_focus_seconds: 1500,
+    })
+  })
+
+  it('toggles the sound button', async () => {
+    fakeServer()
+    const user = userEvent.setup()
+    renderWithQuery(<App />)
+
+    await user.click(screen.getByRole('button', { name: /Sound on/ }))
+
+    expect(screen.getByRole('button', { name: /Sound off/ })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+  })
+})

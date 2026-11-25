@@ -1,0 +1,71 @@
+import useSessions from '../hooks/useSessions'
+import { useDeleteSession } from '../hooks/useSessionMutations'
+import type { Notify } from '../hooks/useToast'
+import errorMessage from '../lib/errorMessage'
+import { wholeMinutes } from '../lib/format'
+import { visibleSessions } from '../lib/history'
+import EmptyHistory from './EmptyHistory'
+import SessionRow from './SessionRow'
+
+interface Props {
+  activeId?: number
+  notify: Notify
+}
+
+// Pseudocode:
+//   load the session log (minus abandoned 0-minute sessions)
+//   -> loading / error message while that happens
+//   -> total the focus minutes
+//   -> show each session as a row (or the empty message)
+//   deleting a row -> DELETE it; the log refreshes itself afterwards
+function SessionHistory({ activeId, notify }: Props) {
+  const { data, isPending, isError } = useSessions()
+  const sessions = data && visibleSessions(data, activeId)
+  const deleteSession = useDeleteSession()
+
+  async function handleDelete(id: number) {
+    try {
+      await deleteSession.mutateAsync(id)
+    } catch (error) {
+      notify(errorMessage(error))
+    }
+  }
+
+  const totalSeconds = (sessions ?? []).reduce(
+    (total, session) => total + session.total_focus_seconds,
+    0,
+  )
+  const deletingId = deleteSession.isPending ? deleteSession.variables : null
+
+  return (
+    <section className="history">
+      <div className="history-heading">
+        <div>
+          <div className="eyebrow">SMALL STEPS ADD UP</div>
+          <h2>Your recent moments.</h2>
+        </div>
+        <span id="total" className="history-total">
+          {wholeMinutes(totalSeconds)} minutes of focus
+        </span>
+      </div>
+      <div id="history-list" className="history-list">
+        {isPending && <p>Loading your sessions...</p>}
+        {isError && (
+          <p>Session history unavailable. Check that the server is running.</p>
+        )}
+        {sessions?.length === 0 && <EmptyHistory />}
+        {sessions?.map((session) => (
+          <SessionRow
+            key={session.id}
+            session={session}
+            isActive={session.id === activeId}
+            deletingId={deletingId}
+            onDelete={handleDelete}
+          />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export default SessionHistory
