@@ -9,8 +9,7 @@ Express, Knex and TypeScript on the server.
 
 ## Run it locally
 
-Requires Node.js 24 (see `.nvmrc`) and npm. The music files are stored
-with Git LFS, so run `git lfs pull` once if they don't play.
+Requires Node.js 24 (see `.nvmrc`) and npm.
 
 ```sh
 npm install
@@ -20,7 +19,8 @@ npm run dev
 
 `npm run dev` applies any new migrations, then starts Vite on
 http://localhost:5173 and the API on http://localhost:3000 (Vite proxies
-`/api` to it). Copy `.env.example` to `.env` to change the API port.
+`/api` to it). Copy `.env.example` to `.env` and add the track URLs to
+hear music, or to change the API port.
 
 ## Scripts
 
@@ -43,7 +43,10 @@ http://localhost:5173 and the API on http://localhost:3000 (Vite proxies
    - Build command:
      `npm ci --include=dev && npm run build && npm run knex migrate:latest`
    - Start command: `npm start`
-   - Environment: `NODE_ENV=production` and `DATABASE_URL=<the URL above>`
+   - Environment: `NODE_ENV=production`, `DATABASE_URL=<the URL above>`,
+     and `VITE_FOCUS_TRACK_URL` / `VITE_BREAK_TRACK_URL` (the public R2
+     URLs of the music tracks). Vite builds the track URLs into the
+     client, so redeploy after changing them.
 
 Development and tests use SQLite (`server/db/dev.sqlite3` and an
 in-memory database). Production uses Postgres, so data survives
