@@ -3,6 +3,7 @@ import type { Theme } from '../models/session'
 import Footer from './components/Footer'
 import Header from './components/Header'
 import Home from './components/Home'
+import Insights from './components/Insights'
 import Landscape from './components/Landscape'
 import SessionHistory from './components/SessionHistory'
 import SessionTimer from './components/SessionTimer'
@@ -17,6 +18,7 @@ import useToast from './hooks/useToast'
 //   no running session -> show the home screen with the start form
 //   running session    -> show the timer
 //   always             -> header with sound toggle, session log, toast
+//   no running session -> also the "Your rhythm" insights under the log
 //
 // The timer logic lives in useActiveSession and the music in
 // useSessionMusic; App only wires them to the screens.
@@ -63,6 +65,7 @@ function App() {
           />
         )}
         <SessionHistory activeId={active.session?.id} notify={notify} />
+        {!active.session && <Insights />}
       </main>
       <Footer />
       <Toast message={toast} />

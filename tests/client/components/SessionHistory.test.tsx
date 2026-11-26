@@ -23,6 +23,22 @@ describe('SessionHistory', () => {
     expect(screen.getByText('75 minutes of focus')).toBeInTheDocument()
   })
 
+  it('links to the rhythm section, but not while a session runs', async () => {
+    mockFetch(() => ({ body: sessions }))
+    const { unmount } = renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    expect(
+      await screen.findByRole('link', { name: /See your rhythm/ }),
+    ).toHaveAttribute('href', '#rhythm')
+    unmount()
+
+    renderWithQuery(<SessionHistory activeId={2} notify={vi.fn()} />)
+    await screen.findByText('Ocean focus')
+    expect(
+      screen.queryByRole('link', { name: /See your rhythm/ }),
+    ).not.toBeInTheDocument()
+  })
+
   it('shows the empty message when there are no sessions', async () => {
     mockFetch(() => ({ body: [] }))
     renderWithQuery(<SessionHistory notify={vi.fn()} />)
