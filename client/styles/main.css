@@ -184,6 +184,23 @@ header {
 .quiet:hover {
   background: #ffffff10;
 }
+.header-actions,
+.auth,
+.auth-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.auth-user {
+  gap: 8px;
+  font-size: 14px;
+  color: #d7e1d9;
+}
+.auth-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
 #home {
   display: grid;
   grid-template-columns: 1fr 440px;
@@ -601,7 +618,8 @@ footer {
   footer {
     width: calc(100% - 40px);
   }
-  .team {
+  .team,
+  .auth-name {
     display: none;
   }
   #home {

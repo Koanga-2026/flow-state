@@ -4,22 +4,21 @@
 //   IfNotAuthenticated -> render its children only when signed out
 
 import { useAuth0 } from '@auth0/auth0-react'
+import type { ReactNode } from 'react'
 
-const useIsAuthenticated = () => {
+interface Props {
+  children: ReactNode
+}
+
+function useIsAuthenticated() {
   const { isAuthenticated } = useAuth0()
   return isAuthenticated
 }
 
-interface Props {
-  children: React.ReactNode
-}
-
-export function IfAuthenticated(props: Props) {
-  const { children } = props
+export function IfAuthenticated({ children }: Props) {
   return useIsAuthenticated() ? <>{children}</> : null
 }
 
-export function IfNotAuthenticated(props: Props) {
-  const { children } = props
+export function IfNotAuthenticated({ children }: Props) {
   return !useIsAuthenticated() ? <>{children}</> : null
 }
