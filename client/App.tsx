@@ -3,6 +3,7 @@ import type { Theme } from '../models/session'
 import Footer from './components/Footer'
 import Header from './components/Header'
 import Home from './components/Home'
+import Insights from './components/Insights'
 import Landscape from './components/Landscape'
 import SessionHistory from './components/SessionHistory'
 import SessionTimer from './components/SessionTimer'
@@ -55,6 +56,7 @@ function App() {
       />
       <Header
         isSoundOn={music.isSoundOn}
+        isSessionActive={!!active.session}
         onToggleSound={music.toggleSound}
       />
       <main id="main-content" tabIndex={-1} aria-busy={active.isRestoring}>
@@ -79,6 +81,7 @@ function App() {
           />
         )}
         {!active.session && <SessionHistory notify={notify} />}
+        {!active.session && <Insights />}
       </main>
       {!active.session && <Footer />}
       <Toast message={toast} />
