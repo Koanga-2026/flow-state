@@ -5,7 +5,9 @@ import {
   bestTimeOfDay,
   currentStreak,
   dailyFocusMinutes,
-  recentFocusSeconds,
+  focusSecondsSince,
+  startOfWeek,
+  weekFocusMinutes,
 } from '../../../client/lib/insights'
 import { makeSession } from '../../helpers/fixtures'
 
@@ -74,13 +76,44 @@ test('an abandoned 0-second session does not count as a focus day', () => {
   assert.equal(currentStreak(sessions, NOW), 1)
 })
 
-test('recent focus only includes sessions from the last N days', () => {
+test('the week starts on Monday, including when today is Sunday or Monday', () => {
+  // NOW is Thursday 26 Nov, so the week started on Monday 23 Nov
+  assert.deepEqual(startOfWeek(NOW), new Date(2026, 10, 23))
+  assert.deepEqual(
+    startOfWeek(new Date(2026, 10, 29, 20)), // Sunday
+    new Date(2026, 10, 23),
+  )
+  assert.deepEqual(
+    startOfWeek(new Date(2026, 10, 30, 8)), // the next Monday
+    new Date(2026, 10, 30),
+  )
+})
+
+test('this week runs Monday to Sunday and marks the days still to come', () => {
+  const days = weekFocusMinutes(
+    [sessionAt(3, 9, 1500), sessionAt(0, 9, 600)],
+    NOW,
+  )
+  assert.equal(days.length, 7)
+  assert.deepEqual(days[0].date, new Date(2026, 10, 23)) // Monday
+  assert.deepEqual(days[6].date, new Date(2026, 10, 29)) // Sunday
+  assert.deepEqual(
+    days.map((day) => day.minutes),
+    [25, 0, 0, 10, 0, 0, 0],
+  )
+  assert.deepEqual(
+    days.map((day) => day.isFuture),
+    [false, false, false, false, true, true, true],
+  )
+})
+
+test('focus since a day only counts sessions from that day on', () => {
   const sessions = [
     sessionAt(0, 9, 600),
-    sessionAt(6, 0, 300, 1), // first minute of the oldest day: included
-    sessionAt(7, 23, 900, 59), // the day before: excluded
+    sessionAt(3, 0, 300, 1), // first minute of Monday: included
+    sessionAt(4, 23, 900, 59), // Sunday night before: excluded
   ]
-  assert.equal(recentFocusSeconds(sessions, 7, NOW), 900)
+  assert.equal(focusSecondsSince(sessions, startOfWeek(NOW)), 900)
 })
 
 test('average ignores 0-second sessions, rounds to minutes and is 0 with no data', () => {

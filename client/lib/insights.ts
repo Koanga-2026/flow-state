@@ -3,8 +3,10 @@
 //   days are the viewer's local calendar days, and a session counts on
 //   the day it started
 //     dailyFocusMinutes     -> focus minutes for each of the last N days
+//     weekFocusMinutes      -> focus minutes for Monday to Sunday this week
+//     startOfWeek           -> this week's Monday
+//     focusSecondsSince     -> total focus since a given day
 //     currentStreak         -> days in a row with some focus, up to today
-//     recentFocusSeconds    -> total focus over the last N days
 //     averageSessionMinutes -> average focus per session that had any
 //     bestTimeOfDay         -> the part of the day with the most focus
 
@@ -13,6 +15,7 @@ import type { Session } from '../../models/session'
 export interface DayFocus {
   date: Date // local midnight
   minutes: number
+  isFuture: boolean // later this week, so nothing to show yet
 }
 
 export type TimeOfDay = 'morning' | 'afternoon' | 'evening' | 'night'
@@ -37,18 +40,47 @@ function secondsByDay(sessions: Session[]): Map<string, number> {
   return totals
 }
 
-// Oldest day first, today last, with 0 for days without focus
+// Monday of the week containing `now` (getDay() is 0 on Sunday)
+export function startOfWeek(now: Date): Date {
+  return startOfDay(now, (now.getDay() + 6) % 7)
+}
+
+// `days` days in a row from `firstDay`, with 0 for days without focus
+function focusByDay(
+  sessions: Session[],
+  firstDay: Date,
+  days: number,
+  now: Date,
+): DayFocus[] {
+  const totals = secondsByDay(sessions)
+  const today = startOfDay(now).getTime()
+  return Array.from({ length: days }, (_, index) => {
+    const date = new Date(
+      firstDay.getFullYear(),
+      firstDay.getMonth(),
+      firstDay.getDate() + index,
+    )
+    const seconds = totals.get(dayKey(date)) ?? 0
+    return {
+      date,
+      minutes: Math.floor(seconds / 60),
+      isFuture: date.getTime() > today,
+    }
+  })
+}
+
+// Oldest day first, today last
 export function dailyFocusMinutes(
   sessions: Session[],
   days: number,
   now: Date,
 ): DayFocus[] {
-  const totals = secondsByDay(sessions)
-  return Array.from({ length: days }, (_, index) => {
-    const date = startOfDay(now, days - 1 - index)
-    const seconds = totals.get(dayKey(date)) ?? 0
-    return { date, minutes: Math.floor(seconds / 60) }
-  })
+  return focusByDay(sessions, startOfDay(now, days - 1), days, now)
+}
+
+// Monday to Sunday of this week, including days still to come
+export function weekFocusMinutes(sessions: Session[], now: Date): DayFocus[] {
+  return focusByDay(sessions, startOfWeek(now), 7, now)
 }
 
 export function currentStreak(sessions: Session[], now: Date): number {
@@ -66,14 +98,9 @@ export function currentStreak(sessions: Session[], now: Date): number {
   return streak
 }
 
-export function recentFocusSeconds(
-  sessions: Session[],
-  days: number,
-  now: Date,
-): number {
-  const since = startOfDay(now, days - 1).getTime()
+export function focusSecondsSince(sessions: Session[], since: Date): number {
   return sessions
-    .filter((session) => new Date(session.started_at).getTime() >= since)
+    .filter((session) => new Date(session.started_at) >= since)
     .reduce((total, session) => total + session.total_focus_seconds, 0)
 }
 
