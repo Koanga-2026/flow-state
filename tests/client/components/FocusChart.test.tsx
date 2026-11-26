@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import FocusChart from '../../../client/components/FocusChart'
@@ -21,6 +21,13 @@ function formatDay(date: Date) {
     day: 'numeric',
     month: 'short',
   })
+}
+
+// jsdom has no PointerEvent, so build one with pointerType set by hand
+function touchPointer(type: string, relatedTarget: Element | null = null) {
+  const event = new MouseEvent(type, { bubbles: true, relatedTarget })
+  Object.defineProperty(event, 'pointerType', { value: 'touch' })
+  return event
 }
 
 describe('FocusChart', () => {
@@ -50,6 +57,19 @@ describe('FocusChart', () => {
 
     await user.unhover(screen.getByRole('img'))
     expect(screen.queryByText(label)).not.toBeInTheDocument()
+  })
+
+  it('keeps a tapped day showing after the finger lifts', () => {
+    const { container } = render(
+      <FocusChart days={days} description="so far" />,
+    )
+    const column = container.querySelectorAll('.focus-column')[1]
+    const label = `${formatDay(days[1].date)} · 30 min`
+
+    // A tap: the pointer arrives, then phones report it leaving at once
+    fireEvent(column, touchPointer('pointerover'))
+    fireEvent(column, touchPointer('pointerout', document.body))
+    expect(screen.getByText(label)).toBeInTheDocument()
   })
 
   it('lists every day in the table view, and switches back', async () => {

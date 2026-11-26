@@ -9,6 +9,7 @@ interface Props {
 // Pseudocode:
 //   one column per day, with a bar as tall as that day's focus minutes
 //   -> hovering or tapping a column shows the day and its minutes
+//      (a tap keeps it showing until another day is tapped)
 //   -> days still to come this week are left blank
 //   -> labels under every day (7 days) or once a week (30 days)
 //   -> "View as table" swaps the bars for a plain table of each day so far
@@ -79,7 +80,11 @@ function FocusChart({ days, description }: Props) {
             className="focus-bars"
             role="img"
             aria-label={`Focus minutes ${description}, ${total} minutes in total`}
-            onPointerLeave={() => setActiveIndex(null)}
+            onPointerLeave={(event) => {
+              // Phones fire this straight after a tap, which would hide the
+              // tooltip at once, so a tapped day stays until the next tap
+              if (event.pointerType !== 'touch') setActiveIndex(null)
+            }}
           >
             {days.map((day, index) => (
               <div

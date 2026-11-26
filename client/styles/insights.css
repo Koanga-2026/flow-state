@@ -165,7 +165,7 @@
 .focus-axis span {
   flex: 1;
   font-size: 11px;
-  color: #738d7d;
+  color: #849c90; /* same as the eyebrow text, 4.5:1+ on every theme */
   text-align: center;
   white-space: nowrap;
 }
@@ -173,6 +173,7 @@
 /* Table view */
 .focus-table {
   width: 100%;
+  max-width: 420px; /* a compact list, so minutes sit next to their day */
   border-collapse: collapse;
   font-size: 13px;
   color: #d7e1d9;
@@ -249,9 +250,13 @@
   }
 }
 
+/* Phones: the streak gets its own row, the other two sit side by side */
 @media (max-width: 640px) {
   .insights-stats {
-    grid-template-columns: 1fr;
-    gap: 18px;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 18px;
+  }
+  .stat-tile.is-featured {
+    grid-column: 1 / -1;
   }
 }
