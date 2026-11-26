@@ -147,7 +147,7 @@ footer {
 header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: 32px 0;
 }
 .brand {
@@ -235,6 +235,11 @@ h1 {
   font-size: clamp(56px, 6.2vw, 84px);
   line-height: 1.12;
   margin: 24px 0;
+}
+.intro-brand {
+  font-family: Manrope, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.0385em;
 }
 h1 em {
   font-family: Georgia, serif;
@@ -434,6 +439,10 @@ legend {
   gap: 10px;
 }
 .history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: start;
   border: 1px solid #ffffff15;
   border-radius: 10px;
   background: #ffffff03;
@@ -495,7 +504,12 @@ legend {
   color: #e4b6a6;
   border: 1px solid #e4b6a633;
   border-radius: 6px;
-  padding: 8px 12px;
+  padding: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  margin-top: 12px;
+  display: grid;
+  place-items: center;
   font-size: 12px;
 }
 footer {
@@ -522,48 +536,122 @@ footer {
   font-size: 14px;
   color: #aac0b2;
 }
-.timer-shell {
-  width: 300px;
-  height: 300px;
+/* Pseudocode:
+   keep the scene clear, with progress across the top and a small corner timer
+   during the last ten seconds, move that same timer into the centre
+   place breathing cues in the centre during breaks */
+.app-shell[data-session-active='true'] .landscape {
+  position: fixed;
+  height: 100svh;
+}
+.session {
+  padding: 0 0 32px;
+}
+.session-stage {
   position: relative;
-  margin: 30px auto;
+  min-height: max(380px, calc(100svh - 210px));
 }
-.timer-shell svg {
+.session-progress {
+  height: 4px;
+  overflow: hidden;
+  background: #ffffff20;
+  border-radius: 4px;
+}
+.session-progress > span {
+  display: block;
   width: 100%;
-  transform: rotate(-90deg);
-  fill: none;
-  stroke-width: 1.3;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 250ms linear;
 }
-.track {
-  stroke: #ffffff18;
-}
-#progress {
-  stroke: var(--accent);
-  stroke-width: 2.5;
-  stroke-dasharray: 942.478;
-  stroke-linecap: round;
-  transition: stroke-dashoffset 1s linear;
-}
-.timer-content {
+.stage-timer {
   position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-.timer-content #timer {
+  left: 0;
+  top: 24px;
   font:
-    400 66px Manrope,
+    500 24px Manrope,
     sans-serif;
-  letter-spacing: -3px;
   font-variant-numeric: tabular-nums;
 }
-.timer-content #timer-caption {
-  margin-top: 12px;
-  color: #a7c0ac;
-  font-size: 10px;
+.stage-caption {
+  position: absolute;
+  right: 0;
+  top: 24px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #101e1dcc;
+  font-size: 12px;
   letter-spacing: 2px;
+  color: #c4d5c7;
+}
+.stage-center {
+  min-height: inherit;
+  display: grid;
+  place-content: center;
+  padding: 90px 0;
+}
+.session-stage[data-countdown='true'] .stage-timer {
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(72px, 12vw, 140px);
+  color: var(--accent);
+}
+.session-stage[data-countdown='true'] .countdown-note {
+  position: absolute;
+  top: calc(45% + 70px);
+  left: 0;
+  right: 0;
+}
+.session-copy {
+  padding-top: max(90px, 20svh);
+}
+.session[data-phase='ready'] {
+  min-height: calc(100svh - 130px);
+}
+#break-actions .session-action {
+  width: 260px;
+}
+.break-sky {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.8s ease;
+  background: radial-gradient(ellipse at 50% 45%, var(--sky), #101e1d 80%);
+}
+.study-background {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.2;
+  background: url('/images/studying-still.jpg') center / cover no-repeat;
+  mask-image: linear-gradient(transparent, #000 15%, #000 80%, transparent);
+  animation: study-fade-in 2.4s ease-out both;
+}
+@keyframes study-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.2;
+  }
+}
+.study-background video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-background video {
+    visibility: hidden;
+  }
+}
+.landscape[data-phase='break'] .break-sky,
+.landscape[data-phase='ready'] .break-sky {
+  opacity: 1;
 }
 #breath {
   font-size: 15px;
@@ -576,11 +664,66 @@ footer {
   gap: 12px;
   justify-content: center;
 }
-.session[data-phase='break'] .timer-shell {
-  animation: breathe 8s ease-in-out infinite;
+/* Pseudocode:
+   show four breathing steps around a square in the centre of the break scene
+   smoothly interpolate the guiding dot between the clock's 250ms updates
+   switch to the large timer for the final ten seconds
+   leave a clear space before the continue/finish choice */
+.breathing-guide {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
 }
-.session[data-phase='ready'] .timer-shell {
-  animation: none;
+.breathing-guide #breath {
+  margin: 0;
+  font-size: 24px;
+}
+.breathing-square {
+  width: min(240px, 60vw);
+  aspect-ratio: 1;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.breathing-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 14px var(--accent);
+  transform: translate(-50%, -50%);
+  transition:
+    left 250ms linear,
+    top 250ms linear;
+}
+.breathing-guide[data-paused='true'] .breathing-dot {
+  transition: none;
+}
+.breathing-count {
+  font-size: 64px;
+  font-variant-numeric: tabular-nums;
+}
+.breathing-instructions {
+  font-size: 16px;
+  color: #a7c0ac;
+}
+.countdown-note {
+  margin-top: 16px;
+  font-size: 14px;
+  color: #b6c8c0;
+}
+.session[data-phase='ready'] #break-actions {
+  margin-top: 48px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .breathing-dot {
+    display: none;
+  }
 }
 #toast {
   position: fixed;
@@ -595,6 +738,100 @@ footer {
   max-width: 90%;
   font-size: 14px;
   z-index: 3;
+}
+#toast:empty {
+  padding: 0;
+  box-shadow: none;
+}
+/* Pseudocode:
+   keep keyboard shortcuts and announcements available without visual clutter
+   show the skip link when focused; give both session actions identical styling
+   crossfade from the home mountains to a quiet night scene during a session */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+  padding: 14px 20px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #101e1d;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+.session-action {
+  width: 180px;
+  min-height: 52px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #233229;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 16px 20px;
+}
+.session-action:hover {
+  background: var(--accent);
+  filter: brightness(1.07);
+}
+.session-sky {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.8s ease;
+  background:
+    radial-gradient(
+      circle at 74% 19%,
+      #ebefd940 0,
+      #ebefd90a 8%,
+      transparent 23%
+    ),
+    radial-gradient(ellipse at 30% 55%, var(--sky), transparent 65%),
+    linear-gradient(#101a28, #19333b 62%, #101e1d);
+}
+.session-sky::before {
+  content: '';
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  top: 15%;
+  left: 74%;
+  border-radius: 50%;
+  background: #e5ecd0;
+  box-shadow: 0 0 70px #d6e7ac35;
+}
+.session-sky::after {
+  content: '';
+  position: absolute;
+  inset: 44% -10% 0;
+  background: linear-gradient(160deg, var(--middle), #101e1d 80%);
+  clip-path: polygon(
+    0 45%,
+    15% 20%,
+    35% 60%,
+    55% 35%,
+    72% 50%,
+    90% 10%,
+    100% 35%,
+    100% 100%,
+    0 100%
+  );
+  animation: drift 40s ease-in-out infinite alternate;
+}
+.landscape[data-session-active='true'] .session-sky {
+  opacity: 1;
 }
 @keyframes drift {
   to {
@@ -680,7 +917,7 @@ footer {
     display: none;
   }
   .session {
-    padding-top: 35px;
+    padding-top: 0;
   }
   .session h1 {
     font-size: 34px;
@@ -712,11 +949,6 @@ footer {
 }
 .intro p {
   white-space: normal;
-}
-.timer-shell {
-  max-width: 100%;
-  height: auto;
-  aspect-ratio: 1;
 }
 @media (max-width: 380px) {
   header,

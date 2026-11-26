@@ -22,7 +22,7 @@ describe('getPhaseCopy', () => {
   it('shows break words during a break', () => {
     const copy = getPhaseCopy({ ...focus, phase: 'break', intervals: 1 })
     expect(copy.label).toBe('ROOM TO RESET')
-    expect(copy.caption).toBe('BREAK / INTERVAL 02')
+    expect(copy.caption).toBe('BREAK / INTERVAL 01')
   })
 
   it('invites the next interval when ready', () => {

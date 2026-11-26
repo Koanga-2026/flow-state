@@ -23,6 +23,8 @@ describe('SetupForm', () => {
     expect(
       screen.getByText('25 min focus · 5 min break · Forest'),
     ).toBeVisible()
+    expect(screen.getByLabelText(/Focus time/)).toBeVisible()
+    expect(screen.getByLabelText(/Break time/)).toBeVisible()
     expect(screen.getByRole('button', { name: /Classic/ })).toHaveAttribute(
       'aria-pressed',
       'true',

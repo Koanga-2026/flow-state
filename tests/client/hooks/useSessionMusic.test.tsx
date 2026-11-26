@@ -1,0 +1,92 @@
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react'
+import { beforeEach, expect, it, vi } from 'vitest'
+import type { ActiveSession } from '../../../models/activeSession'
+import useSessionMusic from '../../../client/hooks/useSessionMusic'
+import { startSession } from '../../../client/lib/timer'
+
+const audio = vi.hoisted(() => ({
+  playFocus: vi.fn(async () => {}),
+  playBreak: vi.fn(async () => {}),
+  stop: vi.fn(),
+  tick: vi.fn(),
+  chime: vi.fn(),
+  unlock: vi.fn(),
+  resetTracks: vi.fn(),
+  setFocusTimeRemaining: vi.fn(),
+}))
+vi.mock('../../../client/lib/audio', () => ({
+  SessionAudio: class {
+    constructor() {
+      return audio
+    }
+  },
+}))
+beforeEach(() => vi.clearAllMocks())
+
+// Pseudocode:
+//   advance the same timer through countdown, pause, mute, break, and ready
+//   verify ticks happen once per second and muted transitions stay silent
+it('ticks once per remaining second, and stays silent when paused or muted', () => {
+  const notify = vi.fn()
+  const session = startSession(1, 1, 1, 0)
+  const { result, rerender } = renderHook(
+    ({ session, now }: { session: ActiveSession; now: number }) =>
+      useSessionMusic(session, notify, now),
+    { initialProps: { session, now: 50_000 } },
+  )
+  expect(audio.tick).toHaveBeenCalledTimes(1)
+  rerender({ session, now: 50_250 })
+  expect(audio.tick).toHaveBeenCalledTimes(1)
+  rerender({ session, now: 51_000 })
+  expect(audio.tick).toHaveBeenCalledTimes(2)
+  rerender({ session: { ...session, paused: true, remaining: 9 }, now: 52_000 })
+  expect(audio.stop).toHaveBeenCalled()
+  expect(audio.tick).toHaveBeenCalledTimes(2)
+  act(() => result.current.toggleSound())
+  rerender({
+    session: { ...session, phase: 'break', deadline: 112_000 },
+    now: 52_000,
+  })
+  expect(audio.chime).not.toHaveBeenCalled()
+  expect(audio.playBreak).not.toHaveBeenCalled()
+})
+
+it('stops music and chimes once when the break finishes', () => {
+  const notify = vi.fn()
+  const session: ActiveSession = { ...startSession(1, 1, 1, 0), phase: 'break' }
+  const { rerender } = renderHook(
+    ({ session }: { session: ActiveSession }) =>
+      useSessionMusic(session, notify, 50_000),
+    { initialProps: { session } },
+  )
+  expect(audio.playBreak).toHaveBeenCalledTimes(1)
+  rerender({
+    session: { ...session, phase: 'ready', paused: true, remaining: 0 },
+  })
+  expect(audio.stop).toHaveBeenCalled()
+  expect(audio.chime).toHaveBeenCalledTimes(1)
+  expect(audio.playBreak).toHaveBeenCalledTimes(1)
+})
+
+it('drives the fade with exact remaining time and freezes it while paused', () => {
+  const notify = vi.fn()
+  const session = startSession(1, 1, 1, 0)
+  const { result, rerender } = renderHook(
+    ({ session, now }: { session: ActiveSession; now: number }) =>
+      useSessionMusic(session, notify, now),
+    { initialProps: { session, now: 40_000 } },
+  )
+  expect(audio.setFocusTimeRemaining).toHaveBeenLastCalledWith(20)
+  rerender({ session, now: 45_250 })
+  expect(audio.setFocusTimeRemaining).toHaveBeenLastCalledWith(14.75)
+  const paused = { ...session, paused: true, remaining: 14.75 }
+  rerender({ session: paused, now: 50_000 })
+  expect(audio.setFocusTimeRemaining).toHaveBeenLastCalledWith(14.75)
+  rerender({
+    session: { ...session, phase: 'break', deadline: 120_000, intervals: 1 },
+    now: 60_000,
+  })
+  act(() => result.current.playNextFocus())
+  expect(audio.setFocusTimeRemaining).toHaveBeenLastCalledWith(60)
+})

@@ -14,6 +14,41 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
+test('overlapping requests share playback and failed media reloads on retry', async () => {
+  let finish!: () => void
+  const player = {
+    paused: true,
+    error: null as null | { code: number },
+    play: vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        }),
+    ),
+    load: vi.fn(),
+  }
+  vi.stubGlobal('Audio', function () {
+    return player
+  })
+  try {
+    const audio = new SessionAudio()
+    const first = audio.playFocus()
+    const second = audio.playFocus()
+    assert.equal(first, second)
+    assert.equal(player.play.mock.calls.length, 1)
+    finish()
+    await first
+    player.error = { code: 4 }
+    const retry = audio.playFocus()
+    assert.equal(player.load.mock.calls.length, 1)
+    assert.equal(player.play.mock.calls.length, 2)
+    finish()
+    await retry
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 test('music starts immediately, reuses an authorised player, and resumes without restarting', async () => {
   const players: FakeAudio[] = []
   class FakeAudio {
@@ -50,6 +85,24 @@ test('music starts immediately, reuses an authorised player, and resumes without
     )
     await started
     assert.equal(players[0].src, FOCUS_URL)
+    audio.setFocusTimeRemaining(30)
+    assert.equal(players[0].volume, 0.5, 'normal volume before the fade')
+    audio.setFocusTimeRemaining(20)
+    assert.equal(players[0].volume, 0.5)
+    audio.setFocusTimeRemaining(10)
+    assert.equal(
+      players[0].volume,
+      0.25,
+      'half volume halfway through the fade',
+    )
+    await audio.playFocus()
+    assert.equal(
+      players[0].volume,
+      0.25,
+      'repeated playback preserves the fade',
+    )
+    audio.setFocusTimeRemaining(0)
+    assert.equal(players[0].volume, 0, 'focus reaches silence at its deadline')
     players[0].currentTime = 42
     await audio.playFocus()
     assert.equal(
@@ -61,7 +114,13 @@ test('music starts immediately, reuses an authorised player, and resumes without
     assert.equal(players[0].paused, true)
     await audio.playFocus()
     assert.equal(players[0].currentTime, 42)
+    assert.equal(
+      players[0].volume,
+      0,
+      'resume preserves the current fade level',
+    )
     await audio.playBreak()
+    assert.equal(players[0].volume, 0.5, 'break music starts at normal volume')
     assert.equal(
       players.length,
       1,
@@ -72,6 +131,8 @@ test('music starts immediately, reuses an authorised player, and resumes without
     audio.resetTracks()
     assert.equal(players[0].currentTime, 0)
     assert.equal(players[0].paused, true)
+    await audio.playFocus()
+    assert.equal(players[0].volume, 0.5, 'a new session restores normal volume')
   } finally {
     if (original) Object.defineProperty(globalThis, 'Audio', original)
     else Reflect.deleteProperty(globalThis, 'Audio')

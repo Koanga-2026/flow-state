@@ -26,15 +26,10 @@ function Intro() {
         </div>
       )}
       <h1>
-        Less noise.
+        <span className="intro-brand">Flowstate.</span>
         <br />
         More <em>flow.</em>
       </h1>
-      <p>
-        Make room for one thing at a time.
-        <br />
-        Set your pace. Settle in. Begin.
-      </p>
     </div>
   )
 }

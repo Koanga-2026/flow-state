@@ -6,6 +6,7 @@ import { wholeMinutes } from '../lib/format'
 import { visibleSessions } from '../lib/history'
 import EmptyHistory from './EmptyHistory'
 import SessionRow from './SessionRow'
+import { useRef } from 'react'
 
 interface Props {
   activeId?: number
@@ -18,14 +19,18 @@ interface Props {
 //   -> total the focus minutes
 //   -> show each session as a row (or the empty message)
 //   deleting a row -> DELETE it; the log refreshes itself afterwards
+//   after deletion -> announce success and move focus to the history heading
 function SessionHistory({ activeId, notify }: Props) {
   const { data, isPending, isError } = useSessions()
   const sessions = data && visibleSessions(data, activeId)
   const deleteSession = useDeleteSession()
+  const headingRef = useRef<HTMLHeadingElement>(null)
 
   async function handleDelete(id: number) {
     try {
       await deleteSession.mutateAsync(id)
+      headingRef.current?.focus()
+      notify('Session deleted.')
     } catch (error) {
       notify(errorMessage(error))
     }
@@ -38,11 +43,12 @@ function SessionHistory({ activeId, notify }: Props) {
   const deletingId = deleteSession.isPending ? deleteSession.variables : null
 
   return (
-    <section className="history">
+    <section className="history" aria-labelledby="history-heading">
       <div className="history-heading">
         <div>
-          <div className="eyebrow">SMALL STEPS ADD UP</div>
-          <h2>Your recent moments.</h2>
+          <h2 id="history-heading" ref={headingRef} tabIndex={-1}>
+            Past flows
+          </h2>
         </div>
         <div className="history-summary">
           <span id="total" className="history-total">
