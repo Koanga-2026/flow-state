@@ -45,7 +45,11 @@ function App() {
   return (
     <>
       <Landscape />
-      <Header isSoundOn={music.isSoundOn} onToggleSound={music.toggleSound} />
+      <Header
+        isSoundOn={music.isSoundOn}
+        isSessionActive={active.session !== null}
+        onToggleSound={music.toggleSound}
+      />
       <main aria-busy={active.isRestoring}>
         {active.session ? (
           <SessionTimer
