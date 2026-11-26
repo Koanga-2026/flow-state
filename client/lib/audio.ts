@@ -4,10 +4,21 @@
 //   - One <audio> player is reused for the whole visit. Browsers only let
 //     audio start after a click, and reusing the player keeps that
 //     permission for later phases.
+//   - Track URLs come from the VITE_FOCUS_TRACK_URL and
+//     VITE_BREAK_TRACK_URL env vars (the files are hosted on Cloudflare R2).
 //   - playFocus / playBreak: switch track only if it changed (so resuming
 //     continues where it left off), then play on a loop.
 //   - chime: three short rising notes made with the Web Audio API.
-//   - If audio is unavailable, the timer still works silently.
+//   - If audio is unavailable or no URL is set, the timer still works
+//     silently.
+
+// Read at play time, not on import, so tests can stub the env vars
+function trackUrl(track: 'focus' | 'break'): string | undefined {
+  return track === 'focus'
+    ? import.meta.env.VITE_FOCUS_TRACK_URL
+    : import.meta.env.VITE_BREAK_TRACK_URL
+}
+
 export class SessionAudio {
   private context?: AudioContext
   private player?: HTMLAudioElement
@@ -20,15 +31,14 @@ export class SessionAudio {
   }
 
   private async play(track: 'focus' | 'break'): Promise<void> {
+    const url = trackUrl(track)
+    if (!url) return
     this.player = this.getPlayer()
     this.player.loop = true
     this.player.preload = 'metadata'
     this.player.volume = 0.5
     if (this.track !== track) {
-      this.player.src =
-        track === 'focus'
-          ? '/audio/focus-lofi.m4a'
-          : '/audio/break-meditation.mp3'
+      this.player.src = url
       this.track = track
     }
     if (!this.player.paused) return
