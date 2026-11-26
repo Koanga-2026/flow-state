@@ -53,6 +53,18 @@
   color: var(--accent);
 }
 
+/* The streak above the home heading, linking down to the rhythm section */
+.streak-badge {
+  width: fit-content;
+  color: var(--accent);
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.streak-badge:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 /* Chart heading and the 7 / 30 day toggle */
 .insights-chart-heading {
   display: flex;
