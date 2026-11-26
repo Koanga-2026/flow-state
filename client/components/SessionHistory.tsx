@@ -44,9 +44,17 @@ function SessionHistory({ activeId, notify }: Props) {
           <div className="eyebrow">SMALL STEPS ADD UP</div>
           <h2>Your recent moments.</h2>
         </div>
-        <span id="total" className="history-total">
-          {wholeMinutes(totalSeconds)} minutes of focus
-        </span>
+        <div className="history-summary">
+          <span id="total" className="history-total">
+            {wholeMinutes(totalSeconds)} minutes of focus
+          </span>
+          {/* The rhythm section is hidden while a session runs */}
+          {!activeId && (
+            <a href="#rhythm" className="history-link">
+              See your rhythm <span aria-hidden="true">↓</span>
+            </a>
+          )}
+        </div>
       </div>
       <div id="history-list" className="history-list">
         {isPending && <p>Loading your sessions...</p>}

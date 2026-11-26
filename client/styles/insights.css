@@ -1,0 +1,245 @@
+/* The "Your rhythm" section and its link from the session log. Kept out
+   of main.css so it can change without touching the rest of the app. */
+
+.insights {
+  border-top: 1px solid #ffffff12;
+  padding: 32px 0 72px;
+  scroll-margin-top: 24px;
+}
+.insights .eyebrow {
+  font-size: 10px;
+  color: #849c90;
+}
+.insights h2 {
+  font-family: Manrope, sans-serif;
+  font-size: 25px;
+  font-weight: 400;
+  letter-spacing: -1px;
+  margin-top: 10px;
+}
+.insights-empty {
+  margin-top: 20px;
+  font-size: 14px;
+  color: #a8beb0;
+}
+
+/* Stats: big numbers and plenty of space, no boxes */
+.insights-stats {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr;
+  align-items: end;
+  gap: 24px;
+  margin: 36px 0 48px;
+}
+.stat-value {
+  display: block;
+  font-family: Manrope, sans-serif;
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: -1px;
+  color: #f2f4e9;
+}
+.stat-label {
+  display: block;
+  margin-top: 8px;
+  font-size: 15px;
+  color: #b4c6b9;
+}
+/* The streak leads: bigger, and in the theme's accent */
+.stat-tile.is-featured .stat-value {
+  font-size: 72px;
+  line-height: 1;
+  letter-spacing: -3px;
+  color: var(--accent);
+}
+
+/* Chart heading and the 7 / 30 day toggle */
+.insights-chart-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.insights-chart-heading h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #d7e1d9;
+}
+.insights-range {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #ffffff1a;
+  border-radius: 30px;
+}
+.insights-range button {
+  font: inherit;
+  font-size: 12px;
+  color: #96ac9e;
+  background: none;
+  border: 0;
+  border-radius: 30px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.insights-range button[aria-pressed='true'] {
+  background: #ffffff12;
+  color: #f2f4e9;
+}
+
+/* Bars */
+.focus-chart {
+  margin: 0;
+}
+.focus-bars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 150px;
+  border-bottom: 1px solid #ffffff1f;
+}
+.focus-column {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 1px; /* 2px gap between bars */
+}
+.focus-bar {
+  width: 100%;
+  max-width: 48px;
+  min-height: 2px;
+  margin: 0 auto;
+  background: var(--accent);
+  opacity: 0.75;
+  border-radius: 4px 4px 0 0;
+  transform-origin: bottom;
+  transition: opacity 300ms ease;
+}
+.focus-bar.is-empty {
+  height: 2px;
+  background: #ffffff1f;
+  opacity: 1;
+}
+.focus-column.is-active .focus-bar:not(.is-empty) {
+  opacity: 1;
+}
+.focus-tooltip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #f2f4e9;
+  white-space: nowrap;
+  background: #0d1c1b;
+  border: 1px solid #ffffff1a;
+  border-radius: 8px;
+  pointer-events: none;
+}
+.focus-tooltip.is-start {
+  transform: none;
+}
+.focus-tooltip.is-end {
+  transform: translateX(-100%);
+}
+.focus-axis {
+  display: flex;
+  margin-top: 8px;
+}
+.focus-axis span {
+  flex: 1;
+  font-size: 11px;
+  color: #738d7d;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Table view */
+.focus-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: #d7e1d9;
+}
+.focus-table caption {
+  text-align: left;
+  font-size: 12px;
+  color: #96ac9e;
+  padding-bottom: 8px;
+}
+.focus-table th,
+.focus-table td {
+  text-align: left;
+  padding: 8px 0;
+  border-bottom: 1px solid #ffffff10;
+}
+.focus-table th {
+  font-weight: 500;
+  color: #96ac9e;
+}
+.focus-table-toggle {
+  margin-top: 16px;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: #96ac9e;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.insights-note {
+  margin-top: 32px;
+  font-size: 14px;
+  color: #c9d6cc;
+}
+
+/* The "See your rhythm" link in the session log heading */
+.history-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 14px;
+}
+.history-link {
+  font-size: 12px;
+  color: var(--accent);
+  text-decoration: none;
+  opacity: 0.85;
+}
+.history-link:hover {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Slow, quiet motion, only for people who haven't asked for less */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .insights.is-visible .focus-bar {
+    animation: focus-bar-grow 700ms ease-out both;
+  }
+}
+@keyframes focus-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (max-width: 640px) {
+  .insights-stats {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}

@@ -5,6 +5,8 @@
 //     wholeMinutes      seconds -> whole minutes (rounded down)
 //     formatStartedAt   ISO date -> 'Nov 25, 4:00 PM' (viewer's time zone)
 //     pluraliseIntervals 1 -> '1 completed interval', 2 -> '2 ... intervals'
+//     formatDuration    seconds -> '45 min' or '6.5 h'
+//     pluraliseDays     1 -> '1 day', 5 -> '5 days'
 
 // 'forest' -> 'Forest'
 export function capitalise(word: string): string {
@@ -38,4 +40,16 @@ export function formatStartedAt(isoDate: string): string {
 // 1 -> '1 completed interval', 2 -> '2 completed intervals'
 export function pluraliseIntervals(count: number): string {
   return `${count} completed interval${count === 1 ? '' : 's'}`
+}
+
+// 2700 seconds -> '45 min', 23400 seconds -> '6.5 h'
+export function formatDuration(seconds: number): string {
+  if (seconds < 3600) return `${wholeMinutes(seconds)} min`
+  const hours = Math.round(seconds / 360) / 10
+  return `${hours} h`
+}
+
+// 1 -> '1 day', 5 -> '5 days'
+export function pluraliseDays(count: number): string {
+  return `${count} day${count === 1 ? '' : 's'}`
 }

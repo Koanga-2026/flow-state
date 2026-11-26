@@ -1,11 +1,35 @@
 import { describe, expect, it } from 'vitest'
 import {
   capitalise,
+  formatDuration,
   formatStartedAt,
   formatTime,
+  pluraliseDays,
   pluraliseIntervals,
   wholeMinutes,
 } from '../../../client/lib/format'
+
+describe('formatDuration', () => {
+  it('shows whole minutes under an hour', () => {
+    expect(formatDuration(0)).toBe('0 min')
+    expect(formatDuration(2759)).toBe('45 min')
+    expect(formatDuration(3599)).toBe('59 min')
+  })
+
+  it('shows hours to one decimal place from an hour up', () => {
+    expect(formatDuration(3600)).toBe('1 h')
+    expect(formatDuration(6600)).toBe('1.8 h')
+    expect(formatDuration(23400)).toBe('6.5 h')
+  })
+})
+
+describe('pluraliseDays', () => {
+  it('uses "day" for one and "days" otherwise', () => {
+    expect(pluraliseDays(0)).toBe('0 days')
+    expect(pluraliseDays(1)).toBe('1 day')
+    expect(pluraliseDays(5)).toBe('5 days')
+  })
+})
 
 describe('capitalise', () => {
   it('upper-cases the first letter', () => {
