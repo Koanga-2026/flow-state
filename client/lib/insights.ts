@@ -1,0 +1,112 @@
+// Pseudocode:
+//   turn saved sessions into the numbers for the "Your rhythm" section
+//   days are the viewer's local calendar days, and a session counts on
+//   the day it started
+//     dailyFocusMinutes     -> focus minutes for each of the last N days
+//     currentStreak         -> days in a row with some focus, up to today
+//     recentFocusSeconds    -> total focus over the last N days
+//     averageSessionMinutes -> average focus per session that had any
+//     bestTimeOfDay         -> the part of the day with the most focus
+
+import type { Session } from '../../models/session'
+
+export interface DayFocus {
+  date: Date // local midnight
+  minutes: number
+}
+
+export type TimeOfDay = 'morning' | 'afternoon' | 'evening' | 'night'
+const TIMES_OF_DAY: TimeOfDay[] = ['morning', 'afternoon', 'evening', 'night']
+
+// Local midnight `daysAgo` days before `now`. Building the date from its
+// parts keeps daylight-saving changes from shifting the day.
+function startOfDay(now: Date, daysAgo = 0): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo)
+}
+
+function dayKey(date: Date): string {
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
+}
+
+function secondsByDay(sessions: Session[]): Map<string, number> {
+  const totals = new Map<string, number>()
+  for (const session of sessions) {
+    const key = dayKey(new Date(session.started_at))
+    totals.set(key, (totals.get(key) ?? 0) + session.total_focus_seconds)
+  }
+  return totals
+}
+
+// Oldest day first, today last, with 0 for days without focus
+export function dailyFocusMinutes(
+  sessions: Session[],
+  days: number,
+  now: Date,
+): DayFocus[] {
+  const totals = secondsByDay(sessions)
+  return Array.from({ length: days }, (_, index) => {
+    const date = startOfDay(now, days - 1 - index)
+    const seconds = totals.get(dayKey(date)) ?? 0
+    return { date, minutes: Math.floor(seconds / 60) }
+  })
+}
+
+export function currentStreak(sessions: Session[], now: Date): number {
+  const totals = secondsByDay(sessions)
+  const hasFocus = (daysAgo: number) =>
+    (totals.get(dayKey(startOfDay(now, daysAgo))) ?? 0) > 0
+
+  // No focus yet today doesn't break the streak until the day is over
+  let daysAgo = hasFocus(0) ? 0 : 1
+  let streak = 0
+  while (hasFocus(daysAgo)) {
+    streak++
+    daysAgo++
+  }
+  return streak
+}
+
+export function recentFocusSeconds(
+  sessions: Session[],
+  days: number,
+  now: Date,
+): number {
+  const since = startOfDay(now, days - 1).getTime()
+  return sessions
+    .filter((session) => new Date(session.started_at).getTime() >= since)
+    .reduce((total, session) => total + session.total_focus_seconds, 0)
+}
+
+export function averageSessionMinutes(sessions: Session[]): number {
+  const focused = sessions.filter((session) => session.total_focus_seconds > 0)
+  if (focused.length === 0) return 0
+  const total = focused.reduce((sum, s) => sum + s.total_focus_seconds, 0)
+  return Math.round(total / focused.length / 60)
+}
+
+function timeOfDay(hour: number): TimeOfDay {
+  if (hour >= 5 && hour < 12) return 'morning'
+  if (hour >= 12 && hour < 17) return 'afternoon'
+  if (hour >= 17 && hour < 22) return 'evening'
+  return 'night'
+}
+
+// null when there's no focus time yet. A tie goes to the earlier part
+// of the day, so the answer doesn't depend on session order.
+export function bestTimeOfDay(sessions: Session[]): TimeOfDay | null {
+  const totals = new Map<TimeOfDay, number>()
+  for (const session of sessions) {
+    const part = timeOfDay(new Date(session.started_at).getHours())
+    totals.set(part, (totals.get(part) ?? 0) + session.total_focus_seconds)
+  }
+  let best: TimeOfDay | null = null
+  let bestSeconds = 0
+  for (const part of TIMES_OF_DAY) {
+    const seconds = totals.get(part) ?? 0
+    if (seconds > bestSeconds) {
+      best = part
+      bestSeconds = seconds
+    }
+  }
+  return best
+}
