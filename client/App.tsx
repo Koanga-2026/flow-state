@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type { Theme } from '../models/session'
-import Footer from './components/Footer'
 import Header from './components/Header'
 import Home from './components/Home'
 import Insights from './components/Insights'
@@ -17,7 +16,7 @@ import useToast from './hooks/useToast'
 // Pseudocode:
 //   no running session -> show the home screen with the start form
 //   running session    -> show the timer
-//   home only          -> session log and footer
+//   home only          -> session log
 //   always             -> header with sound toggle and toast
 //   resume click       -> restart permitted audio, then resume the timer
 //   active session     -> fade to the session scene and disable brand navigation
@@ -83,7 +82,6 @@ function App() {
         {!active.session && <SessionHistory notify={notify} />}
         {!active.session && <Insights />}
       </main>
-      {!active.session && <Footer />}
       <Toast message={toast} />
     </div>
   )

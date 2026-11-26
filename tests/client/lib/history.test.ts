@@ -29,6 +29,18 @@ describe('isAbandoned', () => {
 })
 
 describe('visibleSessions', () => {
+  it('shows only the latest five flows after filtering abandoned sessions', () => {
+    const sessions = [
+      abandoned,
+      ...Array.from({ length: 7 }, (_, index) =>
+        makeSession({ id: 10 - index }),
+      ),
+    ]
+    expect(visibleSessions(sessions).map((session) => session.id)).toEqual([
+      10, 9, 8, 7, 6,
+    ])
+  })
+
   it('drops abandoned sessions and keeps the rest in order', () => {
     const sessions = [makeSession({ id: 4 }), abandoned, makeSession({ id: 1 })]
 

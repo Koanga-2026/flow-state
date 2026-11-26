@@ -18,5 +18,7 @@ export function visibleSessions(
   sessions: Session[],
   activeId?: number,
 ): Session[] {
-  return sessions.filter((session) => !isAbandoned(session, activeId))
+  return sessions
+    .filter((session) => !isAbandoned(session, activeId))
+    .slice(0, 5)
 }

@@ -46,9 +46,8 @@ function SessionHistory({ activeId, notify }: Props) {
     <section className="history" aria-labelledby="history-heading">
       <div className="history-heading">
         <div>
-          <div className="eyebrow">SMALL STEPS ADD UP</div>
           <h2 id="history-heading" ref={headingRef} tabIndex={-1}>
-            Your recent moments.
+            Past flows
           </h2>
         </div>
         <div className="history-summary">

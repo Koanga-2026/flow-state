@@ -40,7 +40,24 @@ export async function updateSessionById(
   changes: SessionUpdate,
   db = connection,
 ): Promise<number> {
-  return db('sessions').where({ id }).update(changes)
+  return db.transaction(async (trx) => {
+    const changed = await trx('sessions').where({ id }).update(changes)
+    if (changed && changes.ended_at) {
+      const older = await trx('sessions')
+        .select('id')
+        .whereNotNull('ended_at')
+        .orderBy('id', 'desc')
+        .offset(5)
+      if (older.length)
+        await trx('sessions')
+          .whereIn(
+            'id',
+            older.map((session) => session.id),
+          )
+          .delete()
+    }
+    return changed
+  })
 }
 
 export async function deleteSessionById(

@@ -22,6 +22,7 @@ function Intro() {
       ) : (
         <div className="eyebrow">
           <span />
+          FIND YOUR RHYTHM
         </div>
       )}
       <h1>

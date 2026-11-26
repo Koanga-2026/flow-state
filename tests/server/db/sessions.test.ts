@@ -78,6 +78,33 @@ describe('addSession', () => {
 })
 
 describe('updateSessionById', () => {
+  it('retains only five finished flows while preserving unfinished sessions', async () => {
+    await connection('sessions').delete()
+    const ids: number[] = []
+    for (let i = 0; i < 7; i++) {
+      const session = await db.addSession({
+        focus_minutes: 25,
+        break_minutes: 5,
+        theme: 'forest',
+      })
+      ids.push(session.id)
+      await db.updateSessionById(session.id, {
+        ended_at: new Date().toISOString(),
+      })
+    }
+    const active = await db.addSession({
+      focus_minutes: 25,
+      break_minutes: 5,
+      theme: 'forest',
+    })
+    const saved = await db.getSessions()
+    expect(saved.map((session) => session.id)).toEqual([
+      active.id,
+      ...ids.slice(-5).reverse(),
+    ])
+    expect(await db.getSessionById(ids[0])).toBeUndefined()
+  })
+
   it('changes only the given fields', async () => {
     const changed = await db.updateSessionById(3, {
       intervals_completed: 1,

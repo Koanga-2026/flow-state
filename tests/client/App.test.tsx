@@ -88,7 +88,7 @@ describe('App', () => {
 
     expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
     expect(
-      screen.queryByRole('heading', { name: 'Your recent moments.' }),
+      screen.queryByRole('heading', { name: 'Past flows' }),
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('link', { name: 'Flowstate home' }),
@@ -124,7 +124,7 @@ describe('App', () => {
     expect(await screen.findByText(/Session saved/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Begin focus/ })).toBeVisible()
     expect(
-      await screen.findByRole('heading', { name: 'Your recent moments.' }),
+      await screen.findByRole('heading', { name: 'Past flows' }),
     ).toBeVisible()
     expect(
       screen.queryByRole('link', { name: 'Flowstate home' }),

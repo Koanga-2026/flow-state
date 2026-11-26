@@ -113,7 +113,7 @@ describe('SessionHistory', () => {
       expect.objectContaining({ method: 'DELETE' }),
     )
     expect(
-      screen.getByRole('heading', { name: 'Your recent moments.' }),
+      screen.getByRole('heading', { name: 'Past flows' }),
     ).toHaveFocus()
   })
 
