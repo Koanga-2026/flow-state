@@ -19,6 +19,8 @@ vi.mock('../../client/lib/audio', () => ({
     unlock = () => {}
     stop = () => {}
     chime = chime
+    tick = vi.fn()
+    setFocusTimeRemaining = vi.fn()
   },
 }))
 
@@ -70,7 +72,7 @@ describe('App', () => {
     fakeServer()
     renderWithQuery(<App />)
 
-    expect(screen.getByText(/Less noise/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Flowstate/ })).toBeInTheDocument()
     expect(await screen.findByText('Forest focus')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Begin focus/ })).toBeEnabled()
   })
@@ -85,6 +87,12 @@ describe('App', () => {
     await user.click(await screen.findByRole('button', { name: /Begin focus/ }))
 
     expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
+    expect(
+      screen.queryByRole('heading', { name: 'Your recent moments.' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: 'Flowstate home' }),
+    ).not.toBeInTheDocument()
     expect(bodyOf(callsTo('POST')[0][1])).toEqual({
       focus_minutes: 25,
       break_minutes: 5,
@@ -115,6 +123,12 @@ describe('App', () => {
 
     expect(await screen.findByText(/Session saved/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Begin focus/ })).toBeVisible()
+    expect(
+      await screen.findByRole('heading', { name: 'Your recent moments.' }),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('link', { name: 'Flowstate home' }),
+    ).not.toBeInTheDocument()
     expect(bodyOf(callsTo('PATCH')[1][1])).toHaveProperty('ended_at')
     expect(localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull()
   })

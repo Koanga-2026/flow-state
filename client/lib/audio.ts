@@ -7,11 +7,19 @@
 //   - playFocus / playBreak: switch track only if it changed (so resuming
 //     continues where it left off), then play on a loop.
 //   - chime: three short rising notes made with the Web Audio API.
+//   - tick: one quiet, short note for each of the last ten seconds.
+//   - During the final 20 focus seconds, lower volume in proportion to time left.
+//     The session clock drives the fade, so pausing also freezes the fade.
 //   - If audio is unavailable, the timer still works silently.
+const MUSIC_VOLUME = 0.5
+const FOCUS_FADE_SECONDS = 20
+
 export class SessionAudio {
   private context?: AudioContext
   private player?: HTMLAudioElement
   private track?: 'focus' | 'break'
+  private pending?: Promise<void>
+  private focusVolume = MUSIC_VOLUME
 
   getPlayer(): HTMLAudioElement {
     this.player ??= new Audio()
@@ -19,26 +27,37 @@ export class SessionAudio {
     return this.player
   }
 
-  private async play(track: 'focus' | 'break'): Promise<void> {
+  private play(track: 'focus' | 'break'): Promise<void> {
     this.player = this.getPlayer()
     this.player.loop = true
     this.player.preload = 'metadata'
-    this.player.volume = 0.5
+    this.player.volume = track === 'focus' ? this.focusVolume : MUSIC_VOLUME
     if (this.track !== track) {
       this.player.src =
         track === 'focus'
-          ? '/audio/focus-lofi.m4a'
+          ? '/audio/focus-lofi.mp3'
           : '/audio/break-meditation.mp3'
       this.track = track
+      this.pending = undefined
+    } else if (this.player.error) {
+      // A failed media element needs to reload before another play attempt.
+      this.player.load()
+      this.pending = undefined
     }
-    if (!this.player.paused) return
-    try {
-      await this.player.play()
-    } catch (error) {
-      // Switching phases or pausing can cancel an in-flight playback request.
-      if (error instanceof Error && error.name === 'AbortError') return
-      throw error
-    }
+    if (this.pending) return this.pending
+    if (!this.player.paused) return Promise.resolve()
+    const playback = this.player
+      .play()
+      .catch((error: unknown) => {
+        // Switching phases or pausing can cancel an in-flight playback request.
+        if (error instanceof Error && error.name === 'AbortError') return
+        throw error
+      })
+      .finally(() => {
+        if (this.pending === playback) this.pending = undefined
+      })
+    this.pending = playback
+    return playback
   }
 
   playFocus(): Promise<void> {
@@ -48,8 +67,16 @@ export class SessionAudio {
     return this.play('break')
   }
 
+  setFocusTimeRemaining(seconds: number): void {
+    this.focusVolume =
+      MUSIC_VOLUME * Math.max(0, Math.min(1, seconds / FOCUS_FADE_SECONDS))
+    if (this.player && this.track === 'focus')
+      this.player.volume = this.focusVolume
+  }
+
   resetTracks(): void {
     this.stop()
+    this.focusVolume = MUSIC_VOLUME
     if (this.player) this.player.currentTime = 0
   }
 
@@ -67,6 +94,28 @@ export class SessionAudio {
 
   stop(): void {
     this.player?.pause()
+    this.pending = undefined
+  }
+
+  tick(): void {
+    try {
+      const context = this.unlock()
+      const oscillator = context.createOscillator()
+      const gain = context.createGain()
+      const when = context.currentTime
+      oscillator.frequency.value = 880
+      gain.gain.setValueAtTime(0.035, when)
+      gain.gain.exponentialRampToValueAtTime(0.001, when + 0.06)
+      oscillator.connect(gain).connect(context.destination)
+      oscillator.onended = () => {
+        oscillator.disconnect()
+        gain.disconnect()
+      }
+      oscillator.start(when)
+      oscillator.stop(when + 0.07)
+    } catch {
+      /* Countdown still works when audio is unavailable. */
+    }
   }
 
   chime(): void {

@@ -1,13 +1,14 @@
 // Pseudocode:
 //   pick the words for the current phase (focus, paused, break, ready)
-//   -> render the label, title and subtitle
-//   -> render the countdown ring
+//   -> keep focus/break headings available to screen readers, leaving the scene clear
+//   -> render focus, guided breathing, or the final ten-second countdown
 //   -> if the break is over: show "next focus or finish" buttons
 //      otherwise: show pause/resume and finish buttons
+//   announce phase and pause changes, without reading every timer tick aloud
 
 import type { ActiveSession } from '../../models/activeSession'
 import { getPhaseCopy } from '../lib/phaseCopy'
-import ProgressRing from './ProgressRing'
+import SessionStage from './SessionStage'
 import ReadyActions from './ReadyActions'
 import SessionControls from './SessionControls'
 
@@ -20,7 +21,7 @@ interface Props {
   onFinish: () => void
 }
 
-// The screen shown while a session runs: words, countdown ring, buttons
+// The screen shown while a session runs, following the Miro scene sequence.
 function SessionTimer({
   session,
   now,
@@ -32,15 +33,30 @@ function SessionTimer({
   const copy = getPhaseCopy(session)
 
   return (
-    <section id="session" className="session" data-phase={session.phase}>
-      <div className="eyebrow" id="phase-label">
-        {copy.label}
+    <section
+      id="session"
+      className="session"
+      data-phase={session.phase}
+      aria-labelledby="session-title"
+    >
+      <span className="sr-only" role="status" aria-atomic="true">
+        {session.phase === 'ready'
+          ? `Break complete. Continue to interval ${session.intervals + 1} or finish your session.`
+          : `${session.phase === 'focus' ? 'Focus' : 'Break'} ${session.paused ? 'paused' : 'started'}.`}
+      </span>
+      <div className={session.phase === 'ready' ? 'session-copy' : 'sr-only'}>
+        <div className="eyebrow" id="phase-label">
+          {copy.label}
+        </div>
+        <h1 id="session-title">{copy.title}</h1>
+        <p id="session-subtitle">{copy.subtitle}</p>
       </div>
-      <h1 id="session-title">{copy.title}</h1>
-      <p id="session-subtitle">{copy.subtitle}</p>
-      <ProgressRing session={session} now={now} caption={copy.caption} />
+      {session.phase !== 'ready' && (
+        <SessionStage session={session} now={now} caption={copy.caption} />
+      )}
       {session.phase === 'ready' ? (
         <ReadyActions
+          nextInterval={session.intervals + 1}
           isBusy={isBusy}
           onContinue={onContinue}
           onFinish={onFinish}
