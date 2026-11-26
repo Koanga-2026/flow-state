@@ -4,15 +4,24 @@
 //   - One <audio> player is reused for the whole visit. Browsers only let
 //     audio start after a click, and reusing the player keeps that
 //     permission for later phases.
+//   - Track URLs come from the VITE_FOCUS_TRACK_URL and
+//     VITE_BREAK_TRACK_URL env vars (the files are hosted on Cloudflare R2).
 //   - playFocus / playBreak: switch track only if it changed (so resuming
 //     continues where it left off), then play on a loop.
 //   - chime: three short rising notes made with the Web Audio API.
 //   - tick: one quiet, short note for each of the last ten seconds.
 //   - During the final 20 focus seconds, lower volume in proportion to time left.
 //     The session clock drives the fade, so pausing also freezes the fade.
-//   - If audio is unavailable, the timer still works silently.
+//   - If audio is unavailable or no URL is set, the timer still works silently.
 const MUSIC_VOLUME = 0.5
 const FOCUS_FADE_SECONDS = 20
+
+// Read at play time, not on import, so tests can stub the env vars.
+function trackUrl(track: 'focus' | 'break'): string | undefined {
+  return track === 'focus'
+    ? import.meta.env.VITE_FOCUS_TRACK_URL
+    : import.meta.env.VITE_BREAK_TRACK_URL
+}
 
 export class SessionAudio {
   private context?: AudioContext
@@ -28,15 +37,14 @@ export class SessionAudio {
   }
 
   private play(track: 'focus' | 'break'): Promise<void> {
+    const url = trackUrl(track)
+    if (!url) return Promise.resolve()
     this.player = this.getPlayer()
     this.player.loop = true
     this.player.preload = 'metadata'
     this.player.volume = track === 'focus' ? this.focusVolume : MUSIC_VOLUME
     if (this.track !== track) {
-      this.player.src =
-        track === 'focus'
-          ? '/audio/focus-lofi.mp3'
-          : '/audio/break-meditation.mp3'
+      this.player.src = url
       this.track = track
       this.pending = undefined
     } else if (this.player.error) {

@@ -1,6 +1,18 @@
-import { test, vi } from 'vitest'
+import { afterEach, beforeEach, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { SessionAudio } from '../../../client/lib/audio'
+
+const FOCUS_URL = 'https://media.example.test/focus-lofi.m4a'
+const BREAK_URL = 'https://media.example.test/break-meditation.mp3'
+
+beforeEach(() => {
+  vi.stubEnv('VITE_FOCUS_TRACK_URL', FOCUS_URL)
+  vi.stubEnv('VITE_BREAK_TRACK_URL', BREAK_URL)
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 test('overlapping requests share playback and failed media reloads on retry', async () => {
   let finish!: () => void
@@ -72,7 +84,7 @@ test('music starts immediately, reuses an authorised player, and resumes without
       'play is called synchronously within the click',
     )
     await started
-    assert.equal(players[0].src, '/audio/focus-lofi.mp3')
+    assert.equal(players[0].src, FOCUS_URL)
     audio.setFocusTimeRemaining(30)
     assert.equal(players[0].volume, 0.5, 'normal volume before the fade')
     audio.setFocusTimeRemaining(20)
@@ -114,7 +126,7 @@ test('music starts immediately, reuses an authorised player, and resumes without
       1,
       'breaks reuse the player enabled by the user gesture',
     )
-    assert.equal(players[0].src, '/audio/break-meditation.mp3')
+    assert.equal(players[0].src, BREAK_URL)
     assert.equal(players[0].loop, true)
     audio.resetTracks()
     assert.equal(players[0].currentTime, 0)
@@ -152,6 +164,13 @@ test('a cancelled play request is ignored, other errors are passed on', async ()
     if (original) Object.defineProperty(globalThis, 'Audio', original)
     else Reflect.deleteProperty(globalThis, 'Audio')
   }
+})
+
+test('music stays silent when no track URL is set', async () => {
+  vi.stubEnv('VITE_FOCUS_TRACK_URL', '')
+  const audio = new SessionAudio()
+  await audio.playFocus()
+  assert.equal(audio['player'], undefined, 'no player is created')
 })
 
 test('chime does nothing when the browser has no Web Audio', () => {
