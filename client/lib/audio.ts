@@ -6,13 +6,24 @@
 //     permission for later phases.
 //   - Track URLs come from the VITE_FOCUS_TRACK_URL and
 //     VITE_BREAK_TRACK_URL env vars (the files are hosted on Cloudflare R2).
+//   - Focus depends on the atmosphere: lofi plays only the lofi track; the
+//     nature themes play only their nature sound (rain, waves, crickets).
+//     Breaks are the same for all.
 //   - playFocus / playBreak: switch track only if it changed (so resuming
 //     continues where it left off), then play on a loop.
 //   - chime: three short rising notes made with the Web Audio API.
-//   - If audio is unavailable or no URL is set, the timer still works
-//     silently.
+//   - tick: one quiet, short note for each of the last ten seconds.
+//   - During the final 20 focus seconds, lower volume in proportion to time left.
+//     The session clock drives the fade, so pausing also freezes the fade.
+//   - If audio is unavailable or no URL is set, the timer still works silently.
+import type { Theme } from '../../models/session'
 
-// Read at play time, not on import, so tests can stub the env vars
+const MUSIC_VOLUME = 0.5
+// Nature recordings are much quieter than music, so they play at full volume
+const NATURE_VOLUME = 1
+const FOCUS_FADE_SECONDS = 20
+
+// Read at play time, not on import, so tests can stub the env vars.
 function trackUrl(track: 'focus' | 'break'): string | undefined {
   return track === 'focus'
     ? import.meta.env.VITE_FOCUS_TRACK_URL
@@ -23,6 +34,11 @@ export class SessionAudio {
   private context?: AudioContext
   private player?: HTMLAudioElement
   private track?: 'focus' | 'break'
+  private url?: string
+  private theme: Theme = 'lofi'
+  private ambienceUrl?: string
+  private pending?: Promise<void>
+  private fadeLevel = 1
 
   getPlayer(): HTMLAudioElement {
     this.player ??= new Audio()
@@ -30,25 +46,57 @@ export class SessionAudio {
     return this.player
   }
 
-  private async play(track: 'focus' | 'break'): Promise<void> {
-    const url = trackUrl(track)
-    if (!url) return
+  // Set before a session starts, so the click can play the right sound
+  setAtmosphere(theme: Theme, ambienceUrl?: string): void {
+    this.theme = theme
+    this.ambienceUrl = ambienceUrl
+  }
+
+  private focusVolume(): number {
+    const full = this.theme === 'lofi' ? MUSIC_VOLUME : NATURE_VOLUME
+    return full * this.fadeLevel
+  }
+
+  private urlFor(track: 'focus' | 'break'): string | undefined {
+    if (track === 'focus' && this.theme !== 'lofi') return this.ambienceUrl
+    return trackUrl(track)
+  }
+
+  private play(track: 'focus' | 'break'): Promise<void> {
+    const url = this.urlFor(track)
+    if (!url) {
+      // Nothing to play (yet), so don't leave the last sound running
+      this.player?.pause()
+      return Promise.resolve()
+    }
     this.player = this.getPlayer()
     this.player.loop = true
     this.player.preload = 'metadata'
-    this.player.volume = 0.5
-    if (this.track !== track) {
+    this.player.volume = track === 'focus' ? this.focusVolume() : MUSIC_VOLUME
+    this.track = track
+    if (this.url !== url) {
       this.player.src = url
-      this.track = track
+      this.url = url
+      this.pending = undefined
+    } else if (this.player.error) {
+      // A failed media element needs to reload before another play attempt.
+      this.player.load()
+      this.pending = undefined
     }
-    if (!this.player.paused) return
-    try {
-      await this.player.play()
-    } catch (error) {
-      // Switching phases or pausing can cancel an in-flight playback request.
-      if (error instanceof Error && error.name === 'AbortError') return
-      throw error
-    }
+    if (this.pending) return this.pending
+    if (!this.player.paused) return Promise.resolve()
+    const playback = this.player
+      .play()
+      .catch((error: unknown) => {
+        // Switching phases or pausing can cancel an in-flight playback request.
+        if (error instanceof Error && error.name === 'AbortError') return
+        throw error
+      })
+      .finally(() => {
+        if (this.pending === playback) this.pending = undefined
+      })
+    this.pending = playback
+    return playback
   }
 
   playFocus(): Promise<void> {
@@ -58,8 +106,16 @@ export class SessionAudio {
     return this.play('break')
   }
 
+  setFocusTimeRemaining(seconds: number): void {
+    const level = Math.max(0, Math.min(1, seconds / FOCUS_FADE_SECONDS))
+    this.fadeLevel = level
+    if (this.player && this.track === 'focus')
+      this.player.volume = this.focusVolume()
+  }
+
   resetTracks(): void {
     this.stop()
+    this.fadeLevel = 1
     if (this.player) this.player.currentTime = 0
   }
 
@@ -77,6 +133,28 @@ export class SessionAudio {
 
   stop(): void {
     this.player?.pause()
+    this.pending = undefined
+  }
+
+  tick(): void {
+    try {
+      const context = this.unlock()
+      const oscillator = context.createOscillator()
+      const gain = context.createGain()
+      const when = context.currentTime
+      oscillator.frequency.value = 880
+      gain.gain.setValueAtTime(0.035, when)
+      gain.gain.exponentialRampToValueAtTime(0.001, when + 0.06)
+      oscillator.connect(gain).connect(context.destination)
+      oscillator.onended = () => {
+        oscillator.disconnect()
+        gain.disconnect()
+      }
+      oscillator.start(when)
+      oscillator.stop(when + 0.07)
+    } catch {
+      /* Countdown still works when audio is unavailable. */
+    }
   }
 
   chime(): void {

@@ -23,6 +23,22 @@ describe('SessionHistory', () => {
     expect(screen.getByText('75 minutes of focus')).toBeInTheDocument()
   })
 
+  it('links to the rhythm section, but not while a session runs', async () => {
+    mockFetch(() => ({ body: sessions }))
+    const { unmount } = renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    expect(
+      await screen.findByRole('link', { name: /See your rhythm/ }),
+    ).toHaveAttribute('href', '#rhythm')
+    unmount()
+
+    renderWithQuery(<SessionHistory activeId={2} notify={vi.fn()} />)
+    await screen.findByText('Ocean focus')
+    expect(
+      screen.queryByRole('link', { name: /See your rhythm/ }),
+    ).not.toBeInTheDocument()
+  })
+
   it('shows the empty message when there are no sessions', async () => {
     mockFetch(() => ({ body: [] }))
     renderWithQuery(<SessionHistory notify={vi.fn()} />)
@@ -80,8 +96,14 @@ describe('SessionHistory', () => {
     const user = userEvent.setup()
     renderWithQuery(<SessionHistory notify={vi.fn()} />)
 
-    await user.click(await screen.findByText('Ocean focus'))
-    await user.click(screen.getAllByText('Delete session')[0])
+    const deleteButton = await screen.findByRole('button', {
+      name: /Delete Ocean focus session/,
+    })
+    expect(deleteButton).toBeVisible()
+    expect(
+      screen.getByText('Ocean focus').closest('details'),
+    ).not.toHaveAttribute('open')
+    await user.click(deleteButton)
 
     await waitFor(() =>
       expect(screen.queryByText('Ocean focus')).not.toBeInTheDocument(),
@@ -90,6 +112,9 @@ describe('SessionHistory', () => {
       '/api/v1/sessions/2',
       expect.objectContaining({ method: 'DELETE' }),
     )
+    expect(
+      screen.getByRole('heading', { name: 'Past flows' }),
+    ).toHaveFocus()
   })
 
   it('keeps the session when the delete is cancelled', async () => {

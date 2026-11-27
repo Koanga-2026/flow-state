@@ -1,0 +1,6 @@
+studying.mp4 and studying-still.jpg
+Lofi Girl studying scene, native 1920 x 1080.
+Source: https://github.com/StrackVibes/Offline-LoFi-Girl/blob/master/resources/Videos/Loop.mp4
+Original character/art: Lofi Girl / Juan Pablo Machado.
+Video remuxed without audio, with fast-start metadata for web playback.
+Full-HD still frame extracted from the video for reduced-motion display.

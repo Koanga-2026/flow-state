@@ -4,6 +4,7 @@
 //     "Pause session" / "Resume session" -> onPause
 //     "Finish session"                   -> onFinish
 //   disable both while a save is in progress
+//   use equal size, shape, and colour for both session actions
 
 import { useEffect, useRef } from 'react'
 
@@ -28,7 +29,7 @@ function SessionControls({ isPaused, isBusy, onPause, onFinish }: Props) {
       <button
         ref={pauseButton}
         id="pause"
-        className="primary"
+        className="quiet session-action"
         disabled={isBusy}
         onClick={onPause}
       >
@@ -36,7 +37,7 @@ function SessionControls({ isPaused, isBusy, onPause, onFinish }: Props) {
       </button>
       <button
         id="finish"
-        className="quiet"
+        className="quiet session-action"
         disabled={isBusy}
         onClick={onFinish}
       >

@@ -5,6 +5,7 @@
 //     focus  -> "Time to focus" words (or "Take your time" when paused)
 //               + FOCUS caption
 //     caption also shows the interval number, e.g. INTERVAL 02
+//     focus uses the next interval; break belongs to the interval just completed
 //   getPhaseName(session) -> 'Focus', 'Breathe' or 'Ready' for the tab title
 
 import type { ActiveSession } from '../../models/activeSession'
@@ -18,7 +19,11 @@ export interface PhaseCopy {
 
 // The words shown on the timer screen for each phase
 export function getPhaseCopy(session: ActiveSession): PhaseCopy {
-  const interval = String(session.intervals + 1).padStart(2, '0')
+  const interval = String(
+    session.phase === 'focus'
+      ? session.intervals + 1
+      : Math.max(1, session.intervals),
+  ).padStart(2, '0')
 
   if (session.phase === 'ready') {
     return {

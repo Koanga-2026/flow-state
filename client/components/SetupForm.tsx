@@ -17,6 +17,8 @@ interface Props {
 // Pseudocode:
 //   keep the focus and break lengths as typed text (so the inputs can be
 //   empty while editing)
+//   show focus and break lengths directly on the home screen
+//   optional presets and themes stay inside Customise session
 //   presets fill in both lengths at once
 //   on submit -> turn the text into numbers and call onStart
 function SetupForm({ theme, isDisabled, onThemeChange, onStart }: Props) {
@@ -35,14 +37,29 @@ function SetupForm({ theme, isDisabled, onThemeChange, onStart }: Props) {
 
   return (
     <form id="setup" className="setup card" onSubmit={handleSubmit}>
-      <div className="card-top">
-        <span>YOUR NEXT SESSION</span>
-        <span className="tiny-icon">✳</span>
-      </div>
       <h2>A little intention goes a long way.</h2>
       <p className="session-preview">
         {focus || '—'} min focus · {rest || '—'} min break · {capitalise(theme)}
       </p>
+      <div className="intervals">
+        <LengthInput
+          id="focus"
+          label="Focus time"
+          max={MAX_FOCUS_MINUTES}
+          value={focus}
+          isDisabled={isDisabled}
+          onChange={setFocus}
+        />
+        <span className="interval-divider">/</span>
+        <LengthInput
+          id="rest"
+          label="Break time"
+          max={MAX_BREAK_MINUTES}
+          value={rest}
+          isDisabled={isDisabled}
+          onChange={setRest}
+        />
+      </div>
       <details className="customise-session">
         <summary>
           Customise session <span aria-hidden="true">＋</span>
@@ -54,25 +71,6 @@ function SetupForm({ theme, isDisabled, onThemeChange, onStart }: Props) {
             isDisabled={isDisabled}
             onPick={handlePresetPick}
           />
-          <div className="intervals">
-            <LengthInput
-              id="focus"
-              label="Focus time"
-              max={MAX_FOCUS_MINUTES}
-              value={focus}
-              isDisabled={isDisabled}
-              onChange={setFocus}
-            />
-            <span className="interval-divider">/</span>
-            <LengthInput
-              id="rest"
-              label="Break time"
-              max={MAX_BREAK_MINUTES}
-              value={rest}
-              isDisabled={isDisabled}
-              onChange={setRest}
-            />
-          </div>
           <ThemePicker
             theme={theme}
             isDisabled={isDisabled}
@@ -96,7 +94,6 @@ function SetupForm({ theme, isDisabled, onThemeChange, onStart }: Props) {
       >
         Begin focus <span>↗</span>
       </button>
-      <p className="small-note">A fresh start, whenever you need one.</p>
     </form>
   )
 }
