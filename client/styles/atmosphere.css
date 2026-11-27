@@ -1,0 +1,27 @@
+/* The lofi atmosphere: a night-time study room, with the warm amber of a
+   desk lamp as the accent, and only the studying video behind the timer.
+   The other themes' colours live in main.css. */
+body[data-theme='lofi'] {
+  --sky: #2b3452;
+  --sun: #f0dcae;
+  --far: #2f3a58;
+  --middle: #232b44;
+  --near: #161c2d;
+  --accent: #f0cd8e;
+}
+.swatch.lofi {
+  background: linear-gradient(155deg, #c99a6a, #3d4466 55%, #1c2236 56%);
+}
+
+/* The studying video is the whole lofi scene, so the session sky's moon,
+   moonglow and hills (main.css) shouldn't show through it. The sky
+   colour stays. */
+.landscape:has(.study-background) .session-sky {
+  background:
+    radial-gradient(ellipse at 30% 55%, var(--sky), transparent 65%),
+    linear-gradient(#101a28, #19333b 62%, #101e1d);
+}
+.landscape:has(.study-background) .session-sky::before,
+.landscape:has(.study-background) .session-sky::after {
+  display: none;
+}
