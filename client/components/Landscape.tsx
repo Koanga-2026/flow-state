@@ -4,10 +4,13 @@
 //   -> hidden from screen readers because it is decoration only
 //   when a session begins -> fade a quiet night sky over the home landscape
 //   focus in the lofi atmosphere -> show the studying video over the sky
+//   focus in a nature atmosphere -> show its animated scene over the sky
 //   during a break -> crossfade into a calmer breathing background
 
 import type { Phase } from '../../models/activeSession'
+import { isNatureTheme } from '../../models/session'
 import type { Theme } from '../../models/session'
+import AtmosphereScene from './AtmosphereScene'
 import StudyBackground from './StudyBackground'
 
 // Decorative mountains behind every screen; colours come from the theme
@@ -37,6 +40,9 @@ function Landscape({
       <div className="session-sky" />
       {isSessionActive && phase === 'focus' && theme === 'lofi' && (
         <StudyBackground paused={paused} />
+      )}
+      {isSessionActive && phase === 'focus' && isNatureTheme(theme) && (
+        <AtmosphereScene theme={theme} isPaused={paused} />
       )}
       <div className="break-sky" />
     </div>

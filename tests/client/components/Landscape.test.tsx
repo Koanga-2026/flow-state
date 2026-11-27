@@ -1,10 +1,23 @@
 // @vitest-environment jsdom
 import { render } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Landscape from '../../../client/components/Landscape'
+import { stubCanvas } from '../../helpers/fakeCanvas'
+
+beforeEach(() => {
+  stubCanvas()
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 function hasVideo(container: HTMLElement): boolean {
   return container.querySelector('.study-background') !== null
+}
+
+function hasScene(container: HTMLElement): boolean {
+  return container.querySelector('.atmosphere-scene') !== null
 }
 
 describe('Landscape', () => {
@@ -32,5 +45,28 @@ describe('Landscape', () => {
     expect(hasVideo(onBreak.container)).toBe(false)
     const atHome = render(<Landscape theme="lofi" isSessionActive={false} />)
     expect(hasVideo(atHome.container)).toBe(false)
+  })
+
+  it('shows the animated scene during focus in the nature atmospheres', () => {
+    for (const theme of ['forest', 'ocean', 'dusk'] as const) {
+      const { container, unmount } = render(
+        <Landscape theme={theme} isSessionActive phase="focus" />,
+      )
+      expect(hasScene(container)).toBe(true)
+      unmount()
+    }
+  })
+
+  it('leaves the scene out of lofi, breaks and the home screen', () => {
+    const lofi = render(
+      <Landscape theme="lofi" isSessionActive phase="focus" />,
+    )
+    expect(hasScene(lofi.container)).toBe(false)
+    const onBreak = render(
+      <Landscape theme="forest" isSessionActive phase="break" />,
+    )
+    expect(hasScene(onBreak.container)).toBe(false)
+    const atHome = render(<Landscape theme="forest" isSessionActive={false} />)
+    expect(hasScene(atHome.container)).toBe(false)
   })
 })
