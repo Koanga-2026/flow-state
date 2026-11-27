@@ -185,55 +185,7 @@ test('chime does nothing when the browser has no Web Audio', () => {
   }
 })
 
-test('brown noise plays during focus, even without music, and stops otherwise', async () => {
-  vi.stubEnv('VITE_FOCUS_TRACK_URL', '')
-  vi.stubEnv('VITE_BREAK_TRACK_URL', '')
-  class FakeContext {
-    resume = async () => {}
-  }
-  Object.defineProperty(globalThis, 'window', {
-    configurable: true,
-    value: { AudioContext: FakeContext },
-  })
-  const noise = { start: vi.fn(), stop: vi.fn(), setLevel: vi.fn() }
-  try {
-    const audio = new SessionAudio()
-    audio['noise'] = noise as unknown as SessionAudio['noise']
-    await audio.playFocus()
-    assert.equal(noise.start.mock.calls.length, 1)
-    assert.ok(noise.start.mock.calls[0][0] instanceof FakeContext)
-    audio.setFocusTimeRemaining(10)
-    assert.equal(noise.setLevel.mock.calls.at(-1)?.[0], 0.5, 'fades with music')
-    await audio.playBreak()
-    assert.equal(noise.stop.mock.calls.length, 1, 'breaks are quiet')
-    audio.stop()
-    assert.equal(noise.stop.mock.calls.length, 2, 'pause and sound off')
-    audio.resetTracks()
-    assert.equal(noise.setLevel.mock.calls.at(-1)?.[0], 1, 'new session')
-  } finally {
-    Reflect.deleteProperty(globalThis, 'window')
-  }
-})
-
-test('music still plays when the browser has no Web Audio for the noise', async () => {
-  const player = { paused: true, error: null, play: vi.fn(async () => {}) }
-  vi.stubGlobal('Audio', function () {
-    return player
-  })
-  Object.defineProperty(globalThis, 'window', {
-    configurable: true,
-    value: {},
-  })
-  try {
-    await new SessionAudio().playFocus()
-    assert.equal(player.play.mock.calls.length, 1)
-  } finally {
-    Reflect.deleteProperty(globalThis, 'window')
-    vi.unstubAllGlobals()
-  }
-})
-
-test('each atmosphere plays its own focus sound, and only lofi adds the noise', async () => {
+test('each atmosphere plays only its own focus sound', async () => {
   const RAIN_URL = 'https://cdn.example.test/rain.mp3'
   const player = {
     src: '',
@@ -250,15 +202,18 @@ test('each atmosphere plays its own focus sound, and only lofi adds the noise', 
   vi.stubGlobal('Audio', function () {
     return player
   })
+  // Web Audio only makes the chime and ticks, so focus should never open it
+  const openAudioContext = vi.fn()
   vi.stubGlobal('window', {
     AudioContext: class {
+      constructor() {
+        openAudioContext()
+      }
       resume = async () => {}
     },
   })
-  const noise = { start: vi.fn(), stop: vi.fn(), setLevel: vi.fn() }
   try {
     const audio = new SessionAudio()
-    audio['noise'] = noise as unknown as SessionAudio['noise']
 
     audio.setAtmosphere('forest', RAIN_URL)
     await audio.playFocus()
@@ -267,7 +222,6 @@ test('each atmosphere plays its own focus sound, and only lofi adds the noise', 
     audio.setFocusTimeRemaining(10)
     assert.equal(player.volume, 0.5, 'and still fade at the end of focus')
     audio.setFocusTimeRemaining(1500)
-    assert.equal(noise.start.mock.calls.length, 0, 'no brown noise on forest')
 
     await audio.playBreak()
     assert.equal(player.src, BREAK_URL, 'breaks are the same for every theme')
@@ -277,7 +231,7 @@ test('each atmosphere plays its own focus sound, and only lofi adds the noise', 
     await audio.playFocus()
     assert.equal(player.src, FOCUS_URL, 'lofi plays the lofi track')
     assert.equal(player.volume, 0.5, 'music stays under the full volume')
-    assert.ok(noise.start.mock.calls.length > 0, 'with brown noise under it')
+    assert.equal(openAudioContext.mock.calls.length, 0, 'and nothing under it')
   } finally {
     vi.unstubAllGlobals()
   }
