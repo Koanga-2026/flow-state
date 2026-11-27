@@ -1,0 +1,30 @@
+/* The scene behind the focus timer for Forest, Ocean and Dusk.
+   Kept faint ("felt more than seen"), like the lofi studying video. */
+.atmosphere-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .atmosphere-scene {
+    animation: atmosphere-scene-fade-in 0.7s ease-out both;
+  }
+}
+
+@keyframes atmosphere-scene-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
+/* The scenes draw their own land and water, so hide the drifting hills */
+.landscape:has(.atmosphere-scene) .session-sky::after {
+  opacity: 0;
+}
