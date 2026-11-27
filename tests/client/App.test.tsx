@@ -21,6 +21,7 @@ vi.mock('../../client/lib/audio', () => ({
     chime = chime
     tick = vi.fn()
     setFocusTimeRemaining = vi.fn()
+    setBreathingTime = vi.fn()
   },
 }))
 
@@ -72,7 +73,9 @@ describe('App', () => {
     fakeServer()
     renderWithQuery(<App />)
 
-    expect(screen.getByRole('heading', { name: /Flowstate/ })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: /Flowstate/ }),
+    ).toBeInTheDocument()
     expect(await screen.findByText('Forest focus')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Begin focus/ })).toBeEnabled()
   })

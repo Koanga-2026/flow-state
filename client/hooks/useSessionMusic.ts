@@ -83,6 +83,16 @@ export default function useSessionMusic(
     }
   }, [audio, isSoundOn, sessionId, phase, paused, notify])
 
+  // The session clock also drives breath sounds, including pause/resume offsets.
+  const restMinutes = session?.rest ?? 0
+  useEffect(() => {
+    const isGuidedBreathing =
+      phase === 'break' && !paused && isSoundOn && timeRemaining > 10
+    audio.setBreathingTime(
+      isGuidedBreathing ? Math.max(0, restMinutes * 60 - timeRemaining) : null,
+    )
+  }, [audio, sessionId, phase, paused, isSoundOn, restMinutes, timeRemaining])
+
   // Chime when the timer moves the same session into a break or ready
   const previous = useRef<{ id?: number; phase?: Phase }>({})
   useEffect(() => {

@@ -1,3 +1,5 @@
+import { BREATH_CYCLE_SECONDS } from './breathing'
+
 // Plays the session music and the end-of-interval chime.
 //
 // Pseudocode:
@@ -29,6 +31,12 @@ export class SessionAudio {
   private track?: 'focus' | 'break'
   private pending?: Promise<void>
   private focusVolume = MUSIC_VOLUME
+  private breath?: AudioBufferSourceNode
+  private breathBuffer?: Promise<AudioBuffer>
+  private breathRequest = 0
+  private breathElapsed: number | null = null
+  private breathClock = 0
+  private breathAnchor = 0
 
   getPlayer(): HTMLAudioElement {
     this.player ??= new Audio()
@@ -100,7 +108,73 @@ export class SessionAudio {
     return this.context
   }
 
+  // Natural-speed breaths cue each four-second side, with silence during holds.
+  setBreathingTime(elapsed: number | null): void {
+    if (elapsed === null) {
+      this.stopBreathing()
+      return
+    }
+    try {
+      const context = this.unlock()
+      this.breathElapsed = elapsed
+      this.breathClock = context.currentTime
+      if (this.breath) {
+        if (Math.abs(context.currentTime - this.breathAnchor - elapsed) < 0.3)
+          return
+        this.stopBreathing()
+        this.breathElapsed = elapsed
+      }
+      this.breathBuffer ??= fetch(
+        '/audio/guided-breathing-square.mp3?v=natural-1',
+      )
+        .then((response) => {
+          if (!response.ok) throw new Error('Breathing recording unavailable')
+          return response.arrayBuffer()
+        })
+        .then((data) => context.decodeAudioData(data))
+        .catch((error: unknown) => {
+          this.breathBuffer = undefined
+          throw error
+        })
+      const request = ++this.breathRequest
+      void this.breathBuffer
+        .then((buffer) => {
+          if (request !== this.breathRequest || this.breathElapsed === null)
+            return
+          const position =
+            this.breathElapsed + context.currentTime - this.breathClock
+          const source = context.createBufferSource()
+          const gain = context.createGain()
+          source.buffer = buffer
+          source.loop = true
+          source.loopEnd = BREATH_CYCLE_SECONDS
+          gain.gain.value = 0.8
+          source.connect(gain).connect(context.destination)
+          source.onended = () => {
+            source.disconnect()
+            gain.disconnect()
+          }
+          this.breath = source
+          this.breathAnchor = context.currentTime - position
+          source.start(context.currentTime, position % BREATH_CYCLE_SECONDS)
+        })
+        .catch(() => {
+          /* The visual guide still works when the recording cannot play. */
+        })
+    } catch {
+      /* The visual guide still works when Web Audio is unavailable. */
+    }
+  }
+
+  private stopBreathing(): void {
+    this.breathRequest++
+    this.breathElapsed = null
+    this.breath?.stop()
+    this.breath = undefined
+  }
+
   stop(): void {
+    this.stopBreathing()
     this.player?.pause()
     this.pending = undefined
   }
