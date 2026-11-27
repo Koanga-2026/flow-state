@@ -2,6 +2,7 @@
 //   create the Express app
 //   -> read JSON request bodies (max 8kb)
 //   -> send /api/v1/sessions requests to the sessions router
+//   -> send /api/v1/ambience requests to the ambience router
 //   -> any other /api path -> 404 JSON
 //   -> in production, also serve the built React app from dist/
 //      (and send index.html for any other page so refreshes work)
@@ -10,12 +11,14 @@
 import express from 'express'
 import type { ErrorRequestHandler } from 'express'
 import { resolve } from 'node:path'
+import ambienceRoutes from './routes/ambience'
 import sessionRoutes from './routes/sessions'
 
 const server = express()
 
 server.use(express.json({ limit: '8kb' }))
 server.use('/api/v1/sessions', sessionRoutes)
+server.use('/api/v1/ambience', ambienceRoutes)
 
 // Unknown API paths get JSON, not the React app
 server.use('/api', (req, res) => {

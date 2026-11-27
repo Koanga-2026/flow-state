@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ActiveSession, Phase } from '../../models/activeSession'
+import type { Theme } from '../../models/session'
 import { SessionAudio } from '../lib/audio'
 import { remainingSeconds } from '../lib/timer'
 import type { Notify } from './useToast'
@@ -15,8 +16,9 @@ function playbackMessage(error: unknown): string {
 }
 
 // Pseudocode:
-//   - While a session runs and sound is on: lo-fi during focus,
-//     meditation music during breaks. No session or sound off: silence.
+//   - While a session runs and sound is on: the atmosphere's focus sound
+//     (lofi track, or rain / waves / crickets), meditation music during
+//     breaks. No session or sound off: silence.
 //   - When a focus or break ends on its own: play a chime.
 //   - Use the exact time left to fade focus music over its final 20 seconds.
 //     Pausing freezes the fade; break music and the next focus use normal volume.
@@ -29,6 +31,8 @@ export default function useSessionMusic(
   session: ActiveSession | null,
   notify: Notify,
   now: number,
+  theme: Theme = 'lofi',
+  ambienceUrl?: string,
 ) {
   const [isSoundOn, setIsSoundOn] = useState(true)
   const audioRef = useRef<SessionAudio | null>(null)
@@ -51,6 +55,11 @@ export default function useSessionMusic(
     },
     [audio, notify],
   )
+
+  // Before the play effect below, so it always plays the current atmosphere
+  useEffect(() => {
+    audio.setAtmosphere(theme, ambienceUrl)
+  }, [audio, theme, ambienceUrl])
 
   // Keep the music in step with the session phase
   const sessionId = session?.id
@@ -81,7 +90,7 @@ export default function useSessionMusic(
     return () => {
       isCancelled = true
     }
-  }, [audio, isSoundOn, sessionId, phase, paused, notify])
+  }, [audio, isSoundOn, sessionId, phase, paused, notify, theme, ambienceUrl])
 
   // Chime when the timer moves the same session into a break or ready
   const previous = useRef<{ id?: number; phase?: Phase }>({})
