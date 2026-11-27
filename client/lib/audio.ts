@@ -6,17 +6,22 @@
 //     permission for later phases.
 //   - Track URLs come from the VITE_FOCUS_TRACK_URL and
 //     VITE_BREAK_TRACK_URL env vars (the files are hosted on Cloudflare R2).
+//   - Focus depends on the atmosphere: lofi plays the lofi track with a soft
+//     brown noise under it (see brownNoise.ts); the nature themes play only
+//     their nature sound (rain, waves, crickets). Breaks are the same for all.
 //   - playFocus / playBreak: switch track only if it changed (so resuming
 //     continues where it left off), then play on a loop.
 //   - chime: three short rising notes made with the Web Audio API.
 //   - tick: one quiet, short note for each of the last ten seconds.
 //   - During the final 20 focus seconds, lower volume in proportion to time left.
 //     The session clock drives the fade, so pausing also freezes the fade.
-//   - Focus also plays a soft brown noise under the music (see brownNoise.ts).
 //   - If audio is unavailable or no URL is set, the timer still works silently.
+import type { Theme } from '../../models/session'
 import { BrownNoise } from './brownNoise'
 
 const MUSIC_VOLUME = 0.5
+// Nature recordings are much quieter than music, so they play at full volume
+const NATURE_VOLUME = 1
 const FOCUS_FADE_SECONDS = 20
 
 // Read at play time, not on import, so tests can stub the env vars.
@@ -30,8 +35,11 @@ export class SessionAudio {
   private context?: AudioContext
   private player?: HTMLAudioElement
   private track?: 'focus' | 'break'
+  private url?: string
+  private theme: Theme = 'lofi'
+  private ambienceUrl?: string
   private pending?: Promise<void>
-  private focusVolume = MUSIC_VOLUME
+  private fadeLevel = 1
   private noise = new BrownNoise()
 
   getPlayer(): HTMLAudioElement {
@@ -40,18 +48,39 @@ export class SessionAudio {
     return this.player
   }
 
+  // Set before a session starts, so the click can play the right sound
+  setAtmosphere(theme: Theme, ambienceUrl?: string): void {
+    this.theme = theme
+    this.ambienceUrl = ambienceUrl
+  }
+
+  private focusVolume(): number {
+    const full = this.theme === 'lofi' ? MUSIC_VOLUME : NATURE_VOLUME
+    return full * this.fadeLevel
+  }
+
+  private urlFor(track: 'focus' | 'break'): string | undefined {
+    if (track === 'focus' && this.theme !== 'lofi') return this.ambienceUrl
+    return trackUrl(track)
+  }
+
   private play(track: 'focus' | 'break'): Promise<void> {
-    if (track === 'focus') this.startNoise()
+    if (track === 'focus' && this.theme === 'lofi') this.startNoise()
     else this.noise.stop()
-    const url = trackUrl(track)
-    if (!url) return Promise.resolve()
+    const url = this.urlFor(track)
+    if (!url) {
+      // Nothing to play (yet), so don't leave the last sound running
+      this.player?.pause()
+      return Promise.resolve()
+    }
     this.player = this.getPlayer()
     this.player.loop = true
     this.player.preload = 'metadata'
-    this.player.volume = track === 'focus' ? this.focusVolume : MUSIC_VOLUME
-    if (this.track !== track) {
+    this.player.volume = track === 'focus' ? this.focusVolume() : MUSIC_VOLUME
+    this.track = track
+    if (this.url !== url) {
       this.player.src = url
-      this.track = track
+      this.url = url
       this.pending = undefined
     } else if (this.player.error) {
       // A failed media element needs to reload before another play attempt.
@@ -83,15 +112,15 @@ export class SessionAudio {
 
   setFocusTimeRemaining(seconds: number): void {
     const level = Math.max(0, Math.min(1, seconds / FOCUS_FADE_SECONDS))
-    this.focusVolume = MUSIC_VOLUME * level
+    this.fadeLevel = level
     this.noise.setLevel(level)
     if (this.player && this.track === 'focus')
-      this.player.volume = this.focusVolume
+      this.player.volume = this.focusVolume()
   }
 
   resetTracks(): void {
     this.stop()
-    this.focusVolume = MUSIC_VOLUME
+    this.fadeLevel = 1
     this.noise.setLevel(1)
     if (this.player) this.player.currentTime = 0
   }

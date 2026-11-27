@@ -8,6 +8,7 @@ import SessionHistory from './components/SessionHistory'
 import SessionTimer from './components/SessionTimer'
 import Toast from './components/Toast'
 import useActiveSession from './hooks/useActiveSession'
+import useAmbience from './hooks/useAmbience'
 import useBodyTheme from './hooks/useBodyTheme'
 import useDocumentTitle from './hooks/useDocumentTitle'
 import useSessionMusic from './hooks/useSessionMusic'
@@ -28,7 +29,14 @@ function App() {
   const [theme, setTheme] = useState<Theme>('lofi')
   const { toast, notify } = useToast()
   const active = useActiveSession({ notify, onRestore: setTheme })
-  const music = useSessionMusic(active.session, notify, active.now)
+  const ambienceUrl = useAmbience(theme)
+  const music = useSessionMusic(
+    active.session,
+    notify,
+    active.now,
+    theme,
+    ambienceUrl,
+  )
   useBodyTheme(theme)
   useDocumentTitle(active.session, active.now)
 

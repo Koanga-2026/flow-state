@@ -14,6 +14,7 @@ const audio = vi.hoisted(() => ({
   unlock: vi.fn(),
   resetTracks: vi.fn(),
   setFocusTimeRemaining: vi.fn(),
+  setAtmosphere: vi.fn(),
 }))
 vi.mock('../../../client/lib/audio', () => ({
   SessionAudio: class {
@@ -89,4 +90,25 @@ it('drives the fade with exact remaining time and freezes it while paused', () =
   })
   act(() => result.current.playNextFocus())
   expect(audio.setFocusTimeRemaining).toHaveBeenLastCalledWith(60)
+})
+
+it('sets the atmosphere before playing, and plays again when its sound arrives', () => {
+  const notify = vi.fn()
+  const session = startSession(25, 5, 1, 0)
+  const { rerender } = renderHook(
+    ({ url }: { url?: string }) =>
+      useSessionMusic(session, notify, 1_000, 'ocean', url),
+    { initialProps: { url: undefined as string | undefined } },
+  )
+  expect(audio.setAtmosphere).toHaveBeenLastCalledWith('ocean', undefined)
+  expect(audio.setAtmosphere.mock.invocationCallOrder[0]).toBeLessThan(
+    audio.playFocus.mock.invocationCallOrder[0],
+  )
+  const plays = audio.playFocus.mock.calls.length
+  rerender({ url: 'https://cdn.example/waves.mp3' })
+  expect(audio.setAtmosphere).toHaveBeenLastCalledWith(
+    'ocean',
+    'https://cdn.example/waves.mp3',
+  )
+  expect(audio.playFocus.mock.calls.length).toBeGreaterThan(plays)
 })

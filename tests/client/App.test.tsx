@@ -21,6 +21,7 @@ vi.mock('../../client/lib/audio', () => ({
     chime = chime
     tick = vi.fn()
     setFocusTimeRemaining = vi.fn()
+    setAtmosphere = vi.fn()
   },
 }))
 

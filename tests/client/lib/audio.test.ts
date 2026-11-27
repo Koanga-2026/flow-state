@@ -232,3 +232,76 @@ test('music still plays when the browser has no Web Audio for the noise', async 
     vi.unstubAllGlobals()
   }
 })
+
+test('each atmosphere plays its own focus sound, and only lofi adds the noise', async () => {
+  const RAIN_URL = 'https://cdn.example.test/rain.mp3'
+  const player = {
+    src: '',
+    paused: true,
+    error: null,
+    volume: 1,
+    play: vi.fn(async () => {
+      player.paused = false
+    }),
+    pause: vi.fn(() => {
+      player.paused = true
+    }),
+  }
+  vi.stubGlobal('Audio', function () {
+    return player
+  })
+  vi.stubGlobal('window', {
+    AudioContext: class {
+      resume = async () => {}
+    },
+  })
+  const noise = { start: vi.fn(), stop: vi.fn(), setLevel: vi.fn() }
+  try {
+    const audio = new SessionAudio()
+    audio['noise'] = noise as unknown as SessionAudio['noise']
+
+    audio.setAtmosphere('forest', RAIN_URL)
+    await audio.playFocus()
+    assert.equal(player.src, RAIN_URL, 'forest plays rain, not lofi')
+    assert.equal(player.volume, 1, 'quiet field recordings play at full volume')
+    audio.setFocusTimeRemaining(10)
+    assert.equal(player.volume, 0.5, 'and still fade at the end of focus')
+    audio.setFocusTimeRemaining(1500)
+    assert.equal(noise.start.mock.calls.length, 0, 'no brown noise on forest')
+
+    await audio.playBreak()
+    assert.equal(player.src, BREAK_URL, 'breaks are the same for every theme')
+
+    audio.stop()
+    audio.setAtmosphere('lofi')
+    await audio.playFocus()
+    assert.equal(player.src, FOCUS_URL, 'lofi plays the lofi track')
+    assert.equal(player.volume, 0.5, 'music stays under the full volume')
+    assert.ok(noise.start.mock.calls.length > 0, 'with brown noise under it')
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+test('a nature theme whose sound has not arrived stays quiet', async () => {
+  const player = {
+    src: '',
+    paused: false,
+    error: null,
+    play: vi.fn(async () => {}),
+    pause: vi.fn(),
+  }
+  vi.stubGlobal('Audio', function () {
+    return player
+  })
+  try {
+    const audio = new SessionAudio()
+    await audio.playBreak()
+    audio.setAtmosphere('ocean')
+    await audio.playFocus()
+    assert.equal(player.src, BREAK_URL, 'no lofi track as a stand-in')
+    assert.ok(player.pause.mock.calls.length > 0, 'break music does not run on')
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
