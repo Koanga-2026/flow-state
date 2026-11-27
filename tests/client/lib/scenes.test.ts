@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SCENES } from '../../../client/lib/scenes'
+import { moonPath } from '../../../client/lib/scenes/canvas'
 import type { NatureTheme } from '../../../models/session'
 import type { DrawCall } from '../../helpers/fakeCanvas'
 import { fakeContext, numbersIn, stubCanvas } from '../../helpers/fakeCanvas'
@@ -45,5 +46,18 @@ describe('atmosphere scenes', () => {
     scene.draw(fakeContext(first), 4)
     scene.draw(fakeContext(second), 4)
     expect(numbersIn(second)).toEqual(numbersIn(first))
+  })
+
+  it('lays the moonlight under the moon, clear of the timer label', () => {
+    for (const [width, height] of SIZES) {
+      const calls: DrawCall[] = []
+      moonPath(fakeContext(calls), width, height, height * 0.3, height, 2)
+      const centres = calls
+        .filter((call) => call.name === 'ellipse')
+        .map((call) => call.args[0] as number)
+      const middle = centres.reduce((sum, x) => sum + x, 0) / centres.length
+      // The moon is 40px wide with its left edge at 30% (atmosphere-scene.css)
+      expect(middle).toBeCloseTo(width * 0.3 + 20, -1)
+    }
   })
 })

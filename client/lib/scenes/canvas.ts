@@ -7,8 +7,10 @@
 
 export const TAU = Math.PI * 2
 
-// Where the session sky in main.css draws its moon, as a share of the width
-export const MOON_X = 0.74
+// Where the moon sits while a scene shows (see atmosphere-scene.css), as a
+// share of the width, and half the moon's size to reach its centre
+export const MOON_X = 0.3
+export const MOON_RADIUS = 20
 
 export function random(min: number, max: number): number {
   return min + Math.random() * (max - min)
@@ -70,7 +72,9 @@ export function moonPath(
     const pieces = 1 + Math.floor(depth * 4)
     for (let piece = 0; piece < pieces; piece++) {
       const x =
-        width * MOON_X + Math.sin(time * 0.6 + y * 0.05 + piece * 2.1) * spread
+        width * MOON_X +
+        MOON_RADIUS +
+        Math.sin(time * 0.6 + y * 0.05 + piece * 2.1) * spread
       const length =
         width * (0.008 + 0.028 * (1 - depth)) * (0.4 + shimmer * 0.6)
       const alpha = brightness * (0.15 + shimmer * 0.13) * (1 - depth * 0.8)

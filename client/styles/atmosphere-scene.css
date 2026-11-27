@@ -1,5 +1,7 @@
 /* The scene behind the focus timer for Forest, Ocean and Dusk.
-   Kept faint ("felt more than seen"), like the lofi studying video. */
+   Kept faint ("felt more than seen"), like the lofi studying video.
+   While it shows, the session sky drops its hills and moves its moon
+   clear of the timer. */
 .atmosphere-scene {
   position: absolute;
   inset: 0;
@@ -27,4 +29,27 @@
 /* The scenes draw their own land and water, so hide the drifting hills */
 .landscape:has(.atmosphere-scene) .session-sky::after {
   opacity: 0;
+}
+
+/* The session sky's moon (main.css) sits behind the timer's top row, so
+   while a scene shows, tuck it between the top edge (or Dusk's porch roof)
+   and the progress bar. MOON_X and MOON_RADIUS in lib/scenes/canvas.ts
+   must match. */
+.landscape:has(.atmosphere-scene) .session-sky {
+  background:
+    radial-gradient(
+      circle at calc(30% + 20px) calc(3.6% + 28px),
+      #ebefd940 0,
+      #ebefd90a 60px,
+      transparent 150px
+    ),
+    radial-gradient(ellipse at 30% 55%, var(--sky), transparent 65%),
+    linear-gradient(#101a28, #19333b 62%, #101e1d);
+}
+.landscape:has(.atmosphere-scene) .session-sky::before {
+  width: 40px;
+  height: 40px;
+  top: calc(3.6% + 8px);
+  left: 30%;
+  box-shadow: 0 0 44px #d6e7ac35;
 }
