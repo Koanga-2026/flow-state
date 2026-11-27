@@ -1,5 +1,5 @@
 // Pseudocode:
-//   for each theme (forest, ocean, dusk)
+//   for each theme (lofi, forest, ocean, dusk)
 //     -> render a button with a colour swatch and the theme name
 //     -> mark it pressed if it is the chosen theme
 //     -> clicking it calls onChange with that theme

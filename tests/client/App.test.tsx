@@ -72,9 +72,30 @@ describe('App', () => {
     fakeServer()
     renderWithQuery(<App />)
 
-    expect(screen.getByRole('heading', { name: /Flowstate/ })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: /Flowstate/ }),
+    ).toBeInTheDocument()
     expect(await screen.findByText('Forest focus')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Begin focus/ })).toBeEnabled()
+  })
+
+  it('opens in the lofi atmosphere, listed first', async () => {
+    fakeServer()
+    const user = userEvent.setup()
+    renderWithQuery(<App />)
+
+    expect(document.body.dataset.theme).toBe('lofi')
+    await user.click(screen.getByText('Customise session'))
+    const scenes = screen.getAllByRole('button', {
+      name: /^(Lofi|Forest|Ocean|Dusk)$/,
+    })
+    expect(scenes.map((scene) => scene.textContent)).toEqual([
+      'Lofi',
+      'Forest',
+      'Ocean',
+      'Dusk',
+    ])
+    expect(scenes[0]).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('starts a session in the chosen theme and saves it for recovery', async () => {

@@ -5,7 +5,8 @@
 //   SessionUpdate -> the fields a PATCH is allowed to change
 //   both the client and the server import these, so they always agree
 
-export const THEMES = ['forest', 'ocean', 'dusk'] as const
+// Lofi comes first: it is the default atmosphere
+export const THEMES = ['lofi', 'forest', 'ocean', 'dusk'] as const
 export type Theme = (typeof THEMES)[number]
 
 // Limits shared by the start form and the API validation

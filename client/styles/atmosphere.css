@@ -1,0 +1,14 @@
+/* Colours for the lofi atmosphere: a night-time study room, with the
+   warm amber of a desk lamp as the accent. The other themes live in
+   main.css. */
+body[data-theme='lofi'] {
+  --sky: #2b3452;
+  --sun: #f0dcae;
+  --far: #2f3a58;
+  --middle: #232b44;
+  --near: #161c2d;
+  --accent: #f0cd8e;
+}
+.swatch.lofi {
+  background: linear-gradient(155deg, #c99a6a, #3d4466 55%, #1c2236 56%);
+}
