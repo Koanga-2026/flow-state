@@ -12,7 +12,10 @@
 //   - tick: one quiet, short note for each of the last ten seconds.
 //   - During the final 20 focus seconds, lower volume in proportion to time left.
 //     The session clock drives the fade, so pausing also freezes the fade.
+//   - Focus also plays a soft brown noise under the music (see brownNoise.ts).
 //   - If audio is unavailable or no URL is set, the timer still works silently.
+import { BrownNoise } from './brownNoise'
+
 const MUSIC_VOLUME = 0.5
 const FOCUS_FADE_SECONDS = 20
 
@@ -29,6 +32,7 @@ export class SessionAudio {
   private track?: 'focus' | 'break'
   private pending?: Promise<void>
   private focusVolume = MUSIC_VOLUME
+  private noise = new BrownNoise()
 
   getPlayer(): HTMLAudioElement {
     this.player ??= new Audio()
@@ -37,6 +41,8 @@ export class SessionAudio {
   }
 
   private play(track: 'focus' | 'break'): Promise<void> {
+    if (track === 'focus') this.startNoise()
+    else this.noise.stop()
     const url = trackUrl(track)
     if (!url) return Promise.resolve()
     this.player = this.getPlayer()
@@ -76,8 +82,9 @@ export class SessionAudio {
   }
 
   setFocusTimeRemaining(seconds: number): void {
-    this.focusVolume =
-      MUSIC_VOLUME * Math.max(0, Math.min(1, seconds / FOCUS_FADE_SECONDS))
+    const level = Math.max(0, Math.min(1, seconds / FOCUS_FADE_SECONDS))
+    this.focusVolume = MUSIC_VOLUME * level
+    this.noise.setLevel(level)
     if (this.player && this.track === 'focus')
       this.player.volume = this.focusVolume
   }
@@ -85,6 +92,7 @@ export class SessionAudio {
   resetTracks(): void {
     this.stop()
     this.focusVolume = MUSIC_VOLUME
+    this.noise.setLevel(1)
     if (this.player) this.player.currentTime = 0
   }
 
@@ -102,7 +110,16 @@ export class SessionAudio {
 
   stop(): void {
     this.player?.pause()
+    this.noise.stop()
     this.pending = undefined
+  }
+
+  private startNoise(): void {
+    try {
+      this.noise.start(this.unlock())
+    } catch {
+      /* Music still plays when the Web Audio API is unavailable. */
+    }
   }
 
   tick(): void {
