@@ -9,6 +9,9 @@ import connection from './connection'
 //   updateSessionById  -> update only the given fields, return rows changed
 //   deleteSessionById  -> delete where id matches, return rows deleted
 //
+// Nothing is deleted automatically: the log shows the latest five, and the
+// full history stays for insights (and a "show all" button later).
+//
 // Every function takes an optional `db` so tests can pass their own
 // connection.
 
@@ -40,24 +43,7 @@ export async function updateSessionById(
   changes: SessionUpdate,
   db = connection,
 ): Promise<number> {
-  return db.transaction(async (trx) => {
-    const changed = await trx('sessions').where({ id }).update(changes)
-    if (changed && changes.ended_at) {
-      const older = await trx('sessions')
-        .select('id')
-        .whereNotNull('ended_at')
-        .orderBy('id', 'desc')
-        .offset(5)
-      if (older.length)
-        await trx('sessions')
-          .whereIn(
-            'id',
-            older.map((session) => session.id),
-          )
-          .delete()
-    }
-    return changed
-  })
+  return db('sessions').where({ id }).update(changes)
 }
 
 export async function deleteSessionById(
