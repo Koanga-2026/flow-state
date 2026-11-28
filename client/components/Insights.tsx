@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import useAccessToken from '../hooks/useAccessToken'
 import useInView from '../hooks/useInView'
 import useSessions from '../hooks/useSessions'
 import { formatDuration } from '../lib/format'
@@ -13,6 +14,7 @@ import {
   type TimeOfDay,
 } from '../lib/insights'
 import FocusChart from './FocusChart'
+import LockedPanel from './LockedPanel'
 import StatTile from './StatTile'
 import '../styles/insights.css'
 
@@ -40,6 +42,8 @@ function streakLabel(streak: number): string {
 }
 
 // Pseudocode:
+//   guest -> show the heading with the section locked under it
+//   signed in ->
 //   load the session log (shared with the log above, so no extra request)
 //   -> nothing until it loads (the log shows loading and errors)
 //   -> no focus time yet: a gentle message
@@ -48,9 +52,23 @@ function streakLabel(streak: number): string {
 //      best time of day
 //   the bars grow in the first time the section scrolls into view
 function Insights({ now = new Date() }: Props) {
+  const { isReady, isSignedIn } = useAccessToken()
   const { data } = useSessions()
   const [range, setRange] = useState<Range>('week')
   const [ref, isInView] = useInView<HTMLElement>()
+
+  if (isReady && !isSignedIn) {
+    return (
+      <section id="rhythm" className="insights is-visible">
+        <div className="eyebrow">YOUR RHYTHM</div>
+        <h2>How your focus is flowing.</h2>
+        <LockedPanel
+          title="Sign in to see your rhythm"
+          description="Streaks, weekly focus hours and your best time of day, built from your sessions."
+        />
+      </section>
+    )
+  }
 
   if (!data) return null
 
