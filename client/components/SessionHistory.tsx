@@ -46,9 +46,9 @@ function SessionHistory({ activeId, notify }: Props) {
     <section className="history" aria-labelledby="history-heading">
       <div className="history-heading">
         <div>
-          <h2 id="history-heading" ref={headingRef} tabIndex={-1}>
+          <h1 id="history-heading" ref={headingRef} tabIndex={-1}>
             Past flows
-          </h2>
+          </h1>
         </div>
         <div className="history-summary">
           <span id="total" className="history-total">
@@ -57,7 +57,7 @@ function SessionHistory({ activeId, notify }: Props) {
           {/* The rhythm section is hidden while a session runs */}
           {!activeId && (
             <a href="#rhythm" className="history-link">
-              See your rhythm <span aria-hidden="true">↓</span>
+              See your rhythm
             </a>
           )}
         </div>

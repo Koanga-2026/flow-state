@@ -41,32 +41,34 @@ function streakLabel(streak: number): string {
 
 // Pseudocode:
 //   load the session log (shared with the log above, so no extra request)
-//   -> nothing until it loads (the log shows loading and errors)
+//   -> show loading and errors on the insights page
 //   -> no focus time yet: a gentle message
 //   -> otherwise: the streak (featured), this week's total, average session, the daily
 //      chart (this week Monday to Sunday, or the last 30 days), and the
 //      best time of day
 //   the bars grow in the first time the section scrolls into view
 function Insights({ now = new Date() }: Props) {
-  const { data } = useSessions()
+  const { data, isError } = useSessions()
   const [range, setRange] = useState<Range>('week')
   const [ref, isInView] = useInView<HTMLElement>()
-
-  if (!data) return null
-
-  const hasFocus = data.some((session) => session.total_focus_seconds > 0)
-  const streak = currentStreak(data, now)
-  const best = bestTimeOfDay(data)
+  const streak = data ? currentStreak(data, now) : 0
+  const best = data ? bestTimeOfDay(data) : null
 
   return (
     <section
       id="rhythm"
       ref={ref}
       className={isInView ? 'insights is-visible' : 'insights'}
+      aria-labelledby="insights-heading"
     >
-      <div className="eyebrow">YOUR RHYTHM</div>
-      <h2>How your focus is flowing.</h2>
-      {!hasFocus ? (
+      <h1 id="insights-heading">How your focus is flowing.</h1>
+      {!data ? (
+        <p className="insights-empty" role="status">
+          {isError
+            ? 'Focus insights are unavailable.'
+            : 'Loading focus insights…'}
+        </p>
+      ) : !data.some((session) => session.total_focus_seconds > 0) ? (
         <p className="insights-empty">
           Your rhythm will take shape after your first session.
         </p>

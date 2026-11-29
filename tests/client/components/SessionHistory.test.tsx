@@ -44,7 +44,7 @@ describe('SessionHistory', () => {
     renderWithQuery(<SessionHistory notify={vi.fn()} />)
 
     expect(
-      await screen.findByText('Your first moment is waiting.'),
+      await screen.findByText('No completed sessions yet.'),
     ).toBeInTheDocument()
   })
 
@@ -112,9 +112,7 @@ describe('SessionHistory', () => {
       '/api/v1/sessions/2',
       expect.objectContaining({ method: 'DELETE' }),
     )
-    expect(
-      screen.getByRole('heading', { name: 'Past flows' }),
-    ).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Past flows' })).toHaveFocus()
   })
 
   it('keeps the session when the delete is cancelled', async () => {

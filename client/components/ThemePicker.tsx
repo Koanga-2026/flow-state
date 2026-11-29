@@ -18,7 +18,7 @@ interface Props {
 function ThemePicker({ theme, isDisabled, onChange }: Props) {
   return (
     <fieldset disabled={isDisabled}>
-      <legend>CHOOSE YOUR ATMOSPHERE</legend>
+      <legend className="sr-only">Theme</legend>
       <div className="themes">
         {THEMES.map((scene) => (
           <button

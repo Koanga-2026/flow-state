@@ -21,7 +21,7 @@ interface Props {
 function PresetPicker({ focus, rest, isDisabled, onPick }: Props) {
   return (
     <fieldset disabled={isDisabled} className="session-presets">
-      <legend>FIND YOUR PACE</legend>
+      <legend className="sr-only">Presets</legend>
       <div className="preset-options">
         {PRESETS.map((preset) => (
           <button

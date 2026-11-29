@@ -27,7 +27,7 @@ describe('SessionTimer', () => {
 
     expect(screen.getByRole('timer')).toHaveTextContent('24:00')
     expect(screen.getByText('TIME TO FOCUS')).toBeInTheDocument()
-    expect(screen.getByText('FOCUS / INTERVAL 01')).toBeInTheDocument()
+    expect(screen.getByText('Flow 01')).toBeInTheDocument()
     expect(
       screen.getByRole('progressbar', { name: 'Interval time remaining' }),
     ).toHaveAttribute('aria-valuenow', '96')
@@ -51,33 +51,47 @@ describe('SessionTimer', () => {
   it('guides breathing during a break', () => {
     setup({ ...running, phase: 'break', deadline: 300_000 }, 0)
 
-    expect(screen.getByText('Breathe in')).toBeInTheDocument()
-    expect(screen.getByRole('timer')).toHaveTextContent('05:00')
+    const cue = screen.getByText('Breathe in')
+    const timer = screen.getByRole('timer')
+    expect(timer).toHaveTextContent('05:00')
+    expect(cue.closest('.stage-clock')).toContainElement(timer)
   })
 
   it('follows elapsed break time through the four breathing steps', () => {
     const props = {
       session: { ...running, phase: 'break' as const, deadline: 300_000 },
-      now: 4000,
+      now: 2000,
       isBusy: false,
       onPause: vi.fn(),
       onContinue: vi.fn(),
       onFinish: vi.fn(),
     }
-    const { rerender } = render(<SessionTimer {...props} />)
+    const { container, rerender } = render(<SessionTimer {...props} />)
+    const fill = container.querySelector('.breathing-fill')
+    expect(fill).toHaveStyle({ transform: 'scale(0.6)' })
+    rerender(<SessionTimer {...props} now={3000} />)
+    expect(fill).toHaveStyle({ transform: 'scale(0.875)' })
+    rerender(<SessionTimer {...props} now={4000} />)
     expect(screen.getByText('Hold')).toBeVisible()
+    expect(fill).toHaveStyle({ transform: 'scale(1)' })
     rerender(<SessionTimer {...props} now={8000} />)
     expect(screen.getByText('Breathe out')).toBeVisible()
+    expect(fill).toHaveStyle({ transform: 'scale(1)' })
+    rerender(<SessionTimer {...props} now={10000} />)
+    expect(fill).toHaveStyle({ transform: 'scale(0.6)' })
     rerender(<SessionTimer {...props} now={12000} />)
     expect(screen.getByText('Hold')).toBeVisible()
+    expect(fill).toHaveStyle({ transform: 'scale(0.2)' })
     rerender(<SessionTimer {...props} now={16000} />)
     expect(screen.getByText('Breathe in')).toBeVisible()
+    rerender(<SessionTimer {...props} now={18000} />)
+    expect(fill).toHaveStyle({ transform: 'scale(0.6)' })
   })
 
   it('replaces breathing with the final countdown', () => {
     setup({ ...running, phase: 'break', deadline: 300_000 }, 290_000)
     expect(screen.getByRole('timer')).toHaveTextContent('00:10')
-    expect(screen.getByText('Almost ready')).toBeVisible()
+    expect(screen.queryByText('Almost ready')).not.toBeInTheDocument()
     expect(screen.queryByText('Breathe in')).not.toBeInTheDocument()
   })
 

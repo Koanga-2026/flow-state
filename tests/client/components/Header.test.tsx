@@ -23,13 +23,7 @@ const auth: FakeAuth = {
 vi.mock('@auth0/auth0-react', () => ({ useAuth0: () => auth }))
 
 function setup(isSessionActive = false) {
-  render(
-    <Header
-      isSoundOn
-      isSessionActive={isSessionActive}
-      onToggleSound={vi.fn()}
-    />,
-  )
+  render(<Header isSessionActive={isSessionActive} page="home" />)
   return { user: userEvent.setup() }
 }
 
@@ -93,6 +87,8 @@ describe('Header', () => {
     expect(
       screen.queryByRole('button', { name: /Sign (in|out)/ }),
     ).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Sound on/ })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Sound (on|off)/ }),
+    ).not.toBeInTheDocument()
   })
 })

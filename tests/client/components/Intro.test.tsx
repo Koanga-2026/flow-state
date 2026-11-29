@@ -1,44 +1,20 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { makeSession } from '../../helpers/fixtures'
-import { mockFetch } from '../../helpers/mockFetch'
-import { renderWithQuery } from '../../helpers/renderWithQuery'
 import Intro from '../../../client/components/Intro'
 
-// Intro uses the real clock, so build sessions at noon today and on the
-// days before, which stay on the right days whatever the time is now
-function sessionDaysAgo(daysAgo: number, focusSeconds = 1500) {
-  const today = new Date()
-  const started = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate() - daysAgo,
-    12,
-  )
-  return makeSession({
-    id: daysAgo + 1,
-    started_at: started.toISOString(),
-    total_focus_seconds: focusSeconds,
-  })
-}
-
 describe('Intro', () => {
-  it('shows the streak above the heading, linking to the rhythm section', async () => {
-    mockFetch(() => ({
-      body: [sessionDaysAgo(0), sessionDaysAgo(1), sessionDaysAgo(2)],
-    }))
-    renderWithQuery(<Intro />)
+  it('shows the selected theme without a streak link', () => {
+    const { rerender } = render(<Intro theme="forest" />)
 
-    const badge = await screen.findByRole('link', { name: '3 days in a row' })
-    expect(badge).toHaveAttribute('href', '#rhythm')
-  })
-
-  it('shows "Find your rhythm" when there is no streak', async () => {
-    mockFetch(() => ({ body: [sessionDaysAgo(3)] }))
-    renderWithQuery(<Intro />)
-
-    expect(await screen.findByText('FIND YOUR RHYTHM')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Forest' })).toHaveClass(
+      'sr-only',
+    )
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
+
+    rerender(<Intro theme="ocean" />)
+    expect(screen.getByRole('heading', { name: 'Ocean' })).toHaveClass(
+      'sr-only',
+    )
   })
 })

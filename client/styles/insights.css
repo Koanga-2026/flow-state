@@ -6,16 +6,11 @@
   padding: 32px 0 72px;
   scroll-margin-top: 24px;
 }
-.insights .eyebrow {
-  font-size: 10px;
-  color: #849c90;
-}
-.insights h2 {
+.insights h1 {
   font-family: Manrope, sans-serif;
   font-size: 25px;
   font-weight: 400;
   letter-spacing: -1px;
-  margin-top: 10px;
 }
 .insights-empty {
   margin-top: 20px;
@@ -51,18 +46,6 @@
   line-height: 1;
   letter-spacing: -3px;
   color: var(--accent);
-}
-
-/* The streak above the home heading, linking down to the rhythm section */
-.streak-badge {
-  width: fit-content;
-  color: var(--accent);
-  text-decoration: none;
-  text-transform: uppercase;
-}
-.streak-badge:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 
 /* Chart heading and the 7 / 30 day toggle */

@@ -1,33 +1,39 @@
 // Pseudocode:
-//   render the brand link (back to home) and the tagline
-//   -> render the sound button showing "Sound on" or "Sound off"
-//   -> clicking it calls onToggleSound
-//   -> when no session is running, show Sign in / Sign out
-//      (signing in leaves the page, which would stop a running timer)
+//   center the Flowstate wordmark
+//   link to setup, history and insights while no session is running
+//   show account actions while there is no session in progress
 
 import AuthButtons from './AuthButtons'
 
 interface Props {
-  isSoundOn: boolean
   isSessionActive: boolean
-  onToggleSound: () => void
+  page: 'home' | 'history' | 'rhythm'
 }
 
-function Header({ isSoundOn, isSessionActive, onToggleSound }: Props) {
+function Header({ isSessionActive, page }: Props) {
   return (
-    <header>
-      <div className="header-actions">
-        <button
-          id="sound"
-          className="quiet"
-          aria-pressed={isSoundOn}
-          onClick={onToggleSound}
-        >
-          <span aria-hidden="true">{isSoundOn ? '◉' : '◌'}</span>{' '}
-          {isSoundOn ? 'Sound on' : 'Sound off'}
-        </button>
-        {!isSessionActive && <AuthButtons />}
-      </div>
+    <header className="app-header">
+      <span className="header-wordmark">Flowstate</span>
+      {!isSessionActive && (
+        <nav className="workspace-nav" aria-label="Workspace">
+          <a href="#home" aria-current={page === 'home' ? 'page' : undefined}>
+            Session
+          </a>
+          <a
+            href="#history"
+            aria-current={page === 'history' ? 'page' : undefined}
+          >
+            History
+          </a>
+          <a
+            href="#rhythm"
+            aria-current={page === 'rhythm' ? 'page' : undefined}
+          >
+            Insights
+          </a>
+        </nav>
+      )}
+      {!isSessionActive && <AuthButtons />}
     </header>
   )
 }
