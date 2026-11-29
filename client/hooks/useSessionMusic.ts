@@ -7,12 +7,12 @@ import type { Notify } from './useToast'
 
 function playbackMessage(error: unknown): string {
   if (error instanceof Error && error.name === 'NotAllowedError') {
-    return 'Your browser blocked automatic music. Select Sound on to allow playback.'
+    return 'Your browser blocked automatic music. Resume or start a focus interval to retry.'
   }
   if (error instanceof Error && error.name === 'NotSupportedError') {
-    return 'The music could not load. Open /audio/focus-lofi.mp3 to check the file, then reload this page.'
+    return 'The music could not load.'
   }
-  return `Music could not start: ${error instanceof Error ? error.message : String(error)}. Select Sound on to retry.`
+  return `Music could not start: ${error instanceof Error ? error.message : String(error)}.`
 }
 
 // Pseudocode:
@@ -25,7 +25,7 @@ function playbackMessage(error: unknown): string {
 //   - Tick once per second during the last ten seconds of focus or break.
 //   - Paused, ready, or sound off: stop music and keep countdown cues silent.
 //   - Browsers only allow audio to start from a click, so the start,
-//     next-focus and sound buttons call playFromClick directly.
+//     next-focus and resume buttons call playFromClick directly.
 //   - If music cannot play, turn sound off and say why.
 export default function useSessionMusic(
   session: ActiveSession | null,
@@ -42,6 +42,7 @@ export default function useSessionMusic(
 
   const playFromClick = useCallback(
     (phase: Phase) => {
+      setIsSoundOn(true)
       try {
         audio.unlock()
       } catch {
@@ -92,6 +93,16 @@ export default function useSessionMusic(
     }
   }, [audio, isSoundOn, sessionId, phase, paused, notify, theme, ambienceUrl])
 
+  // The session clock also drives breath sounds, including pause/resume offsets.
+  const restMinutes = session?.rest ?? 0
+  useEffect(() => {
+    const isGuidedBreathing =
+      phase === 'break' && !paused && isSoundOn && timeRemaining > 10
+    audio.setBreathingTime(
+      isGuidedBreathing ? Math.max(0, restMinutes * 60 - timeRemaining) : null,
+    )
+  }, [audio, sessionId, phase, paused, isSoundOn, restMinutes, timeRemaining])
+
   // Chime when the timer moves the same session into a break or ready
   const previous = useRef<{ id?: number; phase?: Phase }>({})
   useEffect(() => {
@@ -127,35 +138,20 @@ export default function useSessionMusic(
   // Called from the "Begin focus" click, before the session is saved
   function startFresh() {
     audio.resetTracks()
-    try {
-      audio.unlock()
-    } catch {
-      // Sound is optional
-    }
-    if (isSoundOn) playFromClick('focus')
+    playFromClick('focus')
   }
 
   // Called from the numbered "Continue to next interval" click
   function playNextFocus() {
     audio.setFocusTimeRemaining((session?.focus ?? 25) * 60)
-    if (isSoundOn) playFromClick('focus')
-  }
-
-  function toggleSound() {
-    const isEnabled = !isSoundOn
-    setIsSoundOn(isEnabled)
-    if (isEnabled && session && session.phase !== 'ready' && !session.paused)
-      playFromClick(session.phase)
-    else if (!isEnabled) audio.stop()
+    playFromClick('focus')
   }
 
   return {
-    isSoundOn,
-    toggleSound,
     startFresh,
     playNextFocus,
     resumeFromClick: () => {
-      if (isSoundOn && session?.paused && session.phase !== 'ready')
+      if (session?.paused && session.phase !== 'ready')
         playFromClick(session.phase)
     },
     stop: () => audio.stop(),

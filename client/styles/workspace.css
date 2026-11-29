@@ -1,0 +1,368 @@
+/* Theme artwork ties together the setup, theme picker, and session screens. */
+[data-scene='lofi'] {
+  --scene-image: url('/images/flowstate-lofi.webp');
+}
+[data-scene='forest'] {
+  --scene-image: url('/images/flowstate-forest.webp');
+}
+[data-scene='ocean'] {
+  --scene-image: url('/images/flowstate-ocean.webp');
+}
+[data-scene='dusk'] {
+  --scene-image: url('/images/flowstate-dusk.webp');
+}
+
+:root {
+  background: #0b1015;
+  color: #f4f6f5;
+  --panel: #141d25;
+  --panel-edge: #ffffff20;
+  --secondary-text: #bfccd3;
+}
+
+.app-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  min-height: 96px;
+  padding: 20px 0;
+  gap: 16px;
+}
+.header-wordmark {
+  grid-column: 2;
+  grid-row: 1;
+  font:
+    800 18px / 1 Manrope,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.app-header .auth {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+.workspace-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 3vw, 30px);
+  grid-column: 1;
+  grid-row: 1;
+  color: var(--secondary-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+.workspace-nav a {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+}
+.workspace-nav a:hover,
+.workspace-nav a[aria-current='page'] {
+  color: var(--accent);
+}
+.app-header .quiet {
+  border-radius: 9px;
+  padding: 10px 14px;
+  background: #10151ccb;
+}
+
+#home {
+  grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr);
+  align-items: stretch;
+  gap: 20px;
+  padding: 18px 0 24px;
+}
+.home-scene {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  min-height: clamp(260px, calc(100svh - 138px), 590px);
+  position: relative;
+  isolation: isolate;
+  container-type: size;
+  border-radius: 22px;
+}
+.home-scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  mask-image:
+    linear-gradient(to right, transparent, #000 22%, #000 78%, transparent),
+    linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent),
+    radial-gradient(ellipse farthest-corner, #000 64%, transparent);
+  mask-composite: intersect;
+  background:
+    linear-gradient(170deg, #080d1370 12%, #080d131a 44%, #080d13eb 100%),
+    var(--scene-image) center / cover no-repeat,
+    var(--sky);
+  /* The 3:2 artwork sits at 94% of its cover size, within the faded edges. */
+  background-size:
+    auto,
+    max(94%, 141cqh) auto;
+}
+.home-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  backdrop-filter: blur(8px);
+  mask-image: radial-gradient(
+    ellipse farthest-corner,
+    transparent 55%,
+    #000 76%,
+    transparent
+  );
+  pointer-events: none;
+}
+#setup {
+  padding: clamp(20px, 3vw, 34px);
+  border-radius: 22px;
+}
+.activity-page h1 {
+  font:
+    700 23px / 1.25 Manrope,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+.focus-options {
+  margin-bottom: 18px;
+}
+.focus-options summary {
+  padding: 12px;
+  border-radius: 8px;
+  background: #0d151d;
+  color: var(--accent);
+  font-size: 14px;
+  cursor: pointer;
+}
+.focus-options[open] summary {
+  margin-bottom: 12px;
+}
+.focus-summary-time {
+  float: right;
+  color: var(--secondary-text);
+}
+.duration-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+#setup .number-input {
+  background: #0c131b;
+}
+#setup .number-input span {
+  color: var(--secondary-text);
+}
+#setup .themes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+#setup .scene {
+  padding: 0 0 12px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #0d151d;
+  color: var(--secondary-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+#setup .scene:is(:hover, .selected) {
+  background: color-mix(in srgb, var(--accent) 16%, #0d151d);
+  color: var(--accent);
+}
+#setup .swatch {
+  height: clamp(78px, 13svh, 136px);
+  border-radius: 0;
+  mask-image: radial-gradient(ellipse farthest-corner, #000 72%, transparent);
+  background:
+    var(--scene-image) center / cover no-repeat,
+    var(--sky);
+}
+#setup #start {
+  min-height: 68px;
+  border-radius: 12px;
+  font-size: 19px;
+}
+
+.activity-page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 18px 0 36px;
+}
+.activity-page > section {
+  min-width: 0;
+  padding: clamp(18px, 2.5vw, 30px);
+  border: 1px solid var(--panel-edge);
+  border-radius: 18px;
+  background: var(--panel);
+}
+.activity-page .history-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 20px;
+}
+.activity-page .history-heading h1,
+.activity-page .history-total {
+  margin: 0;
+}
+.activity-page .history-row {
+  border-radius: 8px;
+  background: #0f171e;
+}
+.activity-page .insights-stats {
+  gap: 10px;
+  margin: 24px 0 30px;
+}
+.activity-page .stat-tile {
+  min-width: 0;
+  padding: 12px 10px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 8px;
+  background: #0f171e;
+}
+.activity-page .stat-value {
+  font-size: clamp(19px, 3vw, 32px);
+  letter-spacing: -0.035em;
+}
+.activity-page .stat-label {
+  font-size: 13px;
+}
+
+.app-shell {
+  isolation: isolate;
+}
+.session-art {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center, #080e1638, #080e16bd),
+    var(--scene-image) center / cover no-repeat,
+    var(--sky);
+  pointer-events: none;
+}
+.session-art:not([data-phase]) {
+  inset: -20px;
+  background-image: linear-gradient(#080e1699, #080e16db), var(--scene-image);
+  filter: blur(16px);
+}
+.session-art:is([data-phase='break'], [data-phase='ready']) {
+  background-image: linear-gradient(#080e168f, #080e16c9), var(--scene-image);
+}
+.session-stage .stage-clock {
+  background: #080e166e;
+  backdrop-filter: blur(5px);
+}
+.session-controls,
+#break-actions {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 8px;
+  border: 1px solid #ffffff30;
+  border-radius: 14px;
+  background: #0b111bd4;
+}
+.session-controls #finish,
+#break-actions #break-finish {
+  background: transparent;
+  color: #f2f6f8;
+  border: 1px solid #ffffff38;
+}
+.session-controls #finish:hover,
+#break-actions #break-finish:hover {
+  background: #ffffff20;
+}
+
+@media (max-width: 850px) {
+  .app-header {
+    min-height: 72px;
+    padding-block: 12px;
+  }
+  .app-shell[data-session-active='false'] {
+    --bottom-nav-height: calc(62px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: var(--bottom-nav-height);
+  }
+  .workspace-nav {
+    position: fixed;
+    z-index: 4;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    min-height: var(--bottom-nav-height);
+    padding: 6px max(12px, env(safe-area-inset-right, 0px))
+      calc(6px + env(safe-area-inset-bottom, 0px))
+      max(12px, env(safe-area-inset-left, 0px));
+    border-top: 1px solid var(--panel-edge);
+    background: #0b111bef;
+    backdrop-filter: blur(12px);
+  }
+  .workspace-nav a {
+    justify-items: center;
+    border-radius: 8px;
+  }
+  .workspace-nav a[aria-current='page'] {
+    background: color-mix(in srgb, var(--accent) 13%, transparent);
+  }
+  .app-shell[data-session-active='false'] #toast {
+    bottom: calc(var(--bottom-nav-height) + 12px);
+  }
+  #home {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 8px 16px;
+  }
+  #setup {
+    padding: 8px 0 12px;
+  }
+  .home-scene {
+    display: contents;
+  }
+  .home-scene::before,
+  .home-scene::after {
+    display: none;
+  }
+  #setup .themes,
+  #setup .session-presets,
+  #setup .focus-options {
+    margin-bottom: 12px;
+  }
+  #setup legend {
+    margin-bottom: 8px;
+  }
+  #setup #start {
+    margin-top: 12px;
+    padding-block: 12px;
+  }
+}
+@media (max-width: 420px) {
+  .app-header:has(.auth-user) .auth {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+  .session-controls .session-action {
+    width: auto;
+    min-width: 124px;
+    padding-inline: 12px;
+  }
+}
+
+@media (max-height: 620px) {
+  .app-header {
+    min-height: 72px;
+    padding-block: 10px;
+  }
+  .session-copy {
+    padding-top: clamp(20px, 8svh, 60px);
+  }
+  .session[data-phase='ready'] #break-actions {
+    margin-top: 20px;
+  }
+}

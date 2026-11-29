@@ -95,10 +95,12 @@ describe('Insights', () => {
     expect(thisWeek).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('renders nothing while the sessions are loading', () => {
+  it('shows a loading message while the sessions are loading', () => {
     mockFetch(() => ({ body: sessions }))
-    const { container } = renderWithQuery(<Insights now={NOW} />)
+    renderWithQuery(<Insights now={NOW} />)
 
-    expect(container).toBeEmptyDOMElement()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Loading focus insights',
+    )
   })
 })

@@ -9,14 +9,14 @@ describe('getPhaseCopy', () => {
     expect(getPhaseCopy(focus)).toMatchObject({
       label: 'TIME TO FOCUS',
       title: 'Just this moment.',
-      caption: 'FOCUS / INTERVAL 01',
+      caption: 'Flow 01',
     })
   })
 
   it('changes the words while paused', () => {
-    expect(getPhaseCopy({ ...focus, paused: true }).label).toBe(
-      'TAKE YOUR TIME',
-    )
+    expect(
+      getPhaseCopy({ ...focus, paused: true, intervals: 1 }),
+    ).toMatchObject({ label: 'TAKE YOUR TIME', caption: 'Flow 02' })
   })
 
   it('shows break words during a break', () => {

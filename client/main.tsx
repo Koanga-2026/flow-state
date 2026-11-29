@@ -9,6 +9,7 @@ import { createRoot } from 'react-dom/client'
 import { Auth0Provider } from '@auth0/auth0-react'
 import App from './App'
 import './styles/main.css'
+import './styles/workspace.css'
 
 const queryClient = new QueryClient()
 

@@ -79,7 +79,7 @@ describe('SessionHistory', () => {
     renderWithQuery(<SessionHistory notify={vi.fn()} />)
 
     expect(
-      await screen.findByText('Your first moment is waiting.'),
+      await screen.findByText('No completed sessions yet.'),
     ).toBeInTheDocument()
   })
 

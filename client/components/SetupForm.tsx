@@ -2,7 +2,6 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { MAX_BREAK_MINUTES, MAX_FOCUS_MINUTES } from '../../models/session'
 import type { Theme } from '../../models/session'
-import { capitalise } from '../lib/format'
 import LengthInput from './LengthInput'
 import PresetPicker from './PresetPicker'
 import ThemePicker from './ThemePicker'
@@ -17,8 +16,8 @@ interface Props {
 // Pseudocode:
 //   keep the focus and break lengths as typed text (so the inputs can be
 //   empty while editing)
-//   show focus and break lengths directly on the home screen
-//   optional presets and themes stay inside Customise session
+//   show themes directly
+//   group presets and both durations inside an expandable menu
 //   presets fill in both lengths at once
 //   on submit -> turn the text into numbers and call onStart
 function SetupForm({ theme, isDisabled, onThemeChange, onStart }: Props) {
@@ -36,54 +35,47 @@ function SetupForm({ theme, isDisabled, onThemeChange, onStart }: Props) {
   }
 
   return (
-    <form id="setup" className="setup card" onSubmit={handleSubmit}>
-      <h2>A little intention goes a long way.</h2>
-      <p className="session-preview">
-        {focus || '—'} min focus · {rest || '—'} min break · {capitalise(theme)}
-      </p>
-      <div className="intervals">
-        <LengthInput
-          id="focus"
-          label="Focus time"
-          max={MAX_FOCUS_MINUTES}
-          value={focus}
-          isDisabled={isDisabled}
-          onChange={setFocus}
-        />
-        <span className="interval-divider">/</span>
-        <LengthInput
-          id="rest"
-          label="Break time"
-          max={MAX_BREAK_MINUTES}
-          value={rest}
-          isDisabled={isDisabled}
-          onChange={setRest}
-        />
-      </div>
-      <details className="customise-session">
+    <form id="setup" className="setup" onSubmit={handleSubmit}>
+      <ThemePicker
+        theme={theme}
+        isDisabled={isDisabled}
+        onChange={onThemeChange}
+      />
+      <details
+        className="focus-options"
+        onInvalid={(event) => {
+          event.currentTarget.open = true
+        }}
+      >
         <summary>
-          Customise session <span aria-hidden="true">＋</span>
+          Timer settings
+          <span className="focus-summary-time">
+            {focus || '–'} / {rest || '–'} min
+          </span>
         </summary>
-        <div className="customise-content">
-          <PresetPicker
-            focus={Number(focus)}
-            rest={Number(rest)}
+        <PresetPicker
+          focus={Number(focus)}
+          rest={Number(rest)}
+          isDisabled={isDisabled}
+          onPick={handlePresetPick}
+        />
+        <div className="duration-fields">
+          <LengthInput
+            id="focus"
+            label="Focus time"
+            max={MAX_FOCUS_MINUTES}
+            value={focus}
             isDisabled={isDisabled}
-            onPick={handlePresetPick}
+            onChange={setFocus}
           />
-          <ThemePicker
-            theme={theme}
+          <LengthInput
+            id="rest"
+            label="Break time"
+            max={MAX_BREAK_MINUTES}
+            value={rest}
             isDisabled={isDisabled}
-            onChange={onThemeChange}
+            onChange={setRest}
           />
-          <p className="customise-note">
-            Lo-fi plays during focus, meditation during breaks. Use the Sound
-            on/off button to mute music.
-          </p>
-          <p className="customise-note">
-            Focus: 1–{MAX_FOCUS_MINUTES} minutes. Break: 1–{MAX_BREAK_MINUTES}{' '}
-            minutes.
-          </p>
         </div>
       </details>
       <button
@@ -92,7 +84,7 @@ function SetupForm({ theme, isDisabled, onThemeChange, onStart }: Props) {
         id="start"
         disabled={isDisabled}
       >
-        Begin focus <span>↗</span>
+        Begin focus
       </button>
     </form>
   )
