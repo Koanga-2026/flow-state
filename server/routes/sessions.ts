@@ -1,4 +1,5 @@
 import express from 'express'
+import { checkJwt, userIdOf } from '../auth0'
 import * as db from '../db/sessions'
 import {
   parseId,
@@ -8,11 +9,15 @@ import {
 
 const router = express.Router()
 
+// Every session route needs a signed-in user: no token -> 401.
+// Guests never call these, their timer runs in the browser only.
+router.use(checkJwt)
+
 // GET /api/v1/sessions
-// Pseudocode: load every session from the db -> send them as JSON
+// Pseudocode: load every one of this user's sessions -> send them as JSON
 router.get('/', async (req, res) => {
   try {
-    const sessions = await db.getSessions()
+    const sessions = await db.getSessions(userIdOf(req))
     res.json(sessions)
   } catch (error) {
     console.error(error)
@@ -29,7 +34,7 @@ router.get('/:id', async (req, res) => {
     return
   }
   try {
-    const session = await db.getSessionById(id)
+    const session = await db.getSessionById(id, userIdOf(req))
     if (!session) {
       res.status(404).json({ message: 'Session not found' })
       return
@@ -53,7 +58,7 @@ router.post('/', async (req, res) => {
     return
   }
   try {
-    const session = await db.addSession(data)
+    const session = await db.addSession(data, userIdOf(req))
     res.status(201).json(session)
   } catch (error) {
     console.error(error)
@@ -72,7 +77,7 @@ router.patch('/:id', async (req, res) => {
     return
   }
   try {
-    const changed = await db.updateSessionById(id, changes)
+    const changed = await db.updateSessionById(id, userIdOf(req), changes)
     if (!changed) {
       res.status(404).json({ message: 'Session not found' })
       return
@@ -93,7 +98,7 @@ router.delete('/:id', async (req, res) => {
     return
   }
   try {
-    const deleted = await db.deleteSessionById(id)
+    const deleted = await db.deleteSessionById(id, userIdOf(req))
     if (!deleted) {
       res.status(404).json({ message: 'Session not found' })
       return

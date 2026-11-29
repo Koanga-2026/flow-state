@@ -260,3 +260,8 @@
     grid-column: 1 / -1;
   }
 }
+
+/* A guest sees the heading, then the lock */
+.insights .locked {
+  margin-top: 28px;
+}

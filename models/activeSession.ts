@@ -19,3 +19,7 @@ export interface ActiveSession {
   total: number // focus seconds completed in earlier intervals
   intervals: number // completed focus intervals
 }
+
+// A guest's timer has no saved row, so it uses this id instead of one from
+// the database. Real ids start at 1, so it never clashes.
+export const GUEST_SESSION_ID = 0

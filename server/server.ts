@@ -7,6 +7,7 @@
 //   -> in production, also serve the built React app from dist/
 //      (and send index.html for any other page so refreshes work)
 //   -> bad or oversized JSON -> 400/413 JSON instead of an HTML error
+//   -> missing or invalid login token -> 401 JSON
 
 import express from 'express'
 import type { ErrorRequestHandler } from 'express'
@@ -35,9 +36,12 @@ if (process.env.NODE_ENV === 'production') {
   })
 }
 
-// Bad JSON or an oversized body: answer with JSON instead of an HTML page
+// Bad JSON, an oversized body or a bad token: answer with JSON instead of
+// an HTML page
 const handleBodyError: ErrorRequestHandler = (error, req, res, next) => {
-  if (error?.type === 'entity.parse.failed') {
+  if (error?.status === 401) {
+    res.status(401).json({ message: 'Please sign in to do that' })
+  } else if (error?.type === 'entity.parse.failed') {
     res.status(400).json({ message: 'Invalid request body' })
   } else if (error?.type === 'entity.too.large') {
     res.status(413).json({ message: 'Request too large' })

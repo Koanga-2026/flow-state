@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../client/App'
 import { SESSION_STORAGE_KEY } from '../../client/lib/activeSessionStorage'
 import { startSession } from '../../client/lib/timer'
+import { resetAuth, signIn } from '../helpers/fakeAuth0'
 import { makeSession } from '../helpers/fixtures'
 import { bodyOf, mockFetch } from '../helpers/mockFetch'
 import { renderWithQuery } from '../helpers/renderWithQuery'
+
+// Auth0 never loads in tests, so stand in a user the tests sign in
+vi.mock('@auth0/auth0-react', () => import('../helpers/fakeAuth0'))
 
 // jsdom cannot play audio, so swap in a silent stand-in
 const chime = vi.fn()
@@ -66,7 +70,10 @@ function fakeServer(initial = [makeSession()]) {
 beforeEach(() => {
   localStorage.clear()
   document.body.dataset.theme = ''
+  signIn()
 })
+
+afterEach(() => resetAuth())
 
 describe('App', () => {
   it('shows the start form and the session log', async () => {
@@ -244,5 +251,51 @@ describe('App', () => {
       'aria-pressed',
       'false',
     )
+  })
+})
+
+describe('App for a guest', () => {
+  beforeEach(() => resetAuth())
+
+  it('locks Past flows and Your rhythm, without loading sessions', () => {
+    const { fetchMock } = fakeServer()
+    renderWithQuery(<App />)
+
+    expect(
+      screen.getByText('Sign in to see your past flows'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Sign in to see your rhythm')).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('runs a session in the browser only, and saves nothing', async () => {
+    const { fetchMock } = fakeServer()
+    const user = userEvent.setup()
+    renderWithQuery(<App />)
+
+    await user.click(screen.getByRole('button', { name: /Begin focus/ }))
+    expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
+    expect(localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Pause session' }))
+    await user.click(screen.getByRole('button', { name: 'Finish session' }))
+
+    expect(
+      await screen.findByText(/Sign in to keep your flows/),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Begin focus/ })).toBeVisible()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('does not try to restore a saved session', () => {
+    const { fetchMock } = fakeServer()
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify(startSession(7, 25, 5, Date.now())),
+    )
+    renderWithQuery(<App />)
+
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
