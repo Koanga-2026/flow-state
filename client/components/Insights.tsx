@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import useAccessToken from '../hooks/useAccessToken'
 import useInView from '../hooks/useInView'
 import useSessions from '../hooks/useSessions'
 import { formatDuration } from '../lib/format'
@@ -13,6 +14,7 @@ import {
   type TimeOfDay,
 } from '../lib/insights'
 import FocusChart from './FocusChart'
+import LockedPanel from './LockedPanel'
 import StatTile from './StatTile'
 import '../styles/insights.css'
 
@@ -40,6 +42,8 @@ function streakLabel(streak: number): string {
 }
 
 // Pseudocode:
+//   guest -> show the heading with the section locked under it
+//   signed in ->
 //   load the session log (shared with the log above, so no extra request)
 //   -> show loading and errors on the insights page
 //   -> no focus time yet: a gentle message

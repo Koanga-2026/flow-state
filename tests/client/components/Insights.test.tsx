@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeAuth, resetAuth, signIn } from '../../helpers/fakeAuth0'
 import { makeSession } from '../../helpers/fixtures'
 import { mockFetch } from '../../helpers/mockFetch'
 import { renderWithQuery } from '../../helpers/renderWithQuery'
 import Insights from '../../../client/components/Insights'
+
+// Auth0 never loads in tests, so stand in a user the tests sign in
+vi.mock('@auth0/auth0-react', () => import('../../helpers/fakeAuth0'))
 
 // Dates are built in local time so the tests pass in any time zone
 const NOW = new Date(2026, 10, 26, 15, 0)
@@ -25,6 +29,22 @@ const sessions = [
 ]
 
 describe('Insights', () => {
+  beforeEach(() => signIn())
+  afterEach(() => resetAuth())
+
+  it('is locked for a guest, with a sign in button', async () => {
+    resetAuth()
+    const fetchMock = mockFetch(() => ({ body: sessions }))
+    const user = userEvent.setup()
+    renderWithQuery(<Insights now={NOW} />)
+
+    expect(screen.getByText('Sign in to see your rhythm')).toBeInTheDocument()
+    expect(screen.queryByText('days in a row')).not.toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(fakeAuth.loginWithRedirect).toHaveBeenCalled()
+  })
+
   it('shows the streak, this week, average session and best time', async () => {
     mockFetch(() => ({ body: sessions }))
     renderWithQuery(<Insights now={NOW} />)

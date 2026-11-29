@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ActiveSession } from '../../models/activeSession'
+import {
+  GUEST_SESSION_ID,
+  type ActiveSession,
+} from '../../models/activeSession'
 import type { Theme } from '../../models/session'
 import { ApiError, getSessionById } from '../apis/sessions'
 import {
@@ -14,6 +17,7 @@ import {
   startSession,
   togglePause,
 } from '../lib/timer'
+import useAccessToken from './useAccessToken'
 import useClock from './useClock'
 import { useAddSession } from './useSessionMutations'
 import useSaveProgress from './useSaveProgress'
@@ -27,16 +31,20 @@ interface Options {
 // Owns the running session.
 //
 // Pseudocode:
-//   on page load -> look for a session saved in localStorage
-//                -> if the server says it is still unfinished, restore it
+//   on page load -> wait until Auth0 knows whether someone is signed in
+//                -> guest: nothing to restore (their timer is never saved)
+//                -> signed in: look for a session saved in localStorage,
+//                   and if the server says it is still unfinished, restore it
 //   every tick   -> if the current phase has ended, move to the next phase
 //                   and save progress
-//   start        -> POST a new session, then start the focus countdown
+//   start        -> signed in: POST a new session, then start the countdown
+//                -> guest: start the countdown straight away (nothing saved)
 //   pause        -> pause or resume, and save progress
 //   next focus   -> start another focus interval after a break
 //   finish       -> stop the clock, save with an end time, clear the session
 //
-// Every change is mirrored to localStorage so a reload can pick it back up.
+// A signed-in user's session is mirrored to localStorage so a reload can
+// pick it back up. A guest's session is never saved anywhere.
 export default function useActiveSession({ notify, onRestore }: Options) {
   const [session, setSession] = useState<ActiveSession | null>(null)
   const [isRestoring, setIsRestoring] = useState(true)
@@ -46,13 +54,14 @@ export default function useActiveSession({ notify, onRestore }: Options) {
   const isBusyRef = useRef(false)
   const addSession = useAddSession()
   const saveProgress = useSaveProgress()
+  const { getToken, isReady, isSignedIn } = useAccessToken()
 
   const updateSession = useCallback(
     (next: ActiveSession | null) => {
       sessionRef.current = next
       setSession(next)
       try {
-        storeActiveSession(next)
+        storeActiveSession(next?.id === GUEST_SESSION_ID ? null : next)
       } catch {
         notify('Session recovery is unavailable in this browser.')
       }
@@ -67,12 +76,17 @@ export default function useActiveSession({ notify, onRestore }: Options) {
 
   // Restore an unfinished session after a reload
   useEffect(() => {
+    // Asking before Auth0 has loaded would send no token for a signed-in user
+    if (!isReady) return
     let isCancelled = false
     async function restore() {
       const saved = loadActiveSession()
       try {
+        // A guest has nothing saved to restore. Leave any signed-in session
+        // in storage alone, so it comes back if they sign in again.
+        if (!isSignedIn) return
         if (!saved) return updateSession(null)
-        const record = await getSessionById(saved.id)
+        const record = await getSessionById(saved.id, await getToken())
         if (isCancelled) return
         if (record.ended_at) return updateSession(null)
         updateSession(saved)
@@ -96,7 +110,7 @@ export default function useActiveSession({ notify, onRestore }: Options) {
     return () => {
       isCancelled = true
     }
-  }, [notify, onRestore, updateSession])
+  }, [notify, onRestore, updateSession, getToken, isReady, isSignedIn])
 
   const { now, setNow } = useClock((timestamp) => {
     const current = sessionRef.current
@@ -113,6 +127,10 @@ export default function useActiveSession({ notify, onRestore }: Options) {
     theme: Theme,
   ): Promise<boolean> {
     if (isBusyRef.current || isRestoring) return false
+    if (!isSignedIn) {
+      updateSession(startSession(GUEST_SESSION_ID, focus, rest))
+      return true
+    }
     setBusy(true)
     try {
       const record = await addSession.mutateAsync({
@@ -157,7 +175,11 @@ export default function useActiveSession({ notify, onRestore }: Options) {
     try {
       await saveProgress(frozen, true)
       updateSession(null)
-      notify('A little progress. A little more space. Session saved.')
+      notify(
+        frozen.id === GUEST_SESSION_ID
+          ? 'A little progress. A little more space. Sign in to keep your flows.'
+          : 'A little progress. A little more space. Session saved.',
+      )
       requestAnimationFrame(() => document.getElementById('start')?.focus())
     } catch (error) {
       notify(errorMessage(error))
