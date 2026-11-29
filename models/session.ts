@@ -33,6 +33,7 @@ export interface SessionData {
 // A session as saved in the database
 export interface Session extends SessionData {
   id: number
+  user_id: string // the Auth0 id of the person who owns it
   image_url: string | null
   audio_url: string | null
   intervals_completed: number
