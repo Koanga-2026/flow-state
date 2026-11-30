@@ -1,6 +1,6 @@
 // Pseudocode:
 //   whenever the session or the time changes
-//     no session -> tab title "Flowstate — Room to focus"
+//     no session -> tab title for the page, e.g. "History — Flowstate"
 //     session    -> tab title "<time left> · <phase> — Flowstate"
 //   update an SVG favicon progress ring once per remaining second
 //   show a pause mark while paused; restore the brand favicon on the home screen
@@ -10,10 +10,19 @@ import type { ActiveSession } from '../../models/activeSession'
 import { formatTime } from '../lib/format'
 import { remainingSeconds } from '../lib/timer'
 
+const PAGE_TITLES = {
+  home: 'Flowstate — Room to focus',
+  history: 'History — Flowstate',
+  rhythm: 'Insights — Flowstate',
+}
+
+export type Page = keyof typeof PAGE_TITLES
+
 // Shows the countdown in the browser tab, e.g. "24:59 · Focus — Flowstate"
 export default function useDocumentTitle(
   session: ActiveSession | null,
   now: number,
+  page: Page,
 ) {
   const seconds = session ? Math.ceil(remainingSeconds(session, now)) : 0
   const phase = session?.phase
@@ -24,7 +33,7 @@ export default function useDocumentTitle(
   useEffect(() => {
     document.title = phase
       ? `${formatTime(seconds)} · ${phase === 'focus' ? 'Focus' : phase === 'break' ? 'Breathe' : 'Ready'} — Flowstate`
-      : 'Flowstate — Room to focus'
+      : PAGE_TITLES[page]
     const favicon = document.querySelector<HTMLLinkElement>('#favicon')
     if (!favicon) return
     if (!phase) {
@@ -40,5 +49,5 @@ export default function useDocumentTitle(
           : '<circle cx="16" cy="16" r="3" fill="#d6e7ac"/>'
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#101e1d"/><circle cx="16" cy="16" r="11" fill="none" stroke="#52645b" stroke-width="3"/><circle cx="16" cy="16" r="11" fill="none" stroke="#d6e7ac" stroke-width="3" pathLength="100" stroke-dasharray="${fraction * 100} 100" transform="rotate(-90 16 16)"/>${mark}</svg>`
     favicon.href = `data:image/svg+xml,${encodeURIComponent(svg)}`
-  }, [seconds, phase, paused, duration])
+  }, [seconds, phase, paused, duration, page])
 }

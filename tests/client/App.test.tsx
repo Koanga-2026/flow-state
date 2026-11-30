@@ -87,6 +87,7 @@ describe('App', () => {
     expect(
       screen.getByRole('heading', { name: 'Start a focus session: Lofi' }),
     ).toHaveClass('sr-only')
+    expect(document.title).toBe('Flowstate — Room to focus')
     expect(screen.getByRole('button', { name: /Begin focus/ })).toBeEnabled()
     expect(
       screen.queryByRole('heading', { name: 'Past flows' }),
@@ -94,6 +95,7 @@ describe('App', () => {
 
     await user.click(screen.getByRole('link', { name: 'History' }))
     expect(await screen.findByText('Forest focus')).toBeInTheDocument()
+    expect(document.title).toBe('History — Flowstate')
     expect(
       screen.queryByRole('button', { name: /Begin focus/ }),
     ).not.toBeInTheDocument()
@@ -104,6 +106,7 @@ describe('App', () => {
         name: 'How your focus is flowing.',
       }),
     ).toBeVisible()
+    expect(document.title).toBe('Insights — Flowstate')
     expect(
       screen.queryByRole('heading', { name: 'Past flows' }),
     ).not.toBeInTheDocument()
