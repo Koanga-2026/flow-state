@@ -26,9 +26,9 @@ describe('getPhaseCopy', () => {
   })
 
   it('invites the next interval when ready', () => {
-    expect(getPhaseCopy({ ...focus, phase: 'ready' }).title).toBe(
-      'Ready when you are.',
-    )
+    const copy = getPhaseCopy({ ...focus, phase: 'ready' })
+    expect(copy.title).toBe('Well Done!')
+    expect(copy.label).toBeUndefined()
   })
 })
 

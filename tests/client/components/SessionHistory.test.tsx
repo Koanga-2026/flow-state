@@ -22,8 +22,19 @@ describe('SessionHistory', () => {
     const session = screen.getByText('Forest focus')
     expect(session).toBeInTheDocument()
     expect(
-      session.closest('summary')?.querySelector('.history-thumbnail'),
+      session
+        .closest('.history-row-content')
+        ?.querySelector('.history-thumbnail'),
     ).toHaveAttribute('data-scene', 'forest')
+    expect(session.closest('.history-row-content')).toHaveTextContent(
+      '50 min focus',
+    )
+    expect(session.closest('.history-row-content')).toHaveTextContent(
+      '5 min planned break',
+    )
+    expect(session.closest('.history-row-content')).toHaveTextContent(
+      '2 completed intervals',
+    )
     expect(screen.queryByText(/minutes of focus/)).not.toBeInTheDocument()
     expect(screen.queryByText('Saved')).not.toBeInTheDocument()
   })
@@ -99,9 +110,7 @@ describe('SessionHistory', () => {
       name: /Delete Ocean focus session/,
     })
     expect(deleteButton).toBeVisible()
-    expect(
-      screen.getByText('Ocean focus').closest('details'),
-    ).not.toHaveAttribute('open')
+    expect(screen.getByText('Ocean focus').closest('details')).toBeNull()
     await user.click(deleteButton)
 
     await waitFor(() =>

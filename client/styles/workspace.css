@@ -120,12 +120,6 @@
   padding: clamp(20px, 3vw, 34px);
   border-radius: 22px;
 }
-.activity-page h1 {
-  font:
-    700 23px / 1.25 Manrope,
-    sans-serif;
-  letter-spacing: -0.025em;
-}
 .focus-options {
   margin-bottom: 18px;
 }
@@ -219,26 +213,14 @@
   padding: clamp(18px, 2.5vw, 30px);
   border: 0;
 }
-.activity-page .history h1 {
-  margin-top: 0;
+.activity-page > section > h1 {
+  margin: 0 0 18px;
+  font:
+    700 23px / 1.25 Manrope,
+    sans-serif;
+  letter-spacing: -0.025em;
   text-align: center;
 }
-.activity-page .insights-stats {
-  gap: 10px;
-  margin: 24px 0 30px;
-}
-.activity-page .stat-tile {
-  min-width: 0;
-  padding: 12px 10px;
-}
-.activity-page .stat-value {
-  font-size: clamp(19px, 3vw, 32px);
-  letter-spacing: -0.035em;
-}
-.activity-page .stat-label {
-  font-size: 13px;
-}
-
 .app-shell {
   isolation: isolate;
 }

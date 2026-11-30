@@ -2,15 +2,14 @@
    of main.css so it can change without touching the rest of the app. */
 
 .insights {
-  border-top: 1px solid #ffffff12;
+  --insights-divider: linear-gradient(
+    90deg,
+    transparent,
+    #ffffff24,
+    transparent
+  );
   padding: 32px 0 72px;
   scroll-margin-top: 24px;
-}
-.insights h1 {
-  font-family: Manrope, sans-serif;
-  font-size: 25px;
-  font-weight: 400;
-  letter-spacing: -1px;
 }
 .insights-empty {
   margin-top: 20px;
@@ -18,41 +17,123 @@
   color: #a8beb0;
 }
 
-/* Stats: big numbers and plenty of space, no boxes */
 .insights-stats {
   display: grid;
-  grid-template-columns: 1.6fr 1fr 1fr;
-  align-items: end;
-  gap: 24px;
-  margin: 36px 0 48px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 2vw, 24px);
+  margin: 24px 0;
+  text-align: center;
+}
+.insights-daily,
+.insights-breakdown {
+  padding-top: 16px;
+  background: var(--insights-divider) top / 100% 1px no-repeat;
 }
 .stat-value {
   display: block;
-  font-family: Manrope, sans-serif;
-  font-size: 34px;
-  font-weight: 500;
-  letter-spacing: -1px;
+  font:
+    600 clamp(19px, 3vw, 32px) / 1.15 Manrope,
+    sans-serif;
+  letter-spacing: -0.035em;
   color: #f2f4e9;
 }
 .stat-label {
   display: block;
-  margin-top: 8px;
-  font-size: 15px;
+  margin-top: 6px;
+  font-size: 13px;
   color: #b4c6b9;
 }
-/* The streak leads: bigger, and in the theme's accent */
 .stat-tile.is-featured .stat-value {
-  font-size: 72px;
-  line-height: 1;
-  letter-spacing: -3px;
   color: var(--accent);
 }
-
-/* Chart heading and the 7 / 30 day toggle */
+.insights-daily h2,
+.insights-breakdown h2 {
+  margin: 0;
+  font:
+    700 15px / 1.3 Manrope,
+    sans-serif;
+}
+.insights-breakdown {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 32px;
+  margin-top: 24px;
+}
+.insights-weekly {
+  text-align: center;
+}
+.insights-weekly-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  aspect-ratio: 1;
+  margin: 12px auto 0;
+  color: var(--accent);
+  font:
+    700 22px Manrope,
+    sans-serif;
+}
+.insights-ring-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  mask-image: radial-gradient(
+    circle closest-side,
+    transparent calc(100% - 13px),
+    #000 calc(100% - 12px)
+  );
+}
+.insights-weekly-caption {
+  margin: 8px 0 0;
+  color: #b4c6b9;
+  font-size: 13px;
+}
+@media (max-width: 540px) {
+  .insights-breakdown {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.theme-ranking {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.theme-ranking li {
+  display: grid;
+  grid-template-columns: 2em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding-block: 9px;
+  font-size: 14px;
+}
+.theme-ranking li + li {
+  background: var(--insights-divider) top / 100% 1px no-repeat;
+}
+.theme-rank {
+  color: var(--accent);
+  font-weight: 600;
+}
+.theme-ranking-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.theme-ranking-name .theme-thumbnail {
+  flex: 0 0 24px;
+  height: 24px;
+}
+.theme-uses {
+  color: #b4c6b9;
+  font-size: 13px;
+}
 .insights-chart-heading {
   display: flex;
-  justify-content: flex-end;
-  margin-bottom: 18px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 .insights-range {
   display: flex;
@@ -84,10 +165,11 @@
   display: flex;
   align-items: flex-end;
   height: 150px;
-  border-bottom: 1px solid #ffffff1f;
+  background: var(--insights-divider) bottom / 100% 1px no-repeat;
 }
 .focus-column {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   height: 100%;
   display: flex;
   align-items: flex-end;
@@ -135,7 +217,8 @@
   margin-top: 8px;
 }
 .focus-axis span {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   font-size: 11px;
   color: #849c90; /* same as the eyebrow text, 4.5:1+ on every theme */
   text-align: center;
@@ -160,7 +243,9 @@
 .focus-table td {
   text-align: left;
   padding: 8px 0;
-  border-bottom: 1px solid #ffffff10;
+}
+.focus-table tr {
+  background: var(--insights-divider) bottom / 100% 1px no-repeat;
 }
 .focus-table th {
   font-weight: 500;
@@ -194,16 +279,5 @@
   }
   to {
     transform: scaleY(1);
-  }
-}
-
-/* Phones: the streak gets its own row, the other two sit side by side */
-@media (max-width: 640px) {
-  .insights-stats {
-    grid-template-columns: 1fr 1fr;
-    gap: 24px 18px;
-  }
-  .stat-tile.is-featured {
-    grid-column: 1 / -1;
   }
 }

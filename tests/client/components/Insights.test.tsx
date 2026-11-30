@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { makeSession } from '../../helpers/fixtures'
@@ -25,6 +25,45 @@ const sessions = [
 ]
 
 describe('Insights', () => {
+  it.each([
+    [3600, '+83%'],
+    [6600, '0%'],
+    [7200, '-8%'],
+    [0, 'No focus logged last week'],
+  ])(
+    'compares weekly focus against %i seconds last week',
+    async (seconds, label) => {
+      mockFetch(() => ({
+        body: [...sessions, sessionAt(4, 23, seconds), sessionAt(11, 23, 3600)],
+      }))
+      renderWithQuery(<Insights now={NOW} />)
+
+      const weekly = await screen.findByRole('region', { name: 'Weekly focus' })
+      expect(weekly).toHaveTextContent(label)
+    },
+  )
+
+  it('ranks themes by focus sessions and gives tied themes the same rank', async () => {
+    mockFetch(() => ({
+      body: [
+        ...sessions,
+        makeSession({ id: 4, theme: 'ocean' }),
+        makeSession({ id: 5, theme: 'lofi' }),
+        makeSession({ id: 6, theme: 'dusk', total_focus_seconds: 0 }),
+      ],
+    }))
+    renderWithQuery(<Insights now={NOW} />)
+
+    const ranking = await screen.findByRole('region', {
+      name: "Your Favourte Theme's",
+    })
+    const rows = within(ranking).getAllByRole('listitem')
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toHaveTextContent(/#1.*Forest.*3 sessions/)
+    expect(rows[1]).toHaveTextContent(/#2.*Lofi.*1 session/)
+    expect(rows[2]).toHaveTextContent(/#2.*Ocean.*1 session/)
+  })
+
   it('shows the streak, weekly total and average session', async () => {
     mockFetch(() => ({ body: sessions }))
     renderWithQuery(<Insights now={NOW} />)
@@ -57,7 +96,9 @@ describe('Insights', () => {
   })
 
   it('switches the chart between this week and the last 30 days', async () => {
-    mockFetch(() => ({ body: sessions }))
+    mockFetch(() => ({
+      body: [...sessions, sessionAt(4, 23, 2400), sessionAt(30, 23, 3000)],
+    }))
     const user = userEvent.setup()
     const { container } = renderWithQuery(<Insights now={NOW} />)
 
@@ -71,6 +112,13 @@ describe('Insights', () => {
     await user.click(screen.getByRole('button', { name: '30 days' }))
     expect(container.querySelectorAll('.focus-column')).toHaveLength(30)
     expect(thisWeek).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('img')).toHaveAccessibleName(
+      'Focus minutes the last 30 days, 150 minutes in total',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'View as table' }))
+    expect(screen.getAllByRole('row')).toHaveLength(31)
+    expect(screen.getByRole('cell', { name: '40' })).toBeInTheDocument()
   })
 
   it('shows a loading message while the sessions are loading', () => {
