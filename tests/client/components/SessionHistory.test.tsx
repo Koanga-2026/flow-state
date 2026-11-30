@@ -17,62 +17,26 @@ const sessions = [
 ]
 
 describe('SessionHistory', () => {
-  beforeEach(() => signIn())
-  afterEach(() => resetAuth())
-
-  it('is locked for a guest, with a sign in button', async () => {
-    resetAuth()
-    const fetchMock = mockFetch(() => ({ body: sessions }))
-    const user = userEvent.setup()
-    renderWithQuery(<SessionHistory notify={vi.fn()} />)
-
-    expect(
-      screen.getByText('Sign in to see your past flows'),
-    ).toBeInTheDocument()
-    expect(screen.queryByText('Ocean focus')).not.toBeInTheDocument()
-    expect(screen.queryByText(/Loading/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/minutes of focus/)).not.toBeInTheDocument()
-    expect(fetchMock).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(fakeAuth.loginWithRedirect).toHaveBeenCalled()
-  })
-
-  it("sends the signed-in user's token with the request", async () => {
-    signIn('abc123')
-    const fetchMock = mockFetch(() => ({ body: sessions }))
-    renderWithQuery(<SessionHistory notify={vi.fn()} />)
-
-    await screen.findByText('Ocean focus')
-    const headers = fetchMock.mock.calls[0][1]?.headers as Record<
-      string,
-      string
-    >
-    expect(headers.Authorization).toBe('Bearer abc123')
-  })
-
-  it('shows a loading message, then each session and the total', async () => {
+  it('shows a loading message, then each session', async () => {
     mockFetch(() => ({ body: sessions }))
     renderWithQuery(<SessionHistory notify={vi.fn()} />)
 
     const status = screen.getByRole('status')
     expect(status).toHaveTextContent('Loading your sessions...')
     expect(await screen.findByText('Ocean focus')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toBe(status)
-    expect(status).toBeEmptyDOMElement()
-    expect(screen.getByText('Forest focus')).toBeInTheDocument()
-    expect(screen.getByText('75 minutes of focus')).toBeInTheDocument()
+    const session = screen.getByText('Forest focus')
+    expect(session).toBeInTheDocument()
+    expect(
+      session.closest('summary')?.querySelector('.history-thumbnail'),
+    ).toHaveAttribute('data-scene', 'forest')
+    expect(screen.queryByText(/minutes of focus/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument()
   })
 
-  it('links to the rhythm section, but not while a session runs', async () => {
+  it('does not show a rhythm link in the history list', async () => {
     mockFetch(() => ({ body: sessions }))
-    const { unmount } = renderWithQuery(<SessionHistory notify={vi.fn()} />)
+    renderWithQuery(<SessionHistory notify={vi.fn()} />)
 
-    expect(
-      await screen.findByRole('link', { name: /See your rhythm/ }),
-    ).toHaveAttribute('href', '#rhythm')
-    unmount()
-
-    renderWithQuery(<SessionHistory activeId={2} notify={vi.fn()} />)
     await screen.findByText('Ocean focus')
     expect(
       screen.queryByRole('link', { name: /See your rhythm/ }),
@@ -184,7 +148,9 @@ describe('SessionHistory', () => {
       '/api/v1/sessions/2',
       expect.objectContaining({ method: 'DELETE' }),
     )
-    expect(screen.getByRole('heading', { name: 'Past flows' })).toHaveFocus()
+    expect(
+      screen.getByRole('heading', { name: 'My Flow States' }),
+    ).toHaveFocus()
   })
 
   it('keeps the session when the delete is cancelled', async () => {

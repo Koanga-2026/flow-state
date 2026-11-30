@@ -53,29 +53,31 @@ function SetupForm({ theme, isDisabled, onThemeChange, onStart }: Props) {
             {focus || '–'} / {rest || '–'} min
           </span>
         </summary>
-        <PresetPicker
-          focus={Number(focus)}
-          rest={Number(rest)}
-          isDisabled={isDisabled}
-          onPick={handlePresetPick}
-        />
-        <div className="duration-fields">
-          <LengthInput
-            id="focus"
-            label="Focus time"
-            max={MAX_FOCUS_MINUTES}
-            value={focus}
+        <div className="focus-options-body">
+          <PresetPicker
+            focus={Number(focus)}
+            rest={Number(rest)}
             isDisabled={isDisabled}
-            onChange={setFocus}
+            onPick={handlePresetPick}
           />
-          <LengthInput
-            id="rest"
-            label="Break time"
-            max={MAX_BREAK_MINUTES}
-            value={rest}
-            isDisabled={isDisabled}
-            onChange={setRest}
-          />
+          <div className="duration-fields">
+            <LengthInput
+              id="focus"
+              label="Focus time"
+              max={MAX_FOCUS_MINUTES}
+              value={focus}
+              isDisabled={isDisabled}
+              onChange={setFocus}
+            />
+            <LengthInput
+              id="rest"
+              label="Break time"
+              max={MAX_BREAK_MINUTES}
+              value={rest}
+              isDisabled={isDisabled}
+              onChange={setRest}
+            />
+          </div>
         </div>
       </details>
       <button

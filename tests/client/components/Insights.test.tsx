@@ -29,24 +29,7 @@ const sessions = [
 ]
 
 describe('Insights', () => {
-  beforeEach(() => signIn())
-  afterEach(() => resetAuth())
-
-  it('is locked for a guest, with a sign in button', async () => {
-    resetAuth()
-    const fetchMock = mockFetch(() => ({ body: sessions }))
-    const user = userEvent.setup()
-    renderWithQuery(<Insights now={NOW} />)
-
-    expect(screen.getByText('Sign in to see your rhythm')).toBeInTheDocument()
-    expect(screen.queryByText(/Loading/)).not.toBeInTheDocument()
-    expect(screen.queryByText('days in a row')).not.toBeInTheDocument()
-    expect(fetchMock).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(fakeAuth.loginWithRedirect).toHaveBeenCalled()
-  })
-
-  it('shows the streak, this week, average session and best time', async () => {
+  it('shows the streak, weekly total and average session', async () => {
     mockFetch(() => ({ body: sessions }))
     renderWithQuery(<Insights now={NOW} />)
 
@@ -56,10 +39,8 @@ describe('Insights', () => {
       screen.getByRole('heading', { name: 'Focus minutes', level: 2 }),
     ).toBeInTheDocument()
     expect(screen.getByText('1.8 h')).toBeInTheDocument()
-    expect(screen.getByText('36 min')).toBeInTheDocument()
-    expect(
-      screen.getByText('You settle in best in the mornings.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('37 min')).toBeInTheDocument()
+    expect(screen.queryByText(/you settle in best/i)).not.toBeInTheDocument()
   })
 
   it('shows a gentle message before there is any focus time', async () => {

@@ -281,12 +281,6 @@ legend {
   border-top: 1px solid #ffffff12;
   padding: 32px 0 64px;
 }
-.history-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  margin-bottom: 25px;
-}
 .history .eyebrow {
   font-size: 10px;
   color: #849c90;
@@ -296,15 +290,10 @@ legend {
   font-size: 25px;
   font-weight: 400;
   letter-spacing: -1px;
-  margin-top: 10px;
-}
-.history-total {
-  font-size: 12px;
-  color: #96ac9e;
+  margin: 10px 0 25px;
 }
 .empty {
   padding: 18px 0;
-  border-top: 1px solid #ffffff20;
   color: #b7c9be;
   font-size: 15px;
 }
@@ -369,9 +358,6 @@ legend {
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 16px;
   align-items: start;
-  border: 1px solid #ffffff15;
-  border-radius: 10px;
-  background: #ffffff03;
   padding: 0 20px;
 }
 .history-row summary {
@@ -386,14 +372,13 @@ legend {
 .history-row summary::-webkit-details-marker {
   display: none;
 }
-.history-row .scene-dot {
-  width: 30px;
-  height: 30px;
+.history-thumbnail {
+  flex: 0 0 40px;
+  height: 40px;
   border-radius: 50%;
-  background: var(--far);
-  display: grid;
-  place-items: center;
-  color: var(--accent);
+  background:
+    var(--scene-image) center / cover no-repeat,
+    var(--far);
 }
 .row-main {
   flex: 1;
@@ -428,7 +413,6 @@ legend {
 .delete {
   background: transparent;
   color: #e4b6a6;
-  border: 1px solid #e4b6a633;
   border-radius: 6px;
   padding: 10px;
   min-width: 44px;
@@ -678,13 +662,6 @@ footer {
   .intro h1 {
     font-size: 58px;
     line-height: 1.05;
-  }
-  .history-heading {
-    display: block;
-  }
-  .history-total {
-    display: block;
-    margin-top: 14px;
   }
   .history-row {
     padding: 0 14px;

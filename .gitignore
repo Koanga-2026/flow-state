@@ -7,4 +7,4 @@ __pycache__/
 .env
 
 # Private agent instructions and work history
-/AGENTS.md
+
