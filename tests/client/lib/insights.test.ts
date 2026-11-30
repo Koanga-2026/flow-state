@@ -116,14 +116,19 @@ test('focus since a day only counts sessions from that day on', () => {
   assert.equal(focusSecondsSince(sessions, startOfWeek(NOW)), 900)
 })
 
-test('average ignores 0-second sessions, rounds to minutes and is 0 with no data', () => {
+test('average ignores 0-second sessions, uses whole minutes and is 0 with no data', () => {
   const sessions = [
     sessionAt(0, 9, 1500),
     sessionAt(1, 9, 1830),
     sessionAt(2, 9, 0),
   ]
-  assert.equal(averageSessionMinutes(sessions), 28)
+  assert.equal(averageSessionMinutes(sessions), 27)
   assert.equal(averageSessionMinutes([]), 0)
+})
+
+test('average session rounds down, like the other focus totals', () => {
+  assert.equal(averageSessionMinutes([sessionAt(0, 9, 44)]), 0)
+  assert.equal(averageSessionMinutes([sessionAt(0, 9, 119)]), 1)
 })
 
 test('best time of day picks the part with the most focus', () => {

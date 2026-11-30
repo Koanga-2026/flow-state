@@ -5,12 +5,13 @@ import { useEffect, useRef, useState } from 'react'
 //   -> store the current time so the screen re-renders
 //   -> call onTick with that time
 //
-// Returns the latest time. Browsers slow timers in hidden tabs, which is
+// Expose the timestamp setter so user actions can update the clock immediately.
+// Browsers slow timers in hidden tabs, which is
 // why the timer itself uses deadlines rather than counting ticks.
 export default function useClock(
   onTick: (now: number) => void,
   intervalMs = 250,
-): number {
+) {
   const [now, setNow] = useState(Date.now)
   const onTickRef = useRef(onTick)
 
@@ -35,5 +36,5 @@ export default function useClock(
     }
   }, [intervalMs])
 
-  return now
+  return { now, setNow }
 }

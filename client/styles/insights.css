@@ -6,16 +6,11 @@
   padding: 32px 0 72px;
   scroll-margin-top: 24px;
 }
-.insights .eyebrow {
-  font-size: 10px;
-  color: #849c90;
-}
-.insights h2 {
+.insights h1 {
   font-family: Manrope, sans-serif;
   font-size: 25px;
   font-weight: 400;
   letter-spacing: -1px;
-  margin-top: 10px;
 }
 .insights-empty {
   margin-top: 20px;
@@ -53,38 +48,16 @@
   color: var(--accent);
 }
 
-/* The streak above the home heading, linking down to the rhythm section */
-.streak-badge {
-  width: fit-content;
-  color: var(--accent);
-  text-decoration: none;
-  text-transform: uppercase;
-}
-.streak-badge:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
 /* Chart heading and the 7 / 30 day toggle */
 .insights-chart-heading {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
+  justify-content: flex-end;
   margin-bottom: 18px;
-}
-.insights-chart-heading h3 {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: #d7e1d9;
 }
 .insights-range {
   display: flex;
   gap: 4px;
   padding: 3px;
-  border: 1px solid #ffffff1a;
   border-radius: 30px;
 }
 .insights-range button {
@@ -148,7 +121,6 @@
   color: #f2f4e9;
   white-space: nowrap;
   background: #0d1c1b;
-  border: 1px solid #ffffff1a;
   border-radius: 8px;
   pointer-events: none;
 }
@@ -205,31 +177,6 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
-}
-.insights-note {
-  margin-top: 32px;
-  font-size: 14px;
-  color: #c9d6cc;
-}
-
-/* The "See your rhythm" link in the session log heading */
-.history-summary {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: baseline;
-  gap: 14px;
-}
-.history-link {
-  font-size: 12px;
-  color: var(--accent);
-  text-decoration: none;
-  opacity: 0.85;
-}
-.history-link:hover {
-  opacity: 1;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 /* Slow, quiet motion, only for people who haven't asked for less */

@@ -14,6 +14,7 @@ const audio = vi.hoisted(() => ({
   unlock: vi.fn(),
   resetTracks: vi.fn(),
   setFocusTimeRemaining: vi.fn(),
+  setBreathingTime: vi.fn(),
   setAtmosphere: vi.fn(),
 }))
 vi.mock('../../../client/lib/audio', () => ({
@@ -26,12 +27,12 @@ vi.mock('../../../client/lib/audio', () => ({
 beforeEach(() => vi.clearAllMocks())
 
 // Pseudocode:
-//   advance the same timer through countdown, pause, mute, break, and ready
-//   verify ticks happen once per second and muted transitions stay silent
-it('ticks once per remaining second, and stays silent when paused or muted', () => {
+//   advance the same timer through countdown and pause
+//   verify ticks happen once per second and pause stays silent
+it('ticks once per remaining second, and stays silent when paused', () => {
   const notify = vi.fn()
   const session = startSession(1, 1, 1, 0)
-  const { result, rerender } = renderHook(
+  const { rerender } = renderHook(
     ({ session, now }: { session: ActiveSession; now: number }) =>
       useSessionMusic(session, notify, now),
     { initialProps: { session, now: 50_000 } },
@@ -44,13 +45,6 @@ it('ticks once per remaining second, and stays silent when paused or muted', () 
   rerender({ session: { ...session, paused: true, remaining: 9 }, now: 52_000 })
   expect(audio.stop).toHaveBeenCalled()
   expect(audio.tick).toHaveBeenCalledTimes(2)
-  act(() => result.current.toggleSound())
-  rerender({
-    session: { ...session, phase: 'break', deadline: 112_000 },
-    now: 52_000,
-  })
-  expect(audio.chime).not.toHaveBeenCalled()
-  expect(audio.playBreak).not.toHaveBeenCalled()
 })
 
 it('stops music and chimes once when the break finishes', () => {
@@ -90,6 +84,29 @@ it('drives the fade with exact remaining time and freezes it while paused', () =
   })
   act(() => result.current.playNextFocus())
   expect(audio.setFocusTimeRemaining).toHaveBeenLastCalledWith(60)
+})
+
+it('syncs breathing sounds to the guide and silences them on pause and countdown', () => {
+  const session: ActiveSession = { ...startSession(1, 1, 1, 0), phase: 'break' }
+  const { rerender, unmount } = renderHook(
+    ({ session, now }: { session: ActiveSession; now: number }) =>
+      useSessionMusic(session, vi.fn(), now),
+    { initialProps: { session, now: 0 } },
+  )
+  expect(audio.setBreathingTime).toHaveBeenLastCalledWith(0)
+  rerender({ session, now: 8_500 })
+  expect(audio.setBreathingTime).toHaveBeenLastCalledWith(8.5)
+  rerender({
+    session: { ...session, paused: true, remaining: 51.5 },
+    now: 9_000,
+  })
+  expect(audio.setBreathingTime).toHaveBeenLastCalledWith(null)
+  rerender({ session: { ...session, deadline: 61_000 }, now: 9_500 })
+  expect(audio.setBreathingTime).toHaveBeenLastCalledWith(8.5)
+  rerender({ session, now: 50_000 })
+  expect(audio.setBreathingTime).toHaveBeenLastCalledWith(null)
+  unmount()
+  expect(audio.stop).toHaveBeenCalled()
 })
 
 it('sets the atmosphere before playing, and plays again when its sound arrives', () => {

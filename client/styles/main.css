@@ -67,77 +67,6 @@ a {
 [hidden] {
   display: none !important;
 }
-.landscape {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 820px;
-  overflow: hidden;
-  z-index: -1;
-  background: linear-gradient(180deg, #101e1d 0%, var(--sky) 65%, #101e1d 100%);
-  transition: background 1s;
-}
-.glow {
-  position: absolute;
-  width: 420px;
-  height: 420px;
-  border-radius: 50%;
-  background: var(--sun);
-  filter: blur(70px);
-  opacity: 0.12;
-  top: 130px;
-  left: 12%;
-}
-.mountain {
-  position: absolute;
-  width: 150%;
-  height: 500px;
-  left: -25%;
-  bottom: 0;
-  clip-path: polygon(
-    0 70%,
-    12% 38%,
-    20% 58%,
-    33% 10%,
-    44% 55%,
-    53% 25%,
-    64% 62%,
-    76% 18%,
-    90% 62%,
-    100% 40%,
-    100% 100%,
-    0 100%
-  );
-}
-.far {
-  background: var(--far);
-  opacity: 0.6;
-  bottom: 40px;
-  animation: drift 40s ease-in-out infinite alternate;
-}
-.middle {
-  background: var(--middle);
-  transform: scaleX(-1);
-  bottom: -90px;
-}
-.near {
-  background: var(--near);
-  bottom: -230px;
-  clip-path: polygon(
-    0 20%,
-    23% 64%,
-    45% 30%,
-    63% 78%,
-    82% 45%,
-    100% 80%,
-    100% 100%,
-    0 100%
-  );
-}
-.mist {
-  position: absolute;
-  inset: 60% 0 0;
-  background: linear-gradient(transparent, #101e1d);
-}
 header,
 main,
 footer {
@@ -184,7 +113,6 @@ header {
 .quiet:hover {
   background: #ffffff10;
 }
-.header-actions,
 .auth,
 .auth-user {
   display: flex;
@@ -203,10 +131,10 @@ header {
 }
 #home {
   display: grid;
-  grid-template-columns: 1fr 440px;
-  gap: 70px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  gap: clamp(30px, 7vw, 90px);
   align-items: center;
-  padding: 66px 0 88px;
+  padding: 52px 0 76px;
 }
 .eyebrow {
   display: flex;
@@ -236,89 +164,49 @@ h1 {
   line-height: 1.12;
   margin: 24px 0;
 }
-.intro-brand {
-  font-family: Manrope, sans-serif;
-  font-weight: 800;
-  letter-spacing: -0.0385em;
-}
-h1 em {
-  font-family: Georgia, serif;
-  font-weight: 400;
-  color: var(--accent);
-}
-.intro p {
-  font-size: 17px;
-  line-height: 1.8;
-  color: #b6c8c0;
-}
-.card {
-  background: #112624b8;
-  border: 1px solid #d4e4d523;
-  border-radius: 18px;
-  box-shadow: 0 24px 80px #0002;
-  backdrop-filter: blur(20px);
-}
 .setup {
-  padding: 30px;
+  padding: 28px;
+  border-radius: 10px;
 }
-.card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #b6c8bd;
-  font-size: 10px;
-  letter-spacing: 2px;
-}
-.tiny-icon {
-  color: var(--accent);
-  font-size: 25px;
-}
-.setup h2 {
-  font-size: 21px;
-  font-weight: 400;
-  line-height: 1.5;
-  max-width: 280px;
-  margin: 20px 0 26px;
-  letter-spacing: -0.5px;
-}
-.intervals {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  margin-bottom: 28px;
-}
-.intervals label {
-  color: #b9c9c1;
-  font-size: 13px;
-  flex: 1;
+.setup label {
+  display: block;
+  color: #cedad3;
+  font-size: 14px;
 }
 .number-input {
   display: flex;
   align-items: baseline;
-  margin-top: 6px;
-  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  gap: 4px;
+  border-radius: 6px;
+  background: #10211f;
+}
+.number-input:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .number-input input {
   background: transparent;
   border: 0;
   color: #f3f7ed;
-  width: 82px;
-  font-size: 42px;
-  letter-spacing: -2px;
+  width: 100%;
+  min-width: 0;
+  font:
+    700 26px Manrope,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   appearance: textfield;
-  outline-offset: 0;
+}
+.number-input input:focus-visible {
+  outline: none;
 }
 .number-input input::-webkit-inner-spin-button {
   appearance: none;
 }
 .number-input span {
   font-size: 13px;
-  color: #8fa79c;
-}
-.interval-divider {
-  color: #ffffff23;
-  font-size: 40px;
-  font-weight: 400;
+  color: #afc2b7;
 }
 fieldset {
   border: 0;
@@ -326,9 +214,8 @@ fieldset {
   margin: 0;
 }
 legend {
-  font-size: 10px;
-  color: #9fb4a8;
-  letter-spacing: 1.6px;
+  font-size: 14px;
+  color: #cedad3;
   margin-bottom: 14px;
 }
 .themes {
@@ -338,14 +225,12 @@ legend {
 .scene {
   flex: 1;
   padding: 7px 7px 10px;
-  border: 1px solid #ffffff16;
   border-radius: 9px;
   background: transparent;
   color: #a9bcb1;
   font-size: 12px;
 }
 .scene.selected {
-  border-color: var(--accent);
   color: var(--accent);
   background: #d6e7ac09;
 }
@@ -376,10 +261,12 @@ legend {
 }
 .setup .primary {
   display: flex;
+  align-items: center;
   justify-content: center;
+  text-align: center;
   gap: 20px;
   width: 100%;
-  margin-top: 26px;
+  margin-top: 20px;
 }
 .primary span {
   display: none;
@@ -394,45 +281,21 @@ legend {
   border-top: 1px solid #ffffff12;
   padding: 32px 0 64px;
 }
-.history-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  margin-bottom: 25px;
-}
 .history .eyebrow {
   font-size: 10px;
   color: #849c90;
 }
-.history h2 {
+.history h1 {
   font-family: Manrope, sans-serif;
   font-size: 25px;
   font-weight: 400;
   letter-spacing: -1px;
-  margin-top: 10px;
-}
-.history-total {
-  font-size: 12px;
-  color: #96ac9e;
+  margin: 10px 0 25px;
 }
 .empty {
-  padding: 28px;
-  border: 1px dashed #ffffff18;
-  border-radius: 12px;
-  display: flex;
-  gap: 18px;
-  align-items: center;
-  color: #a8beb0;
-  font-size: 14px;
-}
-.empty span:first-child {
-  font-size: 26px;
-  color: var(--accent);
-}
-.empty p {
-  font-size: 12px;
-  color: #738d7d;
-  margin-top: 6px;
+  padding: 18px 0;
+  color: #b7c9be;
+  font-size: 15px;
 }
 .history-list {
   display: grid;
@@ -495,9 +358,6 @@ legend {
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 16px;
   align-items: start;
-  border: 1px solid #ffffff15;
-  border-radius: 10px;
-  background: #ffffff03;
   padding: 0 20px;
 }
 .history-row summary {
@@ -512,14 +372,13 @@ legend {
 .history-row summary::-webkit-details-marker {
   display: none;
 }
-.history-row .scene-dot {
-  width: 30px;
-  height: 30px;
+.history-thumbnail {
+  flex: 0 0 40px;
+  height: 40px;
   border-radius: 50%;
-  background: var(--far);
-  display: grid;
-  place-items: center;
-  color: var(--accent);
+  background:
+    var(--scene-image) center / cover no-repeat,
+    var(--far);
 }
 .row-main {
   flex: 1;
@@ -554,7 +413,6 @@ legend {
 .delete {
   background: transparent;
   color: #e4b6a6;
-  border: 1px solid #e4b6a633;
   border-radius: 6px;
   padding: 10px;
   min-width: 44px;
@@ -588,73 +446,64 @@ footer {
   font-size: 14px;
   color: #aac0b2;
 }
-/* Pseudocode:
-   keep the scene clear, with progress across the top and a small corner timer
-   during the last ten seconds, move that same timer into the centre
-   place breathing cues in the centre during breaks */
-.app-shell[data-session-active='true'] .landscape {
-  position: fixed;
-  height: 100svh;
-}
 .session {
   padding: 0 0 32px;
 }
 .session-stage {
-  position: relative;
-  min-height: max(380px, calc(100svh - 210px));
-}
-.session-progress {
-  height: 4px;
-  overflow: hidden;
-  background: #ffffff20;
-  border-radius: 4px;
-}
-.session-progress > span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: var(--accent);
-  transform-origin: left;
-  transition: transform 250ms linear;
-}
-.stage-timer {
-  position: absolute;
-  left: 0;
-  top: 24px;
-  font:
-    500 24px Manrope,
-    sans-serif;
-  font-variant-numeric: tabular-nums;
-}
-.stage-caption {
-  position: absolute;
-  right: 0;
-  top: 24px;
-  padding: 8px 12px;
-  border-radius: 6px;
-  background: #101e1dcc;
-  font-size: 12px;
-  letter-spacing: 2px;
-  color: #c4d5c7;
-}
-.stage-center {
-  min-height: inherit;
+  min-height: max(0px, calc(100svh - 200px));
   display: grid;
   place-content: center;
-  padding: 90px 0;
+  justify-items: center;
+  gap: 16px;
+  padding: clamp(10px, 3svh, 24px) 0;
 }
-.session-stage[data-countdown='true'] .stage-timer {
-  top: 45%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: clamp(72px, 12vw, 140px);
-  color: var(--accent);
+.stage-clock {
+  position: relative;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  width: min(320px, 74vw, max(150px, calc(100svh - 210px)));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 26%,
+    color-mix(in srgb, var(--sky) 40%, #091313a6),
+    #091313b8 78%
+  );
 }
-.session-stage[data-countdown='true'] .countdown-note {
+/* Register the percentage so CSS can interpolate the gradient between ticks. */
+@property --time-remaining {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+.session-progress {
+  transition: --time-remaining 250ms linear;
   position: absolute;
-  top: calc(45% + 70px);
-  left: 0;
-  right: 0;
+  inset: 0;
+  border-radius: inherit;
+  background: conic-gradient(var(--accent) var(--time-remaining), #ffffff26 0);
+  mask-image: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 9px),
+    #000 calc(100% - 8px)
+  );
+}
+.session-stage[data-paused='true'] .session-progress {
+  transition: none;
+}
+.stage-timer {
+  position: relative;
+  font:
+    600 clamp(36px, min(10vw, 13svh), 76px) / 1.05 Manrope,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+}
+.stage-caption {
+  color: #c4d5c7;
+  font-size: 13px;
+  letter-spacing: 0.04em;
 }
 .session-copy {
   padding-top: max(90px, 20svh);
@@ -665,115 +514,48 @@ footer {
 #break-actions .session-action {
   width: 260px;
 }
-.break-sky {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 1.8s ease;
-  background: radial-gradient(ellipse at 50% 45%, var(--sky), #101e1d 80%);
-}
-.study-background {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.2;
-  background: url('/images/studying-still.jpg') center / cover no-repeat;
-  mask-image: linear-gradient(transparent, #000 15%, #000 80%, transparent);
-  animation: study-fade-in 2.4s ease-out both;
-}
-@keyframes study-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 0.2;
-  }
-}
-.study-background video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-}
-@media (prefers-reduced-motion: reduce) {
-  .study-background video {
-    visibility: hidden;
-  }
-}
-.landscape[data-phase='break'] .break-sky,
-.landscape[data-phase='ready'] .break-sky {
-  opacity: 1;
-}
-#breath {
-  font-size: 15px;
-  color: var(--accent);
-  margin-bottom: 10px;
-}
 .session-controls,
 #break-actions {
   display: flex;
   gap: 12px;
   justify-content: center;
 }
-/* Pseudocode:
-   show four breathing steps around a square in the centre of the break scene
-   smoothly interpolate the guiding dot between the clock's 250ms updates
-   switch to the large timer for the final ten seconds
-   leave a clear space before the continue/finish choice */
-.breathing-guide {
-  display: grid;
-  justify-items: center;
-  gap: 22px;
-}
-.breathing-guide #breath {
-  margin: 0;
-  font-size: 24px;
-}
-.breathing-square {
-  width: min(240px, 60vw);
-  aspect-ratio: 1;
-  border: 1px solid var(--accent);
-  border-radius: 14px;
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-.breathing-dot {
+.breathing-track {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 14px;
-  height: 14px;
+  inset: 9px;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 14px var(--accent);
-  transform: translate(-50%, -50%);
-  transition:
-    left 250ms linear,
-    top 250ms linear;
+  pointer-events: none;
 }
-.breathing-guide[data-paused='true'] .breathing-dot {
+.breathing-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--accent) 24%, transparent),
+    color-mix(in srgb, var(--accent) 12%, transparent) 68%,
+    color-mix(in srgb, var(--accent) 46%, transparent)
+  );
+  box-shadow:
+    0 0 22px color-mix(in srgb, var(--accent) 40%, transparent),
+    inset 0 0 22px color-mix(in srgb, var(--accent) 46%, transparent);
+  transition: transform 250ms linear;
+}
+.session-stage[data-paused='true'] .breathing-fill {
   transition: none;
 }
-.breathing-count {
-  font-size: 64px;
-  font-variant-numeric: tabular-nums;
-}
-.breathing-instructions {
+#breath {
+  position: absolute;
+  inset: 29% 0 auto;
+  color: var(--accent);
   font-size: 16px;
-  color: #a7c0ac;
-}
-.countdown-note {
-  margin-top: 16px;
-  font-size: 14px;
-  color: #b6c8c0;
+  font-weight: 600;
 }
 .session[data-phase='ready'] #break-actions {
   margin-top: 48px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .breathing-dot {
+  .breathing-track {
     display: none;
   }
 }
@@ -797,8 +579,7 @@ footer {
 }
 /* Pseudocode:
    keep keyboard shortcuts and announcements available without visual clutter
-   show the skip link when focused; give both session actions identical styling
-   crossfade from the home mountains to a quiet night scene during a session */
+   show the skip link when focused and style the session actions */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -838,63 +619,6 @@ footer {
   background: var(--accent);
   filter: brightness(1.07);
 }
-.session-sky {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 1.8s ease;
-  background:
-    radial-gradient(
-      circle at 74% 19%,
-      #ebefd940 0,
-      #ebefd90a 8%,
-      transparent 23%
-    ),
-    radial-gradient(ellipse at 30% 55%, var(--sky), transparent 65%),
-    linear-gradient(#101a28, #19333b 62%, #101e1d);
-}
-.session-sky::before {
-  content: '';
-  position: absolute;
-  width: 64px;
-  height: 64px;
-  top: 15%;
-  left: 74%;
-  border-radius: 50%;
-  background: #e5ecd0;
-  box-shadow: 0 0 70px #d6e7ac35;
-}
-.session-sky::after {
-  content: '';
-  position: absolute;
-  inset: 44% -10% 0;
-  background: linear-gradient(160deg, var(--middle), #101e1d 80%);
-  clip-path: polygon(
-    0 45%,
-    15% 20%,
-    35% 60%,
-    55% 35%,
-    72% 50%,
-    90% 10%,
-    100% 35%,
-    100% 100%,
-    0 100%
-  );
-  animation: drift 40s ease-in-out infinite alternate;
-}
-.landscape[data-session-active='true'] .session-sky {
-  opacity: 1;
-}
-@keyframes drift {
-  to {
-    translate: 30px 8px;
-  }
-}
-@keyframes breathe {
-  50% {
-    scale: 1.06;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
@@ -913,7 +637,7 @@ footer {
   }
   #home {
     gap: 30px;
-    grid-template-columns: 1fr 360px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
     padding: 40px 0 60px;
   }
   h1 {
@@ -938,26 +662,6 @@ footer {
   .intro h1 {
     font-size: 58px;
     line-height: 1.05;
-  }
-  .intro p br {
-    display: none;
-  }
-  .intro p {
-    font-size: 15px;
-  }
-  .setup {
-    padding: 24px;
-  }
-  .setup h2 {
-    max-width: none;
-    margin-top: 10px;
-  }
-  .history-heading {
-    display: block;
-  }
-  .history-total {
-    display: block;
-    margin-top: 14px;
   }
   .history-row {
     padding: 0 14px;
@@ -985,22 +689,15 @@ footer {
     gap: 20px;
     font-size: 9px;
   }
-  .landscape {
-    height: 1100px;
-  }
 }
 /* Keep the controls usable in narrow preview panes as well as phones. */
 #home > *,
-.intervals label,
 .number-input,
 .scene {
   min-width: 0;
 }
 .number-input input {
   max-width: 100%;
-}
-.intro p {
-  white-space: normal;
 }
 @media (max-width: 380px) {
   header,
@@ -1021,16 +718,6 @@ footer {
   .setup {
     padding: 20px;
   }
-  .intervals {
-    gap: 12px;
-  }
-  .number-input input {
-    width: 62px;
-    font-size: 36px;
-  }
-  .number-input {
-    gap: 3px;
-  }
   .themes {
     gap: 6px;
   }
@@ -1040,43 +727,11 @@ footer {
   .intro h1 {
     font-size: 52px;
   }
-  .intro p {
-    font-size: 14px;
-  }
   .history-row summary {
     flex-wrap: wrap;
   }
 }
 
-.session-preview {
-  color: #b6c8c0;
-  font-size: 13px;
-  line-height: 1.7;
-  margin-bottom: 20px;
-}
-.customise-session {
-  border-top: 1px solid #ffffff18;
-  border-bottom: 1px solid #ffffff18;
-}
-.customise-session > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 0;
-  cursor: pointer;
-  color: var(--accent);
-  font-size: 14px;
-  list-style: none;
-}
-.customise-session > summary::-webkit-details-marker {
-  display: none;
-}
-.customise-session[open] > summary > span {
-  transform: rotate(45deg);
-}
-.customise-content {
-  padding: 8px 0 20px;
-}
 .session-presets {
   margin-bottom: 24px;
 }
@@ -1088,25 +743,18 @@ footer {
   flex: 1;
   min-width: 0;
   padding: 12px 6px;
-  background: transparent;
-  border: 1px solid #ffffff24;
+  background: #0d151d;
   border-radius: 8px;
   color: #b9c9c1;
   font-size: 13px;
 }
 .preset[aria-pressed='true'] {
-  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
   color: var(--accent);
-  background: #d6e7ac09;
+  background: color-mix(in srgb, var(--accent) 16%, #0d151d);
 }
 .preset small {
   display: block;
   margin-top: 6px;
   font-size: 11px;
-}
-.customise-note {
-  margin-top: 20px;
-  color: #8fa79a;
-  font-size: 11px;
-  line-height: 1.6;
 }

@@ -1,11 +1,25 @@
 # Flowstate
 
-A focus and breathing-break timer. Pick a focus and break length and a
-theme, then work in intervals with lo-fi music during focus and
-meditation music during breaks. Every session is saved to a session log.
+Flowstate is a focus timer with guided breathing during breaks.
 
 Built with React, TypeScript, React Query and Vite on the client, and
 Express, Knex and TypeScript on the server.
+
+## Design
+
+- **Session** opens with four theme tiles: Lofi, Forest, Ocean, and Dusk.
+  **Timer settings** contains the presets and editable focus and break
+  durations. Its closed summary shows both durations.
+- The selected theme sets the page backdrop and timer accent. Desktop
+  shows a large preview with softly blurred edges. At 850px and below,
+  the preview is hidden and navigation moves to a fixed bottom bar.
+- During focus, a translucent progress ring shows the countdown and the
+  current interval, such as **Flow 01**. During guided breaks, a glowing
+  circle expands and contracts behind the timer. Each inhale, hold,
+  exhale, and second hold lasts four seconds.
+- **History** and **Insights** are separate pages. History displays
+  saved sessions directly on the page backdrop. Insights shows the
+  focus streak and activity chart.
 
 ## Run it locally
 
@@ -65,6 +79,20 @@ restarts.
 Invalid input gets a 400 and server errors a 500, both with a
 `{ message }` body.
 
+## Database
+
+| Table             | What it holds                                                   |
+| ----------------- | --------------------------------------------------------------- |
+| `users`           | One row per Auth0 id, with an optional display name             |
+| `sessions`        | Each focus session, its owner, and optional flow and 1–5 rating |
+| `flows`           | Saved recipes for a session, private unless shared              |
+| `flow_favourites` | Which user favourited which flow, once each                     |
+
+- A flow's score is the average rating of the sessions started from it.
+- Editing or deleting a flow leaves its past sessions unchanged.
+- Deleting a user deletes their sessions, flows and favourites.
+- `npm run knex seed:run` replaces every user, session and flow.
+
 ## Folder structure
 
 ```
@@ -90,3 +118,19 @@ tests/
 Each test file mirrors the path of the code it tests, e.g.
 `client/lib/timer.ts` is tested by `tests/client/lib/timer.test.ts`.
 See `CONVENTIONS.md` in the team docs for code style and commit rules.
+
+## Team
+
+FlowState was created by:
+
+- **Brandon Bisson** ([@brandon-bisson](https://github.com/brandon-bisson))
+- **Chris Barclay** ([@Chris-Barclay](https://github.com/Chris-Barclay))
+- **Josh Davis** ([@josh-davis](https://github.com/josh-davis))
+
+The name, concept and original vision came from **Brandon Bisson**, who
+leads the project as product owner. The app was designed and built
+together by all three of us in live collaborative sessions, with everyone
+shaping the UI and adding features as we went.
+
+FlowState is a shared team project. Any public release, sale or use beyond
+personal portfolios needs the agreement of all three creators.

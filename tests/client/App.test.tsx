@@ -25,6 +25,7 @@ vi.mock('../../client/lib/audio', () => ({
     chime = chime
     tick = vi.fn()
     setFocusTimeRemaining = vi.fn()
+    setBreathingTime = vi.fn()
     setAtmosphere = vi.fn()
   },
 }))
@@ -68,6 +69,7 @@ function fakeServer(initial = [makeSession()]) {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, '', '/')
   localStorage.clear()
   document.body.dataset.theme = ''
   signIn()
@@ -76,24 +78,50 @@ beforeEach(() => {
 afterEach(() => resetAuth())
 
 describe('App', () => {
-  it('shows the start form and the session log', async () => {
-    fakeServer()
-    renderWithQuery(<App />)
-
-    expect(
-      screen.getByRole('heading', { name: /Flowstate/ }),
-    ).toBeInTheDocument()
-    expect(await screen.findByText('Forest focus')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Begin focus/ })).toBeEnabled()
-  })
-
-  it('opens in the lofi atmosphere, listed first', async () => {
+  it('shows setup, history and insights on separate pages', async () => {
     fakeServer()
     const user = userEvent.setup()
     renderWithQuery(<App />)
 
+    expect(screen.getByRole('banner')).toHaveTextContent('Flowstate')
+    expect(
+      screen.getByRole('heading', { name: 'Start a focus session: Lofi' }),
+    ).toHaveClass('sr-only')
+    expect(document.title).toBe('Flowstate — Room to focus')
+    expect(screen.getByRole('button', { name: /Begin focus/ })).toBeEnabled()
+    expect(
+      screen.queryByRole('heading', { name: 'My Flow States' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'History' }))
+    expect(await screen.findByText('Forest focus')).toBeInTheDocument()
+    expect(document.title).toBe('History — Flowstate')
+    expect(
+      screen.queryByRole('button', { name: /Begin focus/ }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Insights' }))
+    expect(
+      await screen.findByRole('heading', {
+        name: 'How your focus is flowing.',
+      }),
+    ).toBeVisible()
+    expect(document.title).toBe('Insights — Flowstate')
+    expect(
+      screen.queryByRole('heading', { name: 'My Flow States' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Session' }))
+    expect(
+      await screen.findByRole('button', { name: /Begin focus/ }),
+    ).toBeVisible()
+  })
+
+  it('opens in the lofi atmosphere, listed first', () => {
+    fakeServer()
+    renderWithQuery(<App />)
+
     expect(document.body.dataset.theme).toBe('lofi')
-    await user.click(screen.getByText('Customise session'))
     const scenes = screen.getAllByRole('button', {
       name: /^(Lofi|Forest|Ocean|Dusk)$/,
     })
@@ -111,13 +139,15 @@ describe('App', () => {
     const user = userEvent.setup()
     renderWithQuery(<App />)
 
-    await user.click(screen.getByText('Customise session'))
     await user.click(screen.getByRole('button', { name: 'Dusk' }))
+    expect(
+      screen.getByRole('heading', { name: 'Start a focus session: Dusk' }),
+    ).toHaveClass('sr-only')
     await user.click(await screen.findByRole('button', { name: /Begin focus/ }))
 
     expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
     expect(
-      screen.queryByRole('heading', { name: 'Past flows' }),
+      screen.queryByRole('heading', { name: 'My Flow States' }),
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('link', { name: 'Flowstate home' }),
@@ -152,9 +182,7 @@ describe('App', () => {
 
     expect(await screen.findByText(/Session saved/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Begin focus/ })).toBeVisible()
-    expect(
-      await screen.findByRole('heading', { name: 'Past flows' }),
-    ).toBeVisible()
+    expect(screen.getByRole('link', { name: 'History' })).toBeVisible()
     expect(
       screen.queryByRole('link', { name: 'Flowstate home' }),
     ).not.toBeInTheDocument()
@@ -240,31 +268,32 @@ describe('App', () => {
     })
   })
 
-  it('toggles the sound button', async () => {
+  it('does not show a sound toggle on the home screen', () => {
     fakeServer()
-    const user = userEvent.setup()
     renderWithQuery(<App />)
 
-    await user.click(screen.getByRole('button', { name: /Sound on/ }))
-
-    expect(screen.getByRole('button', { name: /Sound off/ })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    )
+    expect(
+      screen.queryByRole('button', { name: /Sound (on|off)/ }),
+    ).not.toBeInTheDocument()
   })
 })
 
 describe('App for a guest', () => {
   beforeEach(() => resetAuth())
 
-  it('locks Past flows and Your rhythm, without loading sessions', () => {
+  it('locks Past flows and Your rhythm, without loading sessions', async () => {
     const { fetchMock } = fakeServer()
+    const user = userEvent.setup()
     renderWithQuery(<App />)
 
+    await user.click(screen.getByRole('link', { name: 'History' }))
     expect(
-      screen.getByText('Sign in to see your past flows'),
+      await screen.findByText('Sign in to see your past flows'),
     ).toBeInTheDocument()
-    expect(screen.getByText('Sign in to see your rhythm')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Insights' }))
+    expect(
+      await screen.findByText('Sign in to see your rhythm'),
+    ).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

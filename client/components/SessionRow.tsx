@@ -1,7 +1,7 @@
 // Pseudocode:
 //   render a collapsible row for one session
-//   summary  -> theme, start time, focus minutes, status
-//               (Saved / In progress / Unfinished)
+//   summary  -> theme thumbnail, start time, focus minutes, status
+//               (In progress / Unfinished for open sessions)
 //   details  -> focus and break lengths, completed intervals
 //   beside the closed row -> a labelled delete icon, unless this session is active
 //   clicking delete -> ask "are you sure?" -> if yes call onDelete(id)
@@ -23,11 +23,6 @@ interface Props {
   onDelete: (id: number) => void
 }
 
-function getStatus(session: Session, isActive: boolean) {
-  if (session.ended_at) return 'Saved'
-  return isActive ? 'In progress' : 'Unfinished'
-}
-
 // One session in the log; delete remains available without expanding details.
 function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
   function handleDeleteClick() {
@@ -39,9 +34,11 @@ function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
     <div className="history-row">
       <details>
         <summary>
-          <span className="scene-dot" aria-hidden="true">
-            ◒
-          </span>
+          <span
+            className="history-thumbnail"
+            data-scene={session.theme}
+            aria-hidden="true"
+          />
           <span className="row-main">
             {capitalise(session.theme)} focus
             <small>{formatStartedAt(session.started_at)}</small>
@@ -49,7 +46,11 @@ function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
           <span className="duration">
             {wholeMinutes(session.total_focus_seconds)} min
           </span>
-          <span className="status">{getStatus(session, isActive)}</span>
+          {!session.ended_at && (
+            <span className="status">
+              {isActive ? 'In progress' : 'Unfinished'}
+            </span>
+          )}
         </summary>
         <div className="row-details">
           <span>
@@ -64,7 +65,11 @@ function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
           type="button"
           className="delete"
           disabled={deletingId !== null}
-          aria-label={`Delete ${capitalise(session.theme)} focus session from ${formatStartedAt(session.started_at)}`}
+          aria-label={
+            deletingId === session.id
+              ? 'Deleting…'
+              : `Delete ${capitalise(session.theme)} focus session from ${formatStartedAt(session.started_at)}`
+          }
           onClick={handleDeleteClick}
         >
           <svg

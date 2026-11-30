@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Theme } from '../models/session'
 import Header from './components/Header'
 import Home from './components/Home'
@@ -18,14 +18,28 @@ import './styles/atmosphere.css'
 // Pseudocode:
 //   no running session -> show the home screen with the start form
 //   running session    -> show the timer
-//   home only          -> session log
-//   always             -> header with sound toggle and toast
+//   while idle         -> switch between setup, history, and insights by URL hash
+//   always             -> header and toast
 //   resume click       -> restart permitted audio, then resume the timer
 //   active session     -> fade to the session scene and disable brand navigation
 //
 // The timer logic lives in useActiveSession and the music in
 // useSessionMusic; App only wires them to the screens.
+function subscribeToPage(onChange: () => void) {
+  window.addEventListener('hashchange', onChange)
+  return () => window.removeEventListener('hashchange', onChange)
+}
+
+function getPage() {
+  if (window.location.hash === '#history') return 'history'
+  if (window.location.hash === '#rhythm') return 'rhythm'
+  return 'home'
+}
+
 function App() {
+  const page = useSyncExternalStore(subscribeToPage, getPage)
+  const previousPage = useRef(page)
+  const mainRef = useRef<HTMLElement>(null)
   const [theme, setTheme] = useState<Theme>('lofi')
   const { toast, notify } = useToast()
   const active = useActiveSession({ notify, onRestore: setTheme })
@@ -38,7 +52,13 @@ function App() {
     ambienceUrl,
   )
   useBodyTheme(theme)
-  useDocumentTitle(active.session, active.now)
+  useDocumentTitle(active.session, active.now, page)
+
+  useEffect(() => {
+    if (previousPage.current === page) return
+    previousPage.current = page
+    if (!active.session) mainRef.current?.focus()
+  }, [page, active.session])
 
   async function handleStart(focus: number, rest: number) {
     // Music must start inside the click, before waiting for the server
@@ -54,21 +74,24 @@ function App() {
 
   return (
     <div className="app-shell" data-session-active={!!active.session}>
-      <a className="skip-link" href="#main-content">
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault()
+          mainRef.current?.focus()
+        }}
+      >
         Skip to main content
       </a>
-      <Landscape
-        theme={theme}
-        isSessionActive={!!active.session}
-        phase={active.session?.phase}
-        paused={active.session?.paused}
-      />
-      <Header
-        isSoundOn={music.isSoundOn}
-        isSessionActive={!!active.session}
-        onToggleSound={music.toggleSound}
-      />
-      <main id="main-content" tabIndex={-1} aria-busy={active.isRestoring}>
+      <Landscape theme={theme} phase={active.session?.phase} />
+      <Header isSessionActive={!!active.session} page={page} />
+      <main
+        id="main-content"
+        ref={mainRef}
+        tabIndex={-1}
+        aria-busy={active.isRestoring}
+      >
         {active.session ? (
           <SessionTimer
             session={active.session}
@@ -81,16 +104,22 @@ function App() {
             onContinue={handleContinue}
             onFinish={() => void active.finish()}
           />
-        ) : (
+        ) : page === 'home' ? (
           <Home
             theme={theme}
             isDisabled={active.isBusy || active.isRestoring}
             onThemeChange={setTheme}
             onStart={(focus, rest) => void handleStart(focus, rest)}
           />
+        ) : (
+          <div className="activity-page">
+            {page === 'history' ? (
+              <SessionHistory notify={notify} />
+            ) : (
+              <Insights />
+            )}
+          </div>
         )}
-        {!active.session && <SessionHistory notify={notify} />}
-        {!active.session && <Insights />}
       </main>
       <Toast message={toast} />
     </div>

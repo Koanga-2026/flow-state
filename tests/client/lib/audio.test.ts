@@ -185,6 +185,77 @@ test('chime does nothing when the browser has no Web Audio', () => {
   }
 })
 
+test('recorded breathing follows the 16-second square and resumes at the guide offset', async () => {
+  const sources: {
+    start: ReturnType<typeof vi.fn>
+    stop: ReturnType<typeof vi.fn>
+    loop: boolean
+    loopEnd: number
+  }[] = []
+  const gain = { gain: { value: 0 }, connect: vi.fn(), disconnect: vi.fn() }
+  const context = {
+    currentTime: 10,
+    resume: vi.fn(async () => {}),
+    decodeAudioData: vi.fn(async () => ({ duration: 16 })),
+    createGain: () => gain,
+    createBufferSource: () => {
+      const source = {
+        start: vi.fn(),
+        stop: vi.fn(),
+        loop: false,
+        loopEnd: 0,
+        connect: () => gain,
+        disconnect: vi.fn(),
+      }
+      sources.push(source)
+      return source
+    },
+  }
+  vi.stubGlobal('window', {
+    AudioContext: function () {
+      return context
+    },
+  })
+  const fetchRecording = vi.fn(async () => ({
+    ok: true,
+    arrayBuffer: async () => new ArrayBuffer(0),
+  }))
+  vi.stubGlobal('fetch', fetchRecording)
+  try {
+    const audio = new SessionAudio()
+    audio.setBreathingTime(0.5)
+    await vi.waitFor(() => assert.equal(sources.length, 1))
+    assert.deepEqual(sources[0].start.mock.calls[0], [10, 0.5])
+    assert.equal(sources[0].loop, true)
+    assert.equal(sources[0].loopEnd, 16)
+    context.currentTime = 10.5
+    audio.setBreathingTime(1)
+    assert.equal(
+      sources.length,
+      1,
+      'timer updates do not restart the recording',
+    )
+    audio.setBreathingTime(null)
+    assert.equal(sources[0].stop.mock.calls.length, 1)
+    audio.setBreathingTime(2)
+    await vi.waitFor(() => assert.equal(sources.length, 2))
+    assert.deepEqual(sources[1].start.mock.calls[0], [10.5, 2])
+    assert.equal(fetchRecording.mock.calls.length, 1, 'recording is cached')
+    audio.stop()
+    assert.equal(sources[1].stop.mock.calls.length, 1)
+    audio.setBreathingTime(3)
+    audio.stop()
+    await Promise.resolve()
+    assert.equal(
+      sources.length,
+      2,
+      'pending playback cannot start after stopping',
+    )
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 test('each atmosphere plays only its own focus sound', async () => {
   const RAIN_URL = 'https://cdn.example.test/rain.mp3'
   const player = {

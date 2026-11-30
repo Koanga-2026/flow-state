@@ -112,7 +112,7 @@ export default function useActiveSession({ notify, onRestore }: Options) {
     }
   }, [notify, onRestore, updateSession, getToken, isReady, isSignedIn])
 
-  const now = useClock((timestamp) => {
+  const { now, setNow } = useClock((timestamp) => {
     const current = sessionRef.current
     if (!current || isBusyRef.current) return
     const next = advanceSession(current, timestamp)
@@ -151,7 +151,11 @@ export default function useActiveSession({ notify, onRestore }: Options) {
   function pause() {
     const current = sessionRef.current
     if (!current || isBusyRef.current) return
-    const next = togglePause(current)
+    // Use the same timestamp for the new deadline and the rendered clock.
+    // A stale clock value after resuming would briefly move the guide backwards.
+    const timestamp = Date.now()
+    const next = togglePause(current, timestamp)
+    setNow(timestamp)
     updateSession(next)
     saveProgress(next).catch((error) => notify(errorMessage(error)))
   }

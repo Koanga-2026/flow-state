@@ -39,23 +39,23 @@ describe('Insights', () => {
     renderWithQuery(<Insights now={NOW} />)
 
     expect(screen.getByText('Sign in to see your rhythm')).toBeInTheDocument()
+    expect(screen.queryByText(/best time of day/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Loading/)).not.toBeInTheDocument()
     expect(screen.queryByText('days in a row')).not.toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(fakeAuth.loginWithRedirect).toHaveBeenCalled()
   })
 
-  it('shows the streak, this week, average session and best time', async () => {
+  it('shows the streak, weekly total and average session', async () => {
     mockFetch(() => ({ body: sessions }))
     renderWithQuery(<Insights now={NOW} />)
 
     expect(await screen.findByText('days in a row')).toBeInTheDocument()
     expect(screen.getByText('3')).toBeInTheDocument()
     expect(screen.getByText('1.8 h')).toBeInTheDocument()
-    expect(screen.getByText('37 min')).toBeInTheDocument()
-    expect(
-      screen.getByText('You settle in best in the mornings.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('36 min')).toBeInTheDocument()
+    expect(screen.queryByText(/you settle in best/i)).not.toBeInTheDocument()
   })
 
   it('shows a gentle message before there is any focus time', async () => {
@@ -95,10 +95,12 @@ describe('Insights', () => {
     expect(thisWeek).toHaveAttribute('aria-pressed', 'false')
   })
 
-  it('renders nothing while the sessions are loading', () => {
+  it('shows a loading message while the sessions are loading', () => {
     mockFetch(() => ({ body: sessions }))
-    const { container } = renderWithQuery(<Insights now={NOW} />)
+    renderWithQuery(<Insights now={NOW} />)
 
-    expect(container).toBeEmptyDOMElement()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Loading focus insights',
+    )
   })
 })
