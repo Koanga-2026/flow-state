@@ -40,6 +40,7 @@ function SessionHistory({ activeId, notify }: Props) {
     }
   }
 
+  const isGuest = isReady && !isSignedIn
   const deletingId = deleteSession.isPending ? deleteSession.variables : null
 
   return (
