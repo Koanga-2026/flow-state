@@ -21,8 +21,12 @@ import { BREATH_CYCLE_SECONDS } from './breathing'
 import type { Theme } from '../../models/session'
 
 const MUSIC_VOLUME = 0.5
-// Nature recordings are much quieter than music, so they play at full volume
-const NATURE_VOLUME = 1
+const FOCUS_VOLUMES: Record<Theme, number> = {
+  lofi: MUSIC_VOLUME,
+  forest: 0.85,
+  ocean: 1,
+  dusk: 1,
+}
 const FOCUS_FADE_SECONDS = 20
 
 // Read at play time, not on import, so tests can stub the env vars.
@@ -61,8 +65,7 @@ export class SessionAudio {
   }
 
   private focusVolume(): number {
-    const full = this.theme === 'lofi' ? MUSIC_VOLUME : NATURE_VOLUME
-    return full * this.fadeLevel
+    return FOCUS_VOLUMES[this.theme] * this.fadeLevel
   }
 
   private urlFor(track: 'focus' | 'break'): string | undefined {

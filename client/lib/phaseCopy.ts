@@ -1,6 +1,6 @@
 // Pseudocode:
 //   getPhaseCopy(session)
-//     ready  -> "A moment well spent" words + BREAK caption
+//     ready  -> "Well Done!" words + BREAK caption
 //     break  -> "Room to reset" words + BREAK caption
 //     focus  -> "Time to focus" words (or "Take your time" when paused)
 //               + numbered Flow caption
@@ -11,7 +11,7 @@
 import type { ActiveSession } from '../../models/activeSession'
 
 export interface PhaseCopy {
-  label: string
+  label?: string
   title: string
   subtitle: string
   caption: string
@@ -25,8 +25,7 @@ export function getPhaseCopy(session: ActiveSession): PhaseCopy {
 
   if (session.phase === 'ready') {
     return {
-      label: 'A MOMENT WELL SPENT',
-      title: 'Ready when you are.',
+      title: 'Well Done!',
       subtitle: 'Begin another interval, or carry this calm into your day.',
       caption: `BREAK / INTERVAL ${interval}`,
     }

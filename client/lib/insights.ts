@@ -10,8 +10,35 @@
 //     averageSessionMinutes -> average focus per session that had any
 //     bestTimeOfDay         -> the part of the day with the most focus
 
-import type { Session } from '../../models/session'
-import { wholeMinutes } from './format'
+import { THEMES, type Session, type Theme } from '../../models/session'
+
+interface ThemeRank {
+  theme: Theme
+  count: number
+  rank: number
+}
+
+export function rankThemes(sessions: Session[]): ThemeRank[] {
+  const counts = new Map<Theme, number>()
+  for (const session of sessions) {
+    if (session.total_focus_seconds > 0) {
+      counts.set(session.theme, (counts.get(session.theme) ?? 0) + 1)
+    }
+  }
+
+  const usedThemes = THEMES.map((theme) => ({
+    theme,
+    count: counts.get(theme) ?? 0,
+  }))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.count - a.count)
+
+  let rank = 0
+  return usedThemes.map(({ theme, count }, index) => {
+    if (count !== usedThemes[index - 1]?.count) rank = index + 1
+    return { theme, count, rank }
+  })
+}
 
 export interface DayFocus {
   date: Date // local midnight
@@ -99,9 +126,16 @@ export function currentStreak(sessions: Session[], now: Date): number {
   return streak
 }
 
-export function focusSecondsSince(sessions: Session[], since: Date): number {
+export function focusSecondsSince(
+  sessions: Session[],
+  since: Date,
+  before?: Date,
+): number {
   return sessions
-    .filter((session) => new Date(session.started_at) >= since)
+    .filter((session) => {
+      const start = new Date(session.started_at)
+      return start >= since && (!before || start < before)
+    })
     .reduce((total, session) => total + session.total_focus_seconds, 0)
 }
 

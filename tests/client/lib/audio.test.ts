@@ -289,9 +289,9 @@ test('each atmosphere plays only its own focus sound', async () => {
     audio.setAtmosphere('forest', RAIN_URL)
     await audio.playFocus()
     assert.equal(player.src, RAIN_URL, 'forest plays rain, not lofi')
-    assert.equal(player.volume, 1, 'quiet field recordings play at full volume')
+    assert.equal(player.volume, 0.85, 'forest plays a little below full volume')
     audio.setFocusTimeRemaining(10)
-    assert.equal(player.volume, 0.5, 'and still fade at the end of focus')
+    assert.equal(player.volume, 0.425, 'forest still fades at the end of focus')
     audio.setFocusTimeRemaining(1500)
 
     await audio.playBreak()

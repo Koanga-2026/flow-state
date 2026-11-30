@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { makeSession } from '../../helpers/fixtures'
-import { isAbandoned, visibleSessions } from '../../../client/lib/history'
+import { isAbandoned, sessionsByDay } from '../../../client/lib/history'
 
 const abandoned = makeSession({
   id: 3,
@@ -28,24 +28,33 @@ describe('isAbandoned', () => {
   })
 })
 
-describe('visibleSessions', () => {
-  it('shows only the latest five flows after filtering abandoned sessions', () => {
-    const sessions = [
-      abandoned,
-      ...Array.from({ length: 7 }, (_, index) =>
-        makeSession({ id: 10 - index }),
-      ),
-    ]
-    expect(visibleSessions(sessions).map((session) => session.id)).toEqual([
-      10, 9, 8, 7, 6,
+describe('sessionsByDay', () => {
+  it('drops abandoned sessions and keeps sessions with matching start times in order', () => {
+    const sessions = [makeSession({ id: 4 }), abandoned, makeSession({ id: 1 })]
+
+    expect(sessionsByDay(sessions)[0].sessions.map(({ id }) => id)).toEqual([
+      4, 1,
     ])
   })
 
-  it('drops abandoned sessions and keeps the rest in order', () => {
-    const sessions = [makeSession({ id: 4 }), abandoned, makeSession({ id: 1 })]
+  it('groups all saved flows by local start day and sorts newest first', () => {
+    const older = makeSession({
+      id: 20,
+      started_at: new Date(2026, 10, 19, 23, 59).toISOString(),
+    })
+    const newer = Array.from({ length: 7 }, (_, hour) =>
+      makeSession({
+        id: hour + 10,
+        started_at: new Date(2026, 10, 20, hour).toISOString(),
+      }),
+    )
 
-    expect(visibleSessions(sessions).map((session) => session.id)).toEqual([
-      4, 1,
+    const days = sessionsByDay([older, abandoned, ...newer])
+
+    expect(days.map(({ date }) => date.getDate())).toEqual([20, 19])
+    expect(days.map(({ sessions }) => sessions.map(({ id }) => id))).toEqual([
+      [16, 15, 14, 13, 12, 11, 10],
+      [20],
     ])
   })
 })

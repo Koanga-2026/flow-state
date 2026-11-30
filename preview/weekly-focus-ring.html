@@ -1,0 +1,45 @@
+<style>
+  #weekly-focus-preview {
+    display: grid;
+    justify-items: center;
+    padding: 18px;
+  }
+  #weekly-focus-preview section {
+    width: min(100%, 260px);
+    box-sizing: border-box;
+    padding: 18px;
+    border-radius: 12px;
+    background: #111b19;
+    color: #f2f4e9;
+    text-align: center;
+    font: 14px system-ui, sans-serif;
+  }
+  #weekly-focus-preview h2 { margin: 0; font-size: 15px; }
+  #weekly-focus-preview .weekly-ring {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 112px;
+    aspect-ratio: 1;
+    margin: 12px auto 0;
+    color: #d6e7ac;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  #weekly-focus-preview .weekly-ring::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(#d6e7ac 65%, #ffffff1f 0);
+    mask-image: radial-gradient(circle closest-side, transparent calc(100% - 13px), #000 calc(100% - 12px));
+  }
+  #weekly-focus-preview p { margin: 8px 0 0; color: #b4c6b9; font-size: 13px; }
+</style>
+<div id="weekly-focus-preview" class="viz-dotted-background">
+  <section aria-labelledby="weekly-focus-preview-title">
+    <h2 id="weekly-focus-preview-title">Weekly focus</h2>
+    <div class="weekly-ring">+65%</div>
+    <p>Compared with last week</p>
+  </section>
+</div>

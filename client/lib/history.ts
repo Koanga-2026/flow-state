@@ -1,3 +1,4 @@
+// Group saved flows by the viewer's local start date, newest first.
 import type { Session } from '../../models/session'
 
 // A session is created as soon as Begin is pressed. If the tab is closed
@@ -14,11 +15,25 @@ export function isAbandoned(session: Session, activeId?: number): boolean {
   )
 }
 
-export function visibleSessions(
+interface HistoryDay {
+  date: Date
+  sessions: Session[]
+}
+
+export function sessionsByDay(
   sessions: Session[],
   activeId?: number,
-): Session[] {
-  return sessions
+): HistoryDay[] {
+  const ordered = sessions
     .filter((session) => !isAbandoned(session, activeId))
-    .slice(0, 5)
+    .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))
+  const days = new Map<string, HistoryDay>()
+  for (const session of ordered) {
+    const date = new Date(session.started_at)
+    const key = date.toDateString()
+    const day = days.get(key)
+    if (day) day.sessions.push(session)
+    else days.set(key, { date, sessions: [session] })
+  }
+  return Array.from(days.values())
 }

@@ -103,7 +103,7 @@ describe('App', () => {
     await user.click(screen.getByRole('link', { name: 'Insights' }))
     expect(
       await screen.findByRole('heading', {
-        name: 'How your focus is flowing.',
+        name: 'My Flow Charts',
       }),
     ).toBeVisible()
     expect(document.title).toBe('Insights — Flowstate')
