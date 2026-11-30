@@ -1,3 +1,11 @@
+// Pseudocode:
+//   guest -> show the section locked, with a "sign in" message
+//   signed in ->
+//   load the session log (minus abandoned 0-minute sessions)
+//   -> loading / error message while that happens
+//   -> show every saved flow under its local start date (or the empty message)
+//   deleting a row -> DELETE it; the log refreshes itself afterwards
+//   after deletion -> announce success and move focus to the history heading
 import useAccessToken from '../hooks/useAccessToken'
 import useSessions from '../hooks/useSessions'
 import { useDeleteSession } from '../hooks/useSessionMutations'
@@ -14,14 +22,6 @@ interface Props {
   notify: Notify
 }
 
-// Pseudocode:
-//   guest -> show the section locked, with a "sign in" message
-//   signed in ->
-//   load the session log (minus abandoned 0-minute sessions)
-//   -> loading / error message while that happens
-//   -> show every saved flow under its local start date (or the empty message)
-//   deleting a row -> DELETE it; the log refreshes itself afterwards
-//   after deletion -> announce success and move focus to the history heading
 function SessionHistory({ activeId, notify }: Props) {
   const { isReady, isSignedIn } = useAccessToken()
   const { data, isPending, isError } = useSessions()
@@ -47,30 +47,12 @@ function SessionHistory({ activeId, notify }: Props) {
       <h1 id="history-heading" ref={headingRef} tabIndex={-1}>
         My Flow States
       </h1>
-      <div id="history-list" className="history-days">
-        {isPending && <p>Loading your sessions...</p>}
-        {isError && (
+      <div role="status">
+        {!isGuest && isPending && <p>Loading your sessions...</p>}
+        {!isGuest && isError && (
           <p>Session history unavailable. Check that the server is running.</p>
         )}
-        {days?.length === 0 && <EmptyHistory />}
-        {days?.map(({ date, sessions }) => (
-          <div key={date.toDateString()}>
-            <h2 className="history-day-heading">
-              {date.toLocaleDateString([], { dateStyle: 'full' })}
-            </h2>
-            <div className="history-list">
-              {sessions.map((session) => (
-                <SessionRow
-                  key={session.id}
-                  session={session}
-                  isActive={session.id === activeId}
-                  deletingId={deletingId}
-                  onDelete={handleDelete}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
+        {deletingId !== null && <p className="sr-only">Deleting session…</p>}
       </div>
       {isGuest ? (
         <LockedPanel
@@ -78,16 +60,25 @@ function SessionHistory({ activeId, notify }: Props) {
           description="Your sessions are saved to your account, so you can pick up where you left off."
         />
       ) : (
-        <div id="history-list" className="history-list">
-          {sessions?.length === 0 && <EmptyHistory />}
-          {sessions?.map((session) => (
-            <SessionRow
-              key={session.id}
-              session={session}
-              isActive={session.id === activeId}
-              deletingId={deletingId}
-              onDelete={handleDelete}
-            />
+        <div id="history-list" className="history-days">
+          {days?.length === 0 && <EmptyHistory />}
+          {days?.map(({ date, sessions }) => (
+            <div key={date.toDateString()}>
+              <h2 className="history-day-heading">
+                {date.toLocaleDateString([], { dateStyle: 'full' })}
+              </h2>
+              <div className="history-list">
+                {sessions.map((session) => (
+                  <SessionRow
+                    key={session.id}
+                    session={session}
+                    isActive={session.id === activeId}
+                    deletingId={deletingId}
+                    onDelete={handleDelete}
+                  />
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       )}

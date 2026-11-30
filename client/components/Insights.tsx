@@ -75,7 +75,12 @@ function Insights({ now = new Date() }: Props) {
       aria-labelledby="insights-heading"
     >
       <h1 id="insights-heading">My Flow Charts</h1>
-      {!data ? (
+      {isReady && !isSignedIn ? (
+        <LockedPanel
+          title="Sign in to see your rhythm"
+          description="Streaks, weekly focus hours and your average session, built from your sessions."
+        />
+      ) : !data ? (
         <p className="insights-empty" role="status">
           {isError
             ? 'Focus insights are unavailable.'
