@@ -79,6 +79,20 @@ restarts.
 Invalid input gets a 400 and server errors a 500, both with a
 `{ message }` body.
 
+## Database
+
+| Table             | What it holds                                                   |
+| ----------------- | --------------------------------------------------------------- |
+| `users`           | One row per Auth0 id, with an optional display name             |
+| `sessions`        | Each focus session, its owner, and optional flow and 1–5 rating |
+| `flows`           | Saved recipes for a session, private unless shared              |
+| `flow_favourites` | Which user favourited which flow, once each                     |
+
+- A flow's score is the average rating of the sessions started from it.
+- Editing or deleting a flow leaves its past sessions unchanged.
+- Deleting a user deletes their sessions, flows and favourites.
+- `npm run knex seed:run` replaces every user, session and flow.
+
 ## Folder structure
 
 ```

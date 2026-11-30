@@ -1,5 +1,6 @@
 import type { Session, SessionData, SessionUpdate } from '../../models/session'
 import connection from './connection'
+import { ensureUser } from './users'
 
 // Pseudocode:
 //   every function takes the signed-in user's id and only touches that
@@ -7,7 +8,8 @@ import connection from './connection'
 //
 //   getSessions        -> select all of this user's sessions, newest first
 //   getSessionById     -> select one of this user's sessions (or undefined)
-//   addSession         -> stamp started_at/created_at with "now" and the
+//   addSession         -> save the owner as a user if they are new,
+//                         stamp started_at/created_at with "now" and the
 //                         owner, insert, return the saved row
 //   updateSessionById  -> update only the given fields, return rows changed
 //   deleteSessionById  -> delete where id matches, return rows deleted
@@ -41,6 +43,7 @@ export async function addSession(
   userId: string,
   db = connection,
 ): Promise<Session> {
+  await ensureUser(userId, db)
   // ISO strings keep the time zone, so the browser shows local times correctly
   const now = new Date().toISOString()
   const [session] = await db('sessions')
