@@ -36,6 +36,13 @@ describe('Header', () => {
     auth.logout = vi.fn()
   })
 
+  it('shows the Flowstate name once, with the symbol hidden from screen readers', () => {
+    setup()
+
+    const wordmark = screen.getByText('Flowstate')
+    expect(wordmark.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  })
+
   it('shows Sign in when signed out and sends you to Auth0', async () => {
     const { user } = setup()
 

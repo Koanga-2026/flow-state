@@ -1,9 +1,10 @@
 // Pseudocode:
-//   center the Flowstate wordmark
+//   center the Flowstate symbol and wordmark
 //   link to setup, history and insights while no session is running
 //   show account actions while there is no session in progress
 
 import AuthButtons from './AuthButtons'
+import LogoMark from './LogoMark'
 
 interface Props {
   isSessionActive: boolean
@@ -13,7 +14,10 @@ interface Props {
 function Header({ isSessionActive, page }: Props) {
   return (
     <header className="app-header">
-      <span className="header-wordmark">Flowstate</span>
+      <span className="header-wordmark">
+        <LogoMark />
+        Flowstate
+      </span>
       {!isSessionActive && (
         <nav className="workspace-nav" aria-label="Workspace">
           <a href="#home" aria-current={page === 'home' ? 'page' : undefined}>
