@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../client/App'
+import { SHOW_MS } from '../../client/components/Welcome'
+import { LEAVE_MS } from '../../client/hooks/useWelcome'
 import { SESSION_STORAGE_KEY } from '../../client/lib/activeSessionStorage'
 import { startSession } from '../../client/lib/timer'
+import { WELCOME_STORAGE_KEY } from '../../client/lib/welcomeStorage'
 import { resetAuth, signIn } from '../helpers/fakeAuth0'
 import { makeSession } from '../helpers/fixtures'
 import { bodyOf, mockFetch } from '../helpers/mockFetch'
@@ -71,6 +74,7 @@ function fakeServer(initial = [makeSession()]) {
 beforeEach(() => {
   window.history.replaceState(null, '', '/')
   localStorage.clear()
+  sessionStorage.setItem(WELCOME_STORAGE_KEY, 'seen')
   document.body.dataset.theme = ''
   signIn()
 })
@@ -326,5 +330,61 @@ describe('App for a guest', () => {
 
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('App at the start of a visit', () => {
+  beforeEach(() => sessionStorage.removeItem(WELCOME_STORAGE_KEY))
+  afterEach(() => vi.useRealTimers())
+
+  it('welcomes you, then takes you to the home page, once per visit', () => {
+    vi.useFakeTimers()
+    fakeServer()
+    const { unmount } = renderWithQuery(<App />)
+
+    expect(screen.getByRole('heading', { name: 'Flowstate' })).toBeVisible()
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Begin focus/ }),
+    ).not.toBeInTheDocument()
+
+    act(() => vi.advanceTimersByTime(SHOW_MS))
+    expect(screen.getByRole('button', { name: /Begin focus/ })).toBeVisible()
+    act(() => vi.advanceTimersByTime(LEAVE_MS))
+    expect(screen.queryByText(/Room to breathe/)).not.toBeInTheDocument()
+    unmount()
+
+    renderWithQuery(<App />)
+    expect(screen.queryByText(/Room to breathe/)).not.toBeInTheDocument()
+  })
+
+  it('leads to the home page from any link', async () => {
+    window.history.replaceState(null, '', '/#history')
+    fakeServer()
+    renderWithQuery(<App />)
+
+    fireEvent.click(screen.getByRole('heading', { name: 'Flowstate' }))
+    expect(
+      await screen.findByRole('button', { name: /Begin focus/ }),
+    ).toBeVisible()
+  })
+
+  it('makes way for a session that is still running', async () => {
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify(startSession(7, 25, 5, Date.now())),
+    )
+    fakeServer([makeSession({ id: 7, ended_at: null })])
+    renderWithQuery(<App />)
+
+    expect(await screen.findByRole('timer')).toBeVisible()
+    expect(screen.queryByText(/Room to breathe/)).not.toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Finish session' }))
+    expect(
+      await screen.findByRole('button', { name: /Begin focus/ }),
+    ).toBeVisible()
+    expect(screen.queryByText(/Room to breathe/)).not.toBeInTheDocument()
   })
 })
