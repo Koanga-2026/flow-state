@@ -1,11 +1,25 @@
 # Flowstate
 
-A focus and breathing-break timer. Pick a focus and break length and a
-theme, then work in intervals with lo-fi music during focus and
-meditation music during breaks. Every session is saved to a session log.
+Flowstate is a focus timer with guided breathing during breaks.
 
 Built with React, TypeScript, React Query and Vite on the client, and
 Express, Knex and TypeScript on the server.
+
+## Design
+
+- **Session** opens with four theme tiles: Lofi, Forest, Ocean, and Dusk.
+  **Timer settings** contains the presets and editable focus and break
+  durations. Its closed summary shows both durations.
+- The selected theme sets the page backdrop and timer accent. Desktop
+  shows a large preview with softly blurred edges. At 850px and below,
+  the preview is hidden and navigation moves to a fixed bottom bar.
+- During focus, a translucent progress ring shows the countdown and the
+  current interval, such as **Flow 01**. During guided breaks, a glowing
+  circle expands and contracts behind the timer. Each inhale, hold,
+  exhale, and second hold lasts four seconds.
+- **History** and **Insights** are separate pages. History displays
+  saved sessions directly on the page backdrop. Insights shows the
+  focus streak and activity chart.
 
 ## Run it locally
 

@@ -80,7 +80,7 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'Lofi' })).toHaveClass('sr-only')
     expect(screen.getByRole('button', { name: /Begin focus/ })).toBeEnabled()
     expect(
-      screen.queryByRole('heading', { name: 'Past flows' }),
+      screen.queryByRole('heading', { name: 'My Flow States' }),
     ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'History' }))
@@ -89,14 +89,14 @@ describe('App', () => {
       screen.queryByRole('button', { name: /Begin focus/ }),
     ).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('link', { name: 'See your rhythm' }))
+    await user.click(screen.getByRole('link', { name: 'Insights' }))
     expect(
       await screen.findByRole('heading', {
         name: 'How your focus is flowing.',
       }),
     ).toBeVisible()
     expect(
-      screen.queryByRole('heading', { name: 'Past flows' }),
+      screen.queryByRole('heading', { name: 'My Flow States' }),
     ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Session' }))
@@ -133,7 +133,7 @@ describe('App', () => {
 
     expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
     expect(
-      screen.queryByRole('heading', { name: 'Past flows' }),
+      screen.queryByRole('heading', { name: 'My Flow States' }),
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('link', { name: 'Flowstate home' }),

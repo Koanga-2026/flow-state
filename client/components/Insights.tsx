@@ -4,13 +4,11 @@ import useSessions from '../hooks/useSessions'
 import { formatDuration } from '../lib/format'
 import {
   averageSessionMinutes,
-  bestTimeOfDay,
   currentStreak,
   dailyFocusMinutes,
   focusSecondsSince,
   startOfWeek,
   weekFocusMinutes,
-  type TimeOfDay,
 } from '../lib/insights'
 import FocusChart from './FocusChart'
 import StatTile from './StatTile'
@@ -27,13 +25,6 @@ const RANGES: { value: Range; label: string; description: string }[] = [
   { value: 'month', label: '30 days', description: 'the last 30 days' },
 ]
 
-const BEST_TIME_COPY: Record<TimeOfDay, string> = {
-  morning: 'in the mornings',
-  afternoon: 'in the afternoons',
-  evening: 'in the evenings',
-  night: 'late at night',
-}
-
 function streakLabel(streak: number): string {
   if (streak === 0) return 'Start a streak today'
   return streak === 1 ? 'day in a row' : 'days in a row'
@@ -44,15 +35,13 @@ function streakLabel(streak: number): string {
 //   -> show loading and errors on the insights page
 //   -> no focus time yet: a gentle message
 //   -> otherwise: the streak (featured), this week's total, average session, the daily
-//      chart (this week Monday to Sunday, or the last 30 days), and the
-//      best time of day
+//      chart (this week Monday to Sunday, or the last 30 days)
 //   the bars grow in the first time the section scrolls into view
 function Insights({ now = new Date() }: Props) {
   const { data, isError } = useSessions()
   const [range, setRange] = useState<Range>('week')
   const [ref, isInView] = useInView<HTMLElement>()
   const streak = data ? currentStreak(data, now) : 0
-  const best = data ? bestTimeOfDay(data) : null
 
   return (
     <section
@@ -90,7 +79,6 @@ function Insights({ now = new Date() }: Props) {
             />
           </div>
           <div className="insights-chart-heading">
-            <h3>Focus minutes</h3>
             <div
               className="insights-range"
               role="group"
@@ -118,11 +106,6 @@ function Insights({ now = new Date() }: Props) {
               RANGES.find((option) => option.value === range)!.description
             }
           />
-          {best && (
-            <p className="insights-note">
-              You settle in best {BEST_TIME_COPY[best]}.
-            </p>
-          )}
         </>
       )}
     </section>

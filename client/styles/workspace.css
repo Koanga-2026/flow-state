@@ -15,7 +15,6 @@
 :root {
   background: #0b1015;
   color: #f4f6f5;
-  --panel: #141d25;
   --panel-edge: #ffffff20;
   --secondary-text: #bfccd3;
 }
@@ -76,7 +75,8 @@
   flex-direction: column;
   justify-content: flex-end;
   align-items: flex-start;
-  min-height: clamp(260px, calc(100svh - 138px), 590px);
+  /* Let the setup form drive the full resize in both directions. */
+  min-height: 0;
   position: relative;
   isolation: isolate;
   container-type: size;
@@ -137,8 +137,28 @@
   font-size: 14px;
   cursor: pointer;
 }
-.focus-options[open] summary {
-  margin-bottom: 12px;
+.focus-options-body > .session-presets {
+  margin-top: 12px;
+}
+@supports selector(details::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* The preview stretches with the setup grid row as the menu opens. */
+    .focus-options::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition:
+        grid-template-rows 700ms ease,
+        content-visibility 700ms allow-discrete;
+    }
+    .focus-options[open]::details-content {
+      grid-template-rows: 1fr;
+    }
+    .focus-options-body {
+      min-height: 0;
+      overflow: clip;
+      overflow-clip-margin: 3px;
+    }
+  }
 }
 .focus-summary-time {
   float: right;
@@ -197,23 +217,11 @@
 .activity-page > section {
   min-width: 0;
   padding: clamp(18px, 2.5vw, 30px);
-  border: 1px solid var(--panel-edge);
-  border-radius: 18px;
-  background: var(--panel);
+  border: 0;
 }
-.activity-page .history-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 10px 20px;
-}
-.activity-page .history-heading h1,
-.activity-page .history-total {
-  margin: 0;
-}
-.activity-page .history-row {
-  border-radius: 8px;
-  background: #0f171e;
+.activity-page .history h1 {
+  margin-top: 0;
+  text-align: center;
 }
 .activity-page .insights-stats {
   gap: 10px;
@@ -222,9 +230,6 @@
 .activity-page .stat-tile {
   min-width: 0;
   padding: 12px 10px;
-  border: 1px solid var(--panel-edge);
-  border-radius: 8px;
-  background: #0f171e;
 }
 .activity-page .stat-value {
   font-size: clamp(19px, 3vw, 32px);

@@ -13,26 +13,25 @@ const sessions = [
 ]
 
 describe('SessionHistory', () => {
-  it('shows a loading message, then each session and the total', async () => {
+  it('shows a loading message, then each session', async () => {
     mockFetch(() => ({ body: sessions }))
     renderWithQuery(<SessionHistory notify={vi.fn()} />)
 
     expect(screen.getByText('Loading your sessions...')).toBeInTheDocument()
     expect(await screen.findByText('Ocean focus')).toBeInTheDocument()
-    expect(screen.getByText('Forest focus')).toBeInTheDocument()
-    expect(screen.getByText('75 minutes of focus')).toBeInTheDocument()
+    const session = screen.getByText('Forest focus')
+    expect(session).toBeInTheDocument()
+    expect(
+      session.closest('summary')?.querySelector('.history-thumbnail'),
+    ).toHaveAttribute('data-scene', 'forest')
+    expect(screen.queryByText(/minutes of focus/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument()
   })
 
-  it('links to the rhythm section, but not while a session runs', async () => {
+  it('does not show a rhythm link in the history list', async () => {
     mockFetch(() => ({ body: sessions }))
-    const { unmount } = renderWithQuery(<SessionHistory notify={vi.fn()} />)
+    renderWithQuery(<SessionHistory notify={vi.fn()} />)
 
-    expect(
-      await screen.findByRole('link', { name: /See your rhythm/ }),
-    ).toHaveAttribute('href', '#rhythm')
-    unmount()
-
-    renderWithQuery(<SessionHistory activeId={2} notify={vi.fn()} />)
     await screen.findByText('Ocean focus')
     expect(
       screen.queryByRole('link', { name: /See your rhythm/ }),
@@ -112,7 +111,9 @@ describe('SessionHistory', () => {
       '/api/v1/sessions/2',
       expect.objectContaining({ method: 'DELETE' }),
     )
-    expect(screen.getByRole('heading', { name: 'Past flows' })).toHaveFocus()
+    expect(
+      screen.getByRole('heading', { name: 'My Flow States' }),
+    ).toHaveFocus()
   })
 
   it('keeps the session when the delete is cancelled', async () => {

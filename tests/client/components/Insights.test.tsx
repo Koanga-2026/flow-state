@@ -25,7 +25,7 @@ const sessions = [
 ]
 
 describe('Insights', () => {
-  it('shows the streak, this week, average session and best time', async () => {
+  it('shows the streak, weekly total and average session', async () => {
     mockFetch(() => ({ body: sessions }))
     renderWithQuery(<Insights now={NOW} />)
 
@@ -33,9 +33,7 @@ describe('Insights', () => {
     expect(screen.getByText('3')).toBeInTheDocument()
     expect(screen.getByText('1.8 h')).toBeInTheDocument()
     expect(screen.getByText('37 min')).toBeInTheDocument()
-    expect(
-      screen.getByText('You settle in best in the mornings.'),
-    ).toBeInTheDocument()
+    expect(screen.queryByText(/you settle in best/i)).not.toBeInTheDocument()
   })
 
   it('shows a gentle message before there is any focus time', async () => {
