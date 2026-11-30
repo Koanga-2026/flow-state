@@ -18,7 +18,7 @@ interface Props {
 //   guest -> show the section locked, with a "sign in" message
 //   signed in ->
 //   load the session log (minus abandoned 0-minute sessions)
-//   -> loading / error message while that happens
+//   -> loading / error message while that happens, announced to screen readers
 //   -> show each session as a row (or the empty message)
 //   deleting a row -> announce it and DELETE it; the log refreshes itself
 //   afterwards
@@ -48,8 +48,9 @@ function SessionHistory({ activeId, notify }: Props) {
       <h1 id="history-heading" ref={headingRef} tabIndex={-1}>
         My Flow States
       </h1>
-      <div id="history-list" className="history-list">
-        {isPending && <p>Loading your sessions...</p>}
+      {/* Stays mounted, so screen readers announce each change reliably */}
+      <div role="status">
+        {!isGuest && isPending && <p>Loading your sessions...</p>}
         {isError && (
           <p>Session history unavailable. Check that the server is running.</p>
         )}

@@ -59,7 +59,7 @@ function Insights({ now = new Date() }: Props) {
       {isReady && !isSignedIn ? (
         <LockedPanel
           title="Sign in to see your rhythm"
-          description="Streaks, weekly focus hours and your best time of day, built from your sessions."
+          description="Streaks, weekly focus hours and your average session, built from your sessions."
         />
       ) : !data ? (
         <p className="insights-empty" role="status">

@@ -17,6 +17,39 @@ const sessions = [
 ]
 
 describe('SessionHistory', () => {
+  beforeEach(() => signIn())
+  afterEach(() => resetAuth())
+
+  it('is locked for a guest, with a sign in button', async () => {
+    resetAuth()
+    const fetchMock = mockFetch(() => ({ body: sessions }))
+    const user = userEvent.setup()
+    const { container } = renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    expect(
+      screen.getByText('Sign in to see your past flows'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Ocean focus')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Loading/)).not.toBeInTheDocument()
+    expect(container.querySelector('#history-list')).not.toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(fakeAuth.loginWithRedirect).toHaveBeenCalled()
+  })
+
+  it("sends the signed-in user's token with the request", async () => {
+    signIn('abc123')
+    const fetchMock = mockFetch(() => ({ body: sessions }))
+    renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    await screen.findByText('Ocean focus')
+    const headers = fetchMock.mock.calls[0][1]?.headers as Record<
+      string,
+      string
+    >
+    expect(headers.Authorization).toBe('Bearer abc123')
+  })
+
   it('shows a loading message, then each session', async () => {
     mockFetch(() => ({ body: sessions }))
     renderWithQuery(<SessionHistory notify={vi.fn()} />)
@@ -24,6 +57,9 @@ describe('SessionHistory', () => {
     const status = screen.getByRole('status')
     expect(status).toHaveTextContent('Loading your sessions...')
     expect(await screen.findByText('Ocean focus')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toBe(status)
+    expect(status).toBeEmptyDOMElement()
+    expect(document.querySelectorAll('#history-list')).toHaveLength(1)
     const session = screen.getByText('Forest focus')
     expect(session).toBeInTheDocument()
     expect(
