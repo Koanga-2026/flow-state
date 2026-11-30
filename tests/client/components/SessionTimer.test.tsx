@@ -57,6 +57,15 @@ describe('SessionTimer', () => {
     expect(cue.closest('.stage-clock')).toContainElement(timer)
   })
 
+  it('explains the breathing once, without announcing every step', () => {
+    setup({ ...running, phase: 'break', deadline: 300_000 }, 0)
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Break started. Breathe in for 4 seconds, hold for 4, breathe out for 4, hold for 4, and repeat.',
+    )
+    expect(screen.getByText('Breathe in')).not.toHaveAttribute('role')
+  })
+
   it('follows elapsed break time through the four breathing steps', () => {
     const props = {
       session: { ...running, phase: 'break' as const, deadline: 300_000 },

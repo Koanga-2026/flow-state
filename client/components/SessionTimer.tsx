@@ -5,6 +5,7 @@
 //   -> if the break is over: show "next focus or finish" buttons
 //      otherwise: show pause/resume and finish buttons
 //   announce phase and pause changes, without reading every timer tick aloud
+//   announce the breathing pattern once as a break starts
 
 import type { ActiveSession } from '../../models/activeSession'
 import { getPhaseCopy } from '../lib/phaseCopy'
@@ -19,6 +20,19 @@ interface Props {
   onPause: () => void
   onContinue: () => void
   onFinish: () => void
+}
+
+const BREATHING_PATTERN =
+  'Breathe in for 4 seconds, hold for 4, breathe out for 4, hold for 4, and repeat.'
+
+function getAnnouncement(session: ActiveSession): string {
+  if (session.phase === 'ready') {
+    return `Break complete. Continue to interval ${session.intervals + 1} or finish your session.`
+  }
+  const name = session.phase === 'focus' ? 'Focus' : 'Break'
+  if (session.paused) return `${name} paused.`
+  const started = `${name} started.`
+  return session.phase === 'break' ? `${started} ${BREATHING_PATTERN}` : started
 }
 
 // The screen shown while a session runs, following the Miro scene sequence.
@@ -40,9 +54,7 @@ function SessionTimer({
       aria-labelledby="session-title"
     >
       <span className="sr-only" role="status" aria-atomic="true">
-        {session.phase === 'ready'
-          ? `Break complete. Continue to interval ${session.intervals + 1} or finish your session.`
-          : `${session.phase === 'focus' ? 'Focus' : 'Break'} ${session.paused ? 'paused' : 'started'}.`}
+        {getAnnouncement(session)}
       </span>
       <div className={session.phase === 'ready' ? 'session-copy' : 'sr-only'}>
         <div className="eyebrow" id="phase-label">

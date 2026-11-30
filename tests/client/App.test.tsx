@@ -84,7 +84,10 @@ describe('App', () => {
     renderWithQuery(<App />)
 
     expect(screen.getByRole('banner')).toHaveTextContent('Flowstate')
-    expect(screen.getByRole('heading', { name: 'Lofi' })).toHaveClass('sr-only')
+    expect(
+      screen.getByRole('heading', { name: 'Start a focus session: Lofi' }),
+    ).toHaveClass('sr-only')
+    expect(document.title).toBe('Flowstate — Room to focus')
     expect(screen.getByRole('button', { name: /Begin focus/ })).toBeEnabled()
     expect(
       screen.queryByRole('heading', { name: 'Past flows' }),
@@ -92,6 +95,7 @@ describe('App', () => {
 
     await user.click(screen.getByRole('link', { name: 'History' }))
     expect(await screen.findByText('Forest focus')).toBeInTheDocument()
+    expect(document.title).toBe('History — Flowstate')
     expect(
       screen.queryByRole('button', { name: /Begin focus/ }),
     ).not.toBeInTheDocument()
@@ -102,6 +106,7 @@ describe('App', () => {
         name: 'How your focus is flowing.',
       }),
     ).toBeVisible()
+    expect(document.title).toBe('Insights — Flowstate')
     expect(
       screen.queryByRole('heading', { name: 'Past flows' }),
     ).not.toBeInTheDocument()
@@ -135,7 +140,9 @@ describe('App', () => {
     renderWithQuery(<App />)
 
     await user.click(screen.getByRole('button', { name: 'Dusk' }))
-    expect(screen.getByRole('heading', { name: 'Dusk' })).toHaveClass('sr-only')
+    expect(
+      screen.getByRole('heading', { name: 'Start a focus session: Dusk' }),
+    ).toHaveClass('sr-only')
     await user.click(await screen.findByRole('button', { name: /Begin focus/ }))
 
     expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
@@ -274,14 +281,19 @@ describe('App', () => {
 describe('App for a guest', () => {
   beforeEach(() => resetAuth())
 
-  it('locks Past flows and Your rhythm, without loading sessions', () => {
+  it('locks Past flows and Your rhythm, without loading sessions', async () => {
     const { fetchMock } = fakeServer()
+    const user = userEvent.setup()
     renderWithQuery(<App />)
 
+    await user.click(screen.getByRole('link', { name: 'History' }))
     expect(
-      screen.getByText('Sign in to see your past flows'),
+      await screen.findByText('Sign in to see your past flows'),
     ).toBeInTheDocument()
-    expect(screen.getByText('Sign in to see your rhythm')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Insights' }))
+    expect(
+      await screen.findByText('Sign in to see your rhythm'),
+    ).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
