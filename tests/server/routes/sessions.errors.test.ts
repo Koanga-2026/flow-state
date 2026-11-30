@@ -2,9 +2,14 @@ import request from 'supertest'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as db from '../../../server/db/sessions'
 import server from '../../../server/server'
+import { signedInAs } from '../../helpers/fakeCheckJwt'
 
 // Every db function fails, to check each route answers with a 500
 vi.mock('../../../server/db/sessions')
+vi.mock('../../../server/auth0', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../server/auth0')>()),
+  checkJwt: (await import('../../helpers/fakeCheckJwt')).fakeCheckJwt,
+}))
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -24,10 +29,8 @@ describe('when the database fails', () => {
     ['PATCH', '/api/v1/sessions/1', { intervals_completed: 1 }],
     ['DELETE', '/api/v1/sessions/1', undefined],
   ] as const)('%s %s returns 500 with a message', async (method, url, body) => {
-    const call =
-      request(server)[
-        method.toLowerCase() as 'get' | 'post' | 'patch' | 'delete'
-      ](url)
+    const lower = method.toLowerCase() as 'get' | 'post' | 'patch' | 'delete'
+    const call = request(server)[lower](url).set(signedInAs('auth0|alice'))
     const res = await (body ? call.send(body) : call)
 
     expect(res.status).toBe(500)

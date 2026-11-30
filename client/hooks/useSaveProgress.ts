@@ -1,13 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef } from 'react'
-import type { ActiveSession } from '../../models/activeSession'
+import {
+  GUEST_SESSION_ID,
+  type ActiveSession,
+} from '../../models/activeSession'
 import { updateSession } from '../apis/sessions'
 import { toProgressUpdate } from '../lib/timer'
+import useAccessToken from './useAccessToken'
 import { SESSIONS_KEY } from './useSessions'
 
 // Pseudocode:
+//   a guest's session -> nothing to save, it only lives in the browser
 //   wait for the previous save to finish (even if it failed)
-//   -> PATCH this session's intervals, focus seconds (and end time)
+//   -> PATCH this session's intervals, focus seconds (and end time),
+//      with the user's token
 //   -> refresh the session log
 //
 // Saves run one at a time so a slow "pause" save can never land after,
@@ -15,18 +21,24 @@ import { SESSIONS_KEY } from './useSessions'
 export default function useSaveProgress() {
   const queryClient = useQueryClient()
   const queue = useRef<Promise<unknown>>(Promise.resolve())
+  const { getToken } = useAccessToken()
 
   return useCallback(
     (session: ActiveSession, isFinished = false): Promise<void> => {
+      if (session.id === GUEST_SESSION_ID) return Promise.resolve()
       const save = queue.current
         .catch(() => {})
-        .then(() =>
-          updateSession(session.id, toProgressUpdate(session, isFinished)),
+        .then(async () =>
+          updateSession(
+            session.id,
+            toProgressUpdate(session, isFinished),
+            await getToken(),
+          ),
         )
         .then(() => queryClient.invalidateQueries({ queryKey: SESSIONS_KEY }))
       queue.current = save
       return save
     },
-    [queryClient],
+    [queryClient, getToken],
   )
 }

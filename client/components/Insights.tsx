@@ -1,5 +1,6 @@
 // Turn the session log into overview metrics and a daily focus dashboard.
 import { useState } from 'react'
+import useAccessToken from '../hooks/useAccessToken'
 import useInView from '../hooks/useInView'
 import useSessions from '../hooks/useSessions'
 import { capitalise, formatDuration } from '../lib/format'
@@ -13,6 +14,7 @@ import {
   weekFocusMinutes,
 } from '../lib/insights'
 import FocusChart from './FocusChart'
+import LockedPanel from './LockedPanel'
 import StatTile from './StatTile'
 import '../styles/insights.css'
 
@@ -38,6 +40,7 @@ const PERCENT_CHANGE = new Intl.NumberFormat(undefined, {
 })
 
 function Insights({ now = new Date() }: Props) {
+  const { isReady, isSignedIn } = useAccessToken()
   const { data, isError } = useSessions()
   const [range, setRange] = useState<Range>('week')
   const [ref, isInView] = useInView<HTMLElement>()

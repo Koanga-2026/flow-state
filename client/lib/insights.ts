@@ -143,7 +143,7 @@ export function averageSessionMinutes(sessions: Session[]): number {
   const focused = sessions.filter((session) => session.total_focus_seconds > 0)
   if (focused.length === 0) return 0
   const total = focused.reduce((sum, s) => sum + s.total_focus_seconds, 0)
-  return Math.round(total / focused.length / 60)
+  return wholeMinutes(total / focused.length)
 }
 
 function timeOfDay(hour: number): TimeOfDay {

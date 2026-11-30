@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeAuth, resetAuth, signIn } from '../../helpers/fakeAuth0'
 import { makeSession } from '../../helpers/fixtures'
 import { mockFetch } from '../../helpers/mockFetch'
 import { renderWithQuery } from '../../helpers/renderWithQuery'
 import Insights from '../../../client/components/Insights'
+
+// Auth0 never loads in tests, so stand in a user the tests sign in
+vi.mock('@auth0/auth0-react', () => import('../../helpers/fakeAuth0'))
 
 // Dates are built in local time so the tests pass in any time zone
 const NOW = new Date(2026, 10, 26, 15, 0)
@@ -71,7 +75,7 @@ describe('Insights', () => {
     expect(await screen.findByText('days in a row')).toBeInTheDocument()
     expect(screen.getByText('3')).toBeInTheDocument()
     expect(screen.getByText('1.8 h')).toBeInTheDocument()
-    expect(screen.getByText('37 min')).toBeInTheDocument()
+    expect(screen.getByText('36 min')).toBeInTheDocument()
     expect(screen.queryByText(/you settle in best/i)).not.toBeInTheDocument()
   })
 

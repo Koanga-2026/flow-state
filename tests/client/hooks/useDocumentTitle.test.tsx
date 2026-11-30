@@ -2,6 +2,7 @@
 import { renderHook } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import type { ActiveSession } from '../../../models/activeSession'
+import type { Page } from '../../../client/hooks/useDocumentTitle'
 import useDocumentTitle from '../../../client/hooks/useDocumentTitle'
 import { startSession } from '../../../client/lib/timer'
 
@@ -17,7 +18,7 @@ it('keeps the tab countdown and favicon in step with the session', () => {
     const session = startSession(1, 1, 1, 0)
     const { rerender } = renderHook(
       ({ session }: { session: ActiveSession | null }) =>
-        useDocumentTitle(session, 30_000),
+        useDocumentTitle(session, 30_000, 'home'),
       { initialProps: { session: session as ActiveSession | null } },
     )
     expect(document.title).toBe('00:30 · Focus — Flowstate')
@@ -30,4 +31,20 @@ it('keeps the tab countdown and favicon in step with the session', () => {
   } finally {
     icon.remove()
   }
+})
+
+it('names the page in the tab, unless a session is running', () => {
+  interface TitleProps {
+    session: ActiveSession | null
+    page: Page
+  }
+  const { rerender } = renderHook(
+    ({ session, page }: TitleProps) => useDocumentTitle(session, 30_000, page),
+    { initialProps: { session: null, page: 'history' } as TitleProps },
+  )
+  expect(document.title).toBe('History — Flowstate')
+  rerender({ session: null, page: 'rhythm' })
+  expect(document.title).toBe('Insights — Flowstate')
+  rerender({ session: startSession(1, 1, 1, 0), page: 'rhythm' })
+  expect(document.title).toBe('00:30 · Focus — Flowstate')
 })

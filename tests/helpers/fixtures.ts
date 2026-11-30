@@ -3,6 +3,9 @@ import type { Session } from '../../models/session'
 export function makeSession(overrides: Partial<Session> = {}): Session {
   return {
     id: 1,
+    user_id: 'auth0|alice',
+    flow_id: null,
+    rating: null,
     focus_minutes: 25,
     break_minutes: 5,
     theme: 'forest',

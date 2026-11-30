@@ -58,6 +58,30 @@ describe('sessions api', () => {
     expect(fetchMock.mock.calls[0][1]?.method).toBe('DELETE')
   })
 
+  it('sends the token as a Bearer header when given one', async () => {
+    const fetchMock = mockFetch(() => ({ body: [] }))
+
+    await getSessions('abc123')
+
+    const headers = fetchMock.mock.calls[0][1]?.headers as Record<
+      string,
+      string
+    >
+    expect(headers.Authorization).toBe('Bearer abc123')
+  })
+
+  it('sends no Authorization header for a guest', async () => {
+    const fetchMock = mockFetch(() => ({ status: 204 }))
+
+    await deleteSession(3)
+
+    const headers = fetchMock.mock.calls[0][1]?.headers as Record<
+      string,
+      string
+    >
+    expect(headers).not.toHaveProperty('Authorization')
+  })
+
   it('throws an ApiError with the server message and status', async () => {
     mockFetch(() => ({ status: 404, body: { message: 'Session not found' } }))
 
