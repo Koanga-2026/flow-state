@@ -54,8 +54,11 @@ describe('SessionHistory', () => {
     mockFetch(() => ({ body: sessions }))
     renderWithQuery(<SessionHistory notify={vi.fn()} />)
 
-    expect(screen.getByText('Loading your sessions...')).toBeInTheDocument()
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('Loading your sessions...')
     expect(await screen.findByText('Ocean focus')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toBe(status)
+    expect(status).toBeEmptyDOMElement()
     expect(screen.getByText('Forest focus')).toBeInTheDocument()
     expect(screen.getByText('75 minutes of focus')).toBeInTheDocument()
   })
@@ -92,6 +95,38 @@ describe('SessionHistory', () => {
     expect(
       await screen.findByText(/Session history unavailable/),
     ).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Session history unavailable',
+    )
+  })
+
+  it('announces a delete while it is running', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init?: RequestInit) =>
+        init?.method === 'DELETE'
+          ? new Promise(() => {})
+          : Promise.resolve(new Response(JSON.stringify(sessions))),
+      ),
+    )
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const user = userEvent.setup()
+    renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: /Delete Ocean focus session/,
+      }),
+    )
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Deleting session…',
+    )
+    expect(
+      screen.getByRole('button', { name: 'Deleting…' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /Delete Forest focus session/ }),
+    ).toBeDisabled()
   })
 
   it('marks the running session and hides its delete button', async () => {
