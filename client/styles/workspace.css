@@ -151,6 +151,8 @@
   gap: 12px;
 }
 #setup .number-input {
+  /* 3:1 or more against the page, so the field's edge can be seen */
+  box-shadow: 0 0 0 1px #6b7a84;
   background: #0c131b;
 }
 #setup .number-input span {
@@ -174,6 +176,10 @@
 #setup .scene:is(:hover, .selected) {
   background: color-mix(in srgb, var(--accent) 16%, #0d151d);
   color: var(--accent);
+}
+/* A tint alone is too faint to show which theme is chosen */
+#setup .scene.selected {
+  box-shadow: 0 0 0 1px var(--accent);
 }
 #setup .swatch {
   height: clamp(78px, 13svh, 136px);
