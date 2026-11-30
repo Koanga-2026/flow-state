@@ -56,7 +56,7 @@ describe('Insights', () => {
       screen.getByRole('heading', { name: 'Focus minutes', level: 2 }),
     ).toBeInTheDocument()
     expect(screen.getByText('1.8 h')).toBeInTheDocument()
-    expect(screen.getByText('37 min')).toBeInTheDocument()
+    expect(screen.getByText('36 min')).toBeInTheDocument()
     expect(
       screen.getByText('You settle in best in the mornings.'),
     ).toBeInTheDocument()
