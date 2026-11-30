@@ -52,6 +52,7 @@ function streakLabel(streak: number): string {
 //      best time of day
 //   the bars grow in the first time the section scrolls into view
 function Insights({ now = new Date() }: Props) {
+  const { isReady, isSignedIn } = useAccessToken()
   const { data, isError } = useSessions()
   const [range, setRange] = useState<Range>('week')
   const [ref, isInView] = useInView<HTMLElement>()
@@ -66,7 +67,12 @@ function Insights({ now = new Date() }: Props) {
       aria-labelledby="insights-heading"
     >
       <h1 id="insights-heading">How your focus is flowing.</h1>
-      {!data ? (
+      {isReady && !isSignedIn ? (
+        <LockedPanel
+          title="Sign in to see your rhythm"
+          description="Streaks, weekly focus hours and your best time of day, built from your sessions."
+        />
+      ) : !data ? (
         <p className="insights-empty" role="status">
           {isError
             ? 'Focus insights are unavailable.'

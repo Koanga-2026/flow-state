@@ -30,6 +30,8 @@ describe('SessionHistory', () => {
       screen.getByText('Sign in to see your past flows'),
     ).toBeInTheDocument()
     expect(screen.queryByText('Ocean focus')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Loading/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/minutes of focus/)).not.toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(fakeAuth.loginWithRedirect).toHaveBeenCalled()

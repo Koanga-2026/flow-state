@@ -274,14 +274,19 @@ describe('App', () => {
 describe('App for a guest', () => {
   beforeEach(() => resetAuth())
 
-  it('locks Past flows and Your rhythm, without loading sessions', () => {
+  it('locks Past flows and Your rhythm, without loading sessions', async () => {
     const { fetchMock } = fakeServer()
+    const user = userEvent.setup()
     renderWithQuery(<App />)
 
+    await user.click(screen.getByRole('link', { name: 'History' }))
     expect(
-      screen.getByText('Sign in to see your past flows'),
+      await screen.findByText('Sign in to see your past flows'),
     ).toBeInTheDocument()
-    expect(screen.getByText('Sign in to see your rhythm')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Insights' }))
+    expect(
+      await screen.findByText('Sign in to see your rhythm'),
+    ).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
