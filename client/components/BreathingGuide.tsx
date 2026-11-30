@@ -1,7 +1,9 @@
 // Pseudocode:
 //   use elapsed break time to keep the circular guide in sync with the audio
 //   grow the circle on inhale, shrink on exhale, and hold its size in between
-//   announce the current step and freeze the guide when paused
+//   show the current step and freeze the guide when paused
+//   SessionTimer explains the pattern to screen readers once, because
+//   announcing every four-second step would talk over the break
 
 import type { ActiveSession } from '../../models/activeSession'
 import { breathingPosition } from '../lib/breathing'
@@ -33,7 +35,7 @@ function BreathingGuide({ session, now }: Props) {
           style={{ transform: `scale(${scale})` }}
         />
       </div>
-      <span id="breath" role="status" aria-atomic="true">
+      <span id="breath">
         {session.paused ? 'Breathing paused' : STEPS[step]}
       </span>
     </>

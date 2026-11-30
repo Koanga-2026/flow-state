@@ -1,9 +1,11 @@
+import useAccessToken from '../hooks/useAccessToken'
 import useSessions from '../hooks/useSessions'
 import { useDeleteSession } from '../hooks/useSessionMutations'
 import type { Notify } from '../hooks/useToast'
 import errorMessage from '../lib/errorMessage'
 import { visibleSessions } from '../lib/history'
 import EmptyHistory from './EmptyHistory'
+import LockedPanel from './LockedPanel'
 import SessionRow from './SessionRow'
 import { useRef } from 'react'
 
@@ -13,12 +15,16 @@ interface Props {
 }
 
 // Pseudocode:
+//   guest -> show the section locked, with a "sign in" message
+//   signed in ->
 //   load the session log (minus abandoned 0-minute sessions)
 //   -> loading / error message while that happens
 //   -> show each session as a row (or the empty message)
-//   deleting a row -> DELETE it; the log refreshes itself afterwards
+//   deleting a row -> announce it and DELETE it; the log refreshes itself
+//   afterwards
 //   after deletion -> announce success and move focus to the history heading
 function SessionHistory({ activeId, notify }: Props) {
+  const { isReady, isSignedIn } = useAccessToken()
   const { data, isPending, isError } = useSessions()
   const sessions = data && visibleSessions(data, activeId)
   const deleteSession = useDeleteSession()
@@ -46,17 +52,27 @@ function SessionHistory({ activeId, notify }: Props) {
         {isError && (
           <p>Session history unavailable. Check that the server is running.</p>
         )}
-        {sessions?.length === 0 && <EmptyHistory />}
-        {sessions?.map((session) => (
-          <SessionRow
-            key={session.id}
-            session={session}
-            isActive={session.id === activeId}
-            deletingId={deletingId}
-            onDelete={handleDelete}
-          />
-        ))}
+        {deletingId !== null && <p className="sr-only">Deleting session…</p>}
       </div>
+      {isGuest ? (
+        <LockedPanel
+          title="Sign in to see your past flows"
+          description="Your sessions are saved to your account, so you can pick up where you left off."
+        />
+      ) : (
+        <div id="history-list" className="history-list">
+          {sessions?.length === 0 && <EmptyHistory />}
+          {sessions?.map((session) => (
+            <SessionRow
+              key={session.id}
+              session={session}
+              isActive={session.id === activeId}
+              deletingId={deletingId}
+              onDelete={handleDelete}
+            />
+          ))}
+        </div>
+      )}
     </section>
   )
 }

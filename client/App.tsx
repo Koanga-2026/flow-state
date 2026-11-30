@@ -52,7 +52,7 @@ function App() {
     ambienceUrl,
   )
   useBodyTheme(theme)
-  useDocumentTitle(active.session, active.now)
+  useDocumentTitle(active.session, active.now, page)
 
   useEffect(() => {
     if (previousPage.current === page) return

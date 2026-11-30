@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeAuth, resetAuth, signIn } from '../../helpers/fakeAuth0'
 import { makeSession } from '../../helpers/fixtures'
 import { mockFetch } from '../../helpers/mockFetch'
 import { renderWithQuery } from '../../helpers/renderWithQuery'
 import SessionHistory from '../../../client/components/SessionHistory'
+
+// Auth0 never loads in tests, so stand in a user the tests sign in
+vi.mock('@auth0/auth0-react', () => import('../../helpers/fakeAuth0'))
 
 const sessions = [
   makeSession({ id: 2, theme: 'ocean', total_focus_seconds: 1500 }),
@@ -17,7 +21,8 @@ describe('SessionHistory', () => {
     mockFetch(() => ({ body: sessions }))
     renderWithQuery(<SessionHistory notify={vi.fn()} />)
 
-    expect(screen.getByText('Loading your sessions...')).toBeInTheDocument()
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('Loading your sessions...')
     expect(await screen.findByText('Ocean focus')).toBeInTheDocument()
     const session = screen.getByText('Forest focus')
     expect(session).toBeInTheDocument()
@@ -54,6 +59,38 @@ describe('SessionHistory', () => {
     expect(
       await screen.findByText(/Session history unavailable/),
     ).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Session history unavailable',
+    )
+  })
+
+  it('announces a delete while it is running', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init?: RequestInit) =>
+        init?.method === 'DELETE'
+          ? new Promise(() => {})
+          : Promise.resolve(new Response(JSON.stringify(sessions))),
+      ),
+    )
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const user = userEvent.setup()
+    renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: /Delete Ocean focus session/,
+      }),
+    )
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Deleting session…',
+    )
+    expect(
+      screen.getByRole('button', { name: 'Deleting…' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /Delete Forest focus session/ }),
+    ).toBeDisabled()
   })
 
   it('marks the running session and hides its delete button', async () => {

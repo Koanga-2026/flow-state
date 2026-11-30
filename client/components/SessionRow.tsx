@@ -65,7 +65,11 @@ function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
           type="button"
           className="delete"
           disabled={deletingId !== null}
-          aria-label={`Delete ${capitalise(session.theme)} focus session from ${formatStartedAt(session.started_at)}`}
+          aria-label={
+            deletingId === session.id
+              ? 'Deleting…'
+              : `Delete ${capitalise(session.theme)} focus session from ${formatStartedAt(session.started_at)}`
+          }
           onClick={handleDeleteClick}
         >
           <svg
