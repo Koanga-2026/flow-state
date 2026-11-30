@@ -100,7 +100,7 @@ function Insights({ now = new Date() }: Props) {
             />
           </div>
           <div className="insights-chart-heading">
-            <h3>Focus minutes</h3>
+            <h2>Focus minutes</h2>
             <div
               className="insights-range"
               role="group"

@@ -52,6 +52,9 @@ describe('Insights', () => {
 
     expect(await screen.findByText('days in a row')).toBeInTheDocument()
     expect(screen.getByText('3')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Focus minutes', level: 2 }),
+    ).toBeInTheDocument()
     expect(screen.getByText('1.8 h')).toBeInTheDocument()
     expect(screen.getByText('37 min')).toBeInTheDocument()
     expect(

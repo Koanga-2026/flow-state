@@ -84,7 +84,9 @@ describe('App', () => {
     renderWithQuery(<App />)
 
     expect(screen.getByRole('banner')).toHaveTextContent('Flowstate')
-    expect(screen.getByRole('heading', { name: 'Lofi' })).toHaveClass('sr-only')
+    expect(
+      screen.getByRole('heading', { name: 'Start a focus session: Lofi' }),
+    ).toHaveClass('sr-only')
     expect(screen.getByRole('button', { name: /Begin focus/ })).toBeEnabled()
     expect(
       screen.queryByRole('heading', { name: 'Past flows' }),
@@ -135,7 +137,9 @@ describe('App', () => {
     renderWithQuery(<App />)
 
     await user.click(screen.getByRole('button', { name: 'Dusk' }))
-    expect(screen.getByRole('heading', { name: 'Dusk' })).toHaveClass('sr-only')
+    expect(
+      screen.getByRole('heading', { name: 'Start a focus session: Dusk' }),
+    ).toHaveClass('sr-only')
     await user.click(await screen.findByRole('button', { name: /Begin focus/ }))
 
     expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
