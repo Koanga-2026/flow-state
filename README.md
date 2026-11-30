@@ -90,3 +90,19 @@ tests/
 Each test file mirrors the path of the code it tests, e.g.
 `client/lib/timer.ts` is tested by `tests/client/lib/timer.test.ts`.
 See `CONVENTIONS.md` in the team docs for code style and commit rules.
+
+## Team
+
+FlowState was created by:
+
+- **Brandon Bisson** ([@brandon-bisson](https://github.com/brandon-bisson))
+- **Chris Barclay** ([@Chris-Barclay](https://github.com/Chris-Barclay))
+- **Josh Davis** ([@josh-davis](https://github.com/josh-davis))
+
+The name, concept and original vision came from **Brandon Bisson**, who
+leads the project as product owner. The app was designed and built
+together by all three of us in live collaborative sessions, with everyone
+shaping the UI and adding features as we went.
+
+FlowState is a shared team project. Any public release, sale or use beyond
+personal portfolios needs the agreement of all three creators.
