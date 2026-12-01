@@ -16,6 +16,7 @@ const audio = vi.hoisted(() => ({
   setFocusTimeRemaining: vi.fn(),
   setBreathingTime: vi.fn(),
   setAtmosphere: vi.fn(),
+  setOwnTrack: vi.fn(),
 }))
 vi.mock('../../../client/lib/audio', () => ({
   SessionAudio: class {
@@ -128,4 +129,28 @@ it('sets the atmosphere before playing, and plays again when its sound arrives',
     'https://cdn.example/waves.mp3',
   )
   expect(audio.playFocus.mock.calls.length).toBeGreaterThan(plays)
+})
+
+it("sets a flow's sound before its first play, inside the click", () => {
+  const { result } = renderHook(() => useSessionMusic(null, vi.fn(), 0))
+  vi.clearAllMocks()
+
+  act(() =>
+    result.current.startFresh({
+      theme: 'ocean',
+      ambienceUrl: 'https://cdn.example/waves.mp3',
+      ownTrackUrl: 'https://cdn.example/mine.mp3',
+    }),
+  )
+
+  expect(audio.setAtmosphere.mock.calls[0]).toEqual([
+    'ocean',
+    'https://cdn.example/waves.mp3',
+  ])
+  expect(audio.setOwnTrack.mock.calls[0]).toEqual([
+    'https://cdn.example/mine.mp3',
+  ])
+  expect(audio.setOwnTrack.mock.invocationCallOrder[0]).toBeLessThan(
+    audio.playFocus.mock.invocationCallOrder[0],
+  )
 })

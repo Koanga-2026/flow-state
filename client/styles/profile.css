@@ -1,0 +1,106 @@
+/* Pseudocode:
+   give the profile link a comfortable tap target and lay out account details */
+
+.auth-user[href='#profile'] {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+}
+
+.profile-details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+
+.profile-details::after,
+.profile-divider {
+  width: min(100%, 420px);
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    #ffffff00 10%,
+    #ffffff18 27%,
+    #ffffff66 50%,
+    #ffffff18 73%,
+    #ffffff00 90%
+  );
+}
+
+.profile-details::after {
+  content: '';
+  margin-top: 4px;
+}
+
+.profile-divider {
+  width: 100%;
+  margin: 0 auto;
+  border: 0;
+}
+
+.profile-details img {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profile-email {
+  color: var(--secondary-text);
+  font-size: 14px;
+}
+
+.profile-editor,
+.profile-stats {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.profile-editor label {
+  display: grid;
+  gap: 6px;
+}
+
+.profile-editor {
+  width: min(100%, 440px);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.profile-editor input {
+  width: 100%;
+  max-width: 440px;
+  padding: 10px 12px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font: inherit;
+}
+
+.profile-editor input::file-selector-button,
+.profile-actions .quiet {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font: inherit;
+}
+
+.profile-editor input::file-selector-button {
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.profile-actions .quiet:hover {
+  text-decoration: underline;
+}
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}

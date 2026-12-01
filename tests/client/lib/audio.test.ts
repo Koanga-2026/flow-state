@@ -289,9 +289,9 @@ test('each atmosphere plays only its own focus sound', async () => {
     audio.setAtmosphere('forest', RAIN_URL)
     await audio.playFocus()
     assert.equal(player.src, RAIN_URL, 'forest plays rain, not lofi')
-    assert.equal(player.volume, 1, 'quiet field recordings play at full volume')
+    assert.equal(player.volume, 0.85, 'forest plays a little below full volume')
     audio.setFocusTimeRemaining(10)
-    assert.equal(player.volume, 0.5, 'and still fade at the end of focus')
+    assert.equal(player.volume, 0.425, 'forest still fades at the end of focus')
     audio.setFocusTimeRemaining(1500)
 
     await audio.playBreak()
@@ -329,4 +329,32 @@ test('a nature theme whose sound has not arrived stays quiet', async () => {
   } finally {
     vi.unstubAllGlobals()
   }
+})
+
+test("a flow's own music replaces the focus sound in any theme, on a loop", async () => {
+  const player = {
+    src: '',
+    loop: false,
+    volume: 1,
+    paused: true,
+    play: async () => {},
+    pause: () => {},
+  }
+  vi.stubGlobal('Audio', function () {
+    return player
+  })
+  const audio = new SessionAudio()
+  audio.setAtmosphere('ocean', 'https://cdn.example/waves.mp3')
+  audio.setOwnTrack('https://cdn.example/mine.mp3')
+
+  await audio.playFocus()
+  assert.equal(player.src, 'https://cdn.example/mine.mp3')
+  assert.equal(player.loop, true)
+  assert.equal(player.volume, 0.5, 'music volume, not the louder waves one')
+  await audio.playBreak()
+  assert.equal(player.src, BREAK_URL, 'breaks keep their own music')
+
+  audio.setOwnTrack(undefined)
+  await audio.playFocus()
+  assert.equal(player.src, 'https://cdn.example/waves.mp3')
 })

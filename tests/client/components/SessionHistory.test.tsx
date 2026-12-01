@@ -63,10 +63,38 @@ describe('SessionHistory', () => {
     const session = screen.getByText('Forest focus')
     expect(session).toBeInTheDocument()
     expect(
-      session.closest('summary')?.querySelector('.history-thumbnail'),
+      session
+        .closest('.history-row-content')
+        ?.querySelector('.history-thumbnail'),
     ).toHaveAttribute('data-scene', 'forest')
+    expect(session.closest('.history-row-content')).toHaveTextContent(
+      '50 min focus',
+    )
+    expect(session.closest('.history-row-content')).toHaveTextContent(
+      '5 min planned break',
+    )
+    expect(session.closest('.history-row-content')).toHaveTextContent(
+      '2 completed intervals',
+    )
     expect(screen.queryByText(/minutes of focus/)).not.toBeInTheDocument()
     expect(screen.queryByText('Saved')).not.toBeInTheDocument()
+  })
+
+  it("shows a flow's name and picture instead of its theme's", async () => {
+    const image_url = 'https://cdn.example/beach.jpg'
+    const flow = { theme: 'lofi' as const, flow_id: 1, flow_name: 'My beach' }
+    mockFetch(() => ({ body: [makeSession({ ...flow, image_url })] }))
+    const { container } = renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    expect(await screen.findByText('My beach')).toBeInTheDocument()
+    expect(screen.queryByText('Lofi focus')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /^Delete My beach session from/ }),
+    ).toBeInTheDocument()
+    const thumbnail = container.querySelector('.history-thumbnail')
+    expect(thumbnail?.getAttribute('style')).toContain(image_url)
+    // The theme's picture is behind it, in case the flow's was deleted
+    expect(thumbnail?.getAttribute('style')).toContain('var(--scene-image)')
   })
 
   it('does not show a rhythm link in the history list', async () => {
@@ -172,9 +200,7 @@ describe('SessionHistory', () => {
       name: /Delete Ocean focus session/,
     })
     expect(deleteButton).toBeVisible()
-    expect(
-      screen.getByText('Ocean focus').closest('details'),
-    ).not.toHaveAttribute('open')
+    expect(screen.getByText('Ocean focus').closest('details')).toBeNull()
     await user.click(deleteButton)
 
     await waitFor(() =>

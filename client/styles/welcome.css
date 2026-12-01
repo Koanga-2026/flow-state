@@ -1,0 +1,113 @@
+/* The screen shown at the start of each visit: soft grey with the logo in
+   the centre. It plays by itself, then gives way to the home page. */
+.welcome {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  overflow: hidden;
+  padding: 24px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 42%, #454a51, #363a40 55%, #2a2d32);
+}
+.welcome[data-leaving='true'] {
+  pointer-events: none;
+}
+.welcome .logo-mark {
+  height: clamp(84px, 18svh, 150px);
+  overflow: visible;
+  color: var(--accent);
+}
+.welcome h1 {
+  margin: 24px 0 10px;
+  font:
+    800 clamp(36px, 7vw, 60px) / 1.1 Manrope,
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+.welcome p {
+  color: #e6ebee;
+  font-size: 17px;
+}
+
+@media (min-width: 851px) {
+  .welcome .logo-mark {
+    height: clamp(96px, 28svh, 280px);
+  }
+  .welcome h1 {
+    font-size: clamp(44px, 9svh, 84px);
+  }
+  .welcome p {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Arriving: each wave drifts in from alternate sides, then the words.
+     2.2s in all, which SHOW_MS in Welcome.tsx allows for */
+  .welcome .logo-mark path {
+    animation: welcome-wave 1s cubic-bezier(0.22, 0.7, 0.3, 1) both;
+  }
+  .welcome .logo-mark path:nth-child(1) {
+    --from: -90px;
+  }
+  .welcome .logo-mark path:nth-child(2) {
+    --from: 90px;
+    animation-delay: 0.25s;
+  }
+  .welcome .logo-mark path:nth-child(3) {
+    --from: -90px;
+    animation-delay: 0.5s;
+  }
+  .welcome h1,
+  .welcome p {
+    animation: welcome-fade 0.7s ease-out both;
+  }
+  .welcome h1 {
+    animation-delay: 1.2s;
+  }
+  .welcome p {
+    animation-delay: 1.5s;
+  }
+
+  /* Leaving: the logo zooms in as everything fades into the home page.
+     0.9s matches LEAVE_MS in useWelcome.ts */
+  .welcome-words {
+    transition: opacity 0.25s ease-out;
+  }
+  .welcome[data-leaving='true'] .welcome-words {
+    opacity: 0;
+  }
+  .welcome[data-leaving='true'] .logo-mark {
+    animation: welcome-zoom 0.9s cubic-bezier(0.5, 0, 0.8, 0.4) both;
+  }
+  .welcome[data-leaving='true'] {
+    animation: welcome-leave 0.9s ease-in both;
+  }
+}
+@keyframes welcome-wave {
+  from {
+    opacity: 0;
+    translate: var(--from) 0;
+  }
+}
+@keyframes welcome-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes welcome-zoom {
+  to {
+    scale: 7;
+  }
+}
+@keyframes welcome-leave {
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

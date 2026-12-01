@@ -12,8 +12,10 @@ import { remainingSeconds } from '../lib/timer'
 
 const PAGE_TITLES = {
   home: 'Flowstate — Room to focus',
+  flows: 'Flows — Flowstate',
   history: 'History — Flowstate',
   rhythm: 'Insights — Flowstate',
+  profile: 'Profile — Flowstate',
 }
 
 export type Page = keyof typeof PAGE_TITLES

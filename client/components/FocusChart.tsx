@@ -40,15 +40,18 @@ function tooltipSide(position: number): string {
 }
 
 function FocusChart({ days, description }: Props) {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const [activeDate, setActiveDate] = useState<number | null>(null)
   const [isTable, setIsTable] = useState(false)
 
   const isShortRange = days.length <= 7
-  const most = Math.max(1, ...days.map((day) => day.minutes))
-  const total = days.reduce((sum, day) => sum + day.minutes, 0)
   const pastDays = days.filter((day) => !day.isFuture)
-  const active = activeIndex === null ? null : days[activeIndex]
-  const position = activeIndex === null ? 0 : (activeIndex + 0.5) / days.length
+  const most = Math.max(1, ...pastDays.map((day) => day.minutes))
+  const total = pastDays.reduce((sum, day) => sum + day.minutes, 0)
+  const activeIndex = days.findIndex(
+    (day) => !day.isFuture && day.date.getTime() === activeDate,
+  )
+  const active = days[activeIndex]
+  const position = (activeIndex + 0.5) / days.length
 
   // Weekly labels count back from today, so today is always labelled
   const showLabel = (index: number) =>
@@ -83,7 +86,7 @@ function FocusChart({ days, description }: Props) {
             onPointerLeave={(event) => {
               // Phones fire this straight after a tap, which would hide the
               // tooltip at once, so a tapped day stays until the next tap
-              if (event.pointerType !== 'touch') setActiveIndex(null)
+              if (event.pointerType !== 'touch') setActiveDate(null)
             }}
           >
             {days.map((day, index) => (
@@ -95,7 +98,7 @@ function FocusChart({ days, description }: Props) {
                     : 'focus-column'
                 }
                 onPointerEnter={() =>
-                  setActiveIndex(day.isFuture ? null : index)
+                  setActiveDate(day.isFuture ? null : day.date.getTime())
                 }
               >
                 {day.isFuture ? null : day.minutes > 0 ? (

@@ -3,7 +3,7 @@ import knex from 'knex'
 import type { Knex } from 'knex'
 import config from '../../../server/db/knexfile.js'
 
-const NEW_MIGRATIONS = 4
+const NEW_MIGRATIONS = 6
 const COLUMNS = ['id', 'user_id', 'focus_minutes', 'total_focus_seconds']
 
 // The app's own connection is shared, so migrate a separate database

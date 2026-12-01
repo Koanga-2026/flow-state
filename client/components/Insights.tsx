@@ -1,13 +1,15 @@
+// Turn the session log into overview metrics and a daily focus dashboard.
 import { useState } from 'react'
 import useAccessToken from '../hooks/useAccessToken'
 import useInView from '../hooks/useInView'
 import useSessions from '../hooks/useSessions'
-import { formatDuration } from '../lib/format'
+import { capitalise, formatDuration } from '../lib/format'
 import {
   averageSessionMinutes,
   currentStreak,
   dailyFocusMinutes,
   focusSecondsSince,
+  rankThemes,
   startOfWeek,
   weekFocusMinutes,
 } from '../lib/insights'
@@ -32,21 +34,38 @@ function streakLabel(streak: number): string {
   return streak === 1 ? 'day in a row' : 'days in a row'
 }
 
-// Pseudocode:
-//   guest -> show the heading with the section locked under it
-//   signed in ->
-//   load the session log (shared with the log above, so no extra request)
-//   -> show loading and errors on the insights page
-//   -> no focus time yet: a gentle message
-//   -> otherwise: the streak (featured), this week's total, average session, the daily
-//      chart (this week Monday to Sunday, or the last 30 days)
-//   the bars grow in the first time the section scrolls into view
+const PERCENT_CHANGE = new Intl.NumberFormat(undefined, {
+  style: 'percent',
+  signDisplay: 'exceptZero',
+})
+
 function Insights({ now = new Date() }: Props) {
   const { isReady, isSignedIn } = useAccessToken()
   const { data, isError } = useSessions()
   const [range, setRange] = useState<Range>('week')
   const [ref, isInView] = useInView<HTMLElement>()
   const streak = data ? currentStreak(data, now) : 0
+  const weekStart = startOfWeek(now)
+  const lastWeekStart = new Date(
+    weekStart.getFullYear(),
+    weekStart.getMonth(),
+    weekStart.getDate() - 7,
+  )
+  const tomorrow = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+  )
+  const thisWeekFocus = focusSecondsSince(data ?? [], weekStart, tomorrow)
+  const lastWeekFocus = focusSecondsSince(data ?? [], lastWeekStart, weekStart)
+  const weeklyChange =
+    lastWeekFocus > 0 ? (thisWeekFocus - lastWeekFocus) / lastWeekFocus : null
+  const ringFill = Math.min(1, Math.abs(weeklyChange ?? 0)) * 100
+
+  const days =
+    range === 'week'
+      ? weekFocusMinutes(data ?? [], now)
+      : dailyFocusMinutes(data ?? [], 30, now)
 
   return (
     <section
@@ -55,7 +74,7 @@ function Insights({ now = new Date() }: Props) {
       className={isInView ? 'insights is-visible' : 'insights'}
       aria-labelledby="insights-heading"
     >
-      <h1 id="insights-heading">How your focus is flowing.</h1>
+      <h1 id="insights-heading">My Flow Charts</h1>
       {isReady && !isSignedIn ? (
         <LockedPanel
           title="Sign in to see your rhythm"
@@ -80,42 +99,89 @@ function Insights({ now = new Date() }: Props) {
               isFeatured
             />
             <StatTile
-              value={formatDuration(focusSecondsSince(data, startOfWeek(now)))}
-              label="this week"
+              value={formatDuration(thisWeekFocus)}
+              label="Focus this week"
             />
             <StatTile
               value={`${averageSessionMinutes(data)} min`}
-              label="per session"
+              label="Average focus per session"
             />
           </div>
-          <div className="insights-chart-heading">
-            <div
-              className="insights-range"
-              role="group"
-              aria-label="Chart range"
-            >
-              {RANGES.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={range === option.value}
-                  onClick={() => setRange(option.value)}
-                >
-                  {option.label}
-                </button>
-              ))}
+          <section className="insights-daily" aria-labelledby="focus-per-day">
+            <div className="insights-chart-heading">
+              <h2 id="focus-per-day">Focus by day</h2>
+              <div
+                className="insights-range"
+                role="group"
+                aria-label="Chart range"
+              >
+                {RANGES.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={range === option.value}
+                    onClick={() => setRange(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
             </div>
+            <FocusChart
+              days={days}
+              description={
+                RANGES.find((option) => option.value === range)!.description
+              }
+            />
+          </section>
+          <div className="insights-breakdown">
+            <section
+              className="insights-themes"
+              aria-labelledby="favourite-themes"
+            >
+              <h2 id="favourite-themes">Your Favourte Theme's</h2>
+              <ul className="theme-ranking" role="list">
+                {rankThemes(data).map(({ theme, count, rank }) => (
+                  <li key={theme}>
+                    <span className="theme-rank">#{rank}</span>
+                    <span className="theme-ranking-name">
+                      <span
+                        className="theme-thumbnail"
+                        data-scene={theme}
+                        aria-hidden="true"
+                      />
+                      {capitalise(theme)}
+                    </span>
+                    <span className="theme-uses">
+                      {count} {count === 1 ? 'session' : 'sessions'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section className="insights-weekly" aria-labelledby="weekly-focus">
+              <h2 id="weekly-focus">Weekly focus</h2>
+              <div className="insights-weekly-ring">
+                <span
+                  className="insights-ring-track"
+                  aria-hidden="true"
+                  style={{
+                    backgroundImage: `conic-gradient(var(--accent) ${ringFill}%, #ffffff1f 0)`,
+                  }}
+                />
+                <span>
+                  {weeklyChange === null
+                    ? '—'
+                    : PERCENT_CHANGE.format(weeklyChange)}
+                </span>
+              </div>
+              <p className="insights-weekly-caption">
+                {weeklyChange === null
+                  ? 'No focus logged last week'
+                  : 'Compared with last week'}
+              </p>
+            </section>
           </div>
-          <FocusChart
-            days={
-              range === 'week'
-                ? weekFocusMinutes(data, now)
-                : dailyFocusMinutes(data, 30, now)
-            }
-            description={
-              RANGES.find((option) => option.value === range)!.description
-            }
-          />
         </>
       )}
     </section>

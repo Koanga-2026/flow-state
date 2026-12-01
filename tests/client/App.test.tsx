@@ -1,20 +1,30 @@
 // @vitest-environment jsdom
-import { screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../client/App'
+import { DEFAULT_PROFILE_PICTURE } from '../../models/user'
+import { SHOW_MS } from '../../client/components/Welcome'
+import { LEAVE_MS } from '../../client/hooks/useWelcome'
 import { SESSION_STORAGE_KEY } from '../../client/lib/activeSessionStorage'
 import { startSession } from '../../client/lib/timer'
+import { WELCOME_STORAGE_KEY } from '../../client/lib/welcomeStorage'
 import { resetAuth, signIn } from '../helpers/fakeAuth0'
-import { makeSession } from '../helpers/fixtures'
+import { makeFlow, makeSession } from '../helpers/fixtures'
 import { bodyOf, mockFetch } from '../helpers/mockFetch'
 import { renderWithQuery } from '../helpers/renderWithQuery'
 
 // Auth0 never loads in tests, so stand in a user the tests sign in
 vi.mock('@auth0/auth0-react', () => import('../helpers/fakeAuth0'))
 
+const uploadedPicture = 'data:image/jpeg;base64,/9j//9k='
+vi.mock('../../client/lib/profilePicture', () => ({
+  prepareProfilePicture: async () => uploadedPicture,
+}))
+
 // jsdom cannot play audio, so swap in a silent stand-in
 const chime = vi.fn()
+const setOwnTrack = vi.fn()
 vi.mock('../../client/lib/audio', () => ({
   SessionAudio: class {
     playFocus = async () => {}
@@ -27,15 +37,23 @@ vi.mock('../../client/lib/audio', () => ({
     setFocusTimeRemaining = vi.fn()
     setBreathingTime = vi.fn()
     setAtmosphere = vi.fn()
+    setOwnTrack = setOwnTrack
   },
 }))
 
 // A tiny fake API that remembers sessions in memory
-function fakeServer(initial = [makeSession()]) {
+function fakeServer(initial = [makeSession()], flows = [makeFlow()]) {
   let sessions = [...initial]
+  let profile = {}
   const fetchMock = mockFetch((url, init) => {
+    if (url === '/api/v1/flows') return { body: flows }
+    if (url.startsWith('/api/v1/ambience')) return { body: { url: 'x.mp3' } }
     const id = Number(url.split('/').pop())
     const method = init.method ?? 'GET'
+    if (url === '/api/v1/profile') {
+      if (method === 'PATCH') profile = bodyOf(init) as object
+      return { body: profile }
+    }
     if (method === 'POST') {
       const created = makeSession({
         ...(bodyOf(init) as object),
@@ -71,6 +89,7 @@ function fakeServer(initial = [makeSession()]) {
 beforeEach(() => {
   window.history.replaceState(null, '', '/')
   localStorage.clear()
+  sessionStorage.setItem(WELCOME_STORAGE_KEY, 'seen')
   document.body.dataset.theme = ''
   signIn()
 })
@@ -78,6 +97,67 @@ beforeEach(() => {
 afterEach(() => resetAuth())
 
 describe('App', () => {
+  it('opens the profile page from the signed-in header', async () => {
+    fakeServer()
+    const user = userEvent.setup()
+    renderWithQuery(<App />)
+
+    await user.click(screen.getByRole('link', { name: 'Profile' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Profile' }),
+    ).toBeVisible()
+    expect(document.title).toBe('Profile — Flowstate')
+    expect(window.location.hash).toBe('#profile')
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
+  it('saves profile edits in the header and shows focus stats', async () => {
+    fakeServer()
+    const user = userEvent.setup()
+    renderWithQuery(<App />)
+    await user.click(screen.getByRole('link', { name: 'Profile' }))
+    expect(await screen.findByText('50 min')).toBeVisible()
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit profile' }),
+    )
+    await user.type(screen.getByLabelText('Display name'), 'Alice Lee')
+    await user.upload(
+      screen.getByLabelText('Choose a profile picture'),
+      new File(['picture'], 'alice.png', { type: 'image/png' }),
+    )
+    expect(
+      await screen.findByAltText('Profile picture preview'),
+    ).toHaveAttribute('src', uploadedPicture)
+    await user.click(screen.getByRole('button', { name: 'Save profile' }))
+
+    expect(await screen.findByText('Profile saved.')).toBeVisible()
+    const profileLink = screen.getByRole('link', { name: 'Profile' })
+    expect(profileLink).toHaveTextContent('Alice Lee')
+    expect(profileLink.querySelector('img')).toHaveAttribute(
+      'src',
+      uploadedPicture,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Edit profile' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Remove profile picture' }),
+    )
+    expect(screen.getByAltText('Profile picture preview')).toHaveAttribute(
+      'src',
+      DEFAULT_PROFILE_PICTURE,
+    )
+    await user.click(screen.getByRole('button', { name: 'Save profile' }))
+    expect(await screen.findByText('Profile saved.')).toBeVisible()
+    expect(profileLink.querySelector('img')).toHaveAttribute(
+      'src',
+      DEFAULT_PROFILE_PICTURE,
+    )
+  })
+
   it('shows setup, history and insights on separate pages', async () => {
     fakeServer()
     const user = userEvent.setup()
@@ -103,7 +183,7 @@ describe('App', () => {
     await user.click(screen.getByRole('link', { name: 'Insights' }))
     expect(
       await screen.findByRole('heading', {
-        name: 'How your focus is flowing.',
+        name: 'My Flow Charts',
       }),
     ).toBeVisible()
     expect(document.title).toBe('Insights — Flowstate')
@@ -268,6 +348,78 @@ describe('App', () => {
     })
   })
 
+  it('starts a saved flow straight away, with its own picture and music', async () => {
+    const image_url = 'https://cdn.example/me.jpg'
+    const audio_url = 'https://cdn.example/me.mp3'
+    const { callsTo } = fakeServer([], [makeFlow({ image_url, audio_url })])
+    const user = userEvent.setup()
+    const { container } = renderWithQuery(<App />)
+
+    await user.click(screen.getByRole('link', { name: 'Flows' }))
+    expect(document.title).toBe('Flows — Flowstate')
+    await user.click(
+      await screen.findByRole('button', { name: 'Use Morning writing' }),
+    )
+
+    expect(await screen.findByRole('timer')).toHaveTextContent('40:00')
+    expect(bodyOf(callsTo('POST')[0][1])).toEqual({
+      focus_minutes: 40,
+      break_minutes: 8,
+      theme: 'ocean',
+      image_url,
+      audio_url,
+      flow_id: 1,
+    })
+    expect(document.body.dataset.theme).toBe('ocean')
+    const art = container.querySelector<HTMLElement>('.session-art')!
+    expect(art.style.getPropertyValue('--scene-image')).toContain(image_url)
+    expect(setOwnTrack).toHaveBeenLastCalledWith(audio_url)
+
+    await user.click(screen.getByRole('button', { name: 'Pause session' }))
+    await user.click(screen.getByRole('button', { name: 'Finish session' }))
+    await user.click(await screen.findByRole('button', { name: /Begin focus/ }))
+    expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
+    expect(art.style.getPropertyValue('--scene-image')).toBe('')
+    expect(setOwnTrack).toHaveBeenLastCalledWith(undefined)
+  })
+
+  it('stays on Flows and says why when a flow cannot start', async () => {
+    mockFetch((url, init) =>
+      init.method === 'POST'
+        ? { status: 500, body: { message: 'Could not start your session' } }
+        : { body: url === '/api/v1/flows' ? [makeFlow()] : [] },
+    )
+    const user = userEvent.setup()
+    renderWithQuery(<App />)
+
+    await user.click(screen.getByRole('link', { name: 'Flows' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Use Morning writing' }),
+    )
+
+    expect(
+      await screen.findByText('Could not start your session'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'My Flows' })).toBeVisible()
+  })
+
+  it("brings back a flow's picture and music after a reload", async () => {
+    const image_url = 'https://cdn.example/me.jpg'
+    const audio_url = 'https://cdn.example/me.mp3'
+    fakeServer([makeSession({ id: 7, ended_at: null, image_url, audio_url })])
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify(startSession(7, 25, 5, Date.now())),
+    )
+    const { container } = renderWithQuery(<App />)
+
+    expect(await screen.findByRole('timer')).toBeInTheDocument()
+    expect(container.querySelector('.session-art')).toHaveAttribute(
+      'data-own-image',
+    )
+    expect(setOwnTrack).toHaveBeenLastCalledWith(audio_url)
+  })
+
   it('does not show a sound toggle on the home screen', () => {
     fakeServer()
     renderWithQuery(<App />)
@@ -281,7 +433,7 @@ describe('App', () => {
 describe('App for a guest', () => {
   beforeEach(() => resetAuth())
 
-  it('locks Past flows and Your rhythm, without loading sessions', async () => {
+  it('locks Flows, Past flows and Your rhythm, without loading anything', async () => {
     const { fetchMock } = fakeServer()
     const user = userEvent.setup()
     renderWithQuery(<App />)
@@ -293,6 +445,10 @@ describe('App for a guest', () => {
     await user.click(screen.getByRole('link', { name: 'Insights' }))
     expect(
       await screen.findByText('Sign in to see your rhythm'),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Flows' }))
+    expect(
+      await screen.findByText('Sign in to make your own flows'),
     ).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -326,5 +482,61 @@ describe('App for a guest', () => {
 
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('App at the start of a visit', () => {
+  beforeEach(() => sessionStorage.removeItem(WELCOME_STORAGE_KEY))
+  afterEach(() => vi.useRealTimers())
+
+  it('welcomes you, then takes you to the home page, once per visit', () => {
+    vi.useFakeTimers()
+    fakeServer()
+    const { unmount } = renderWithQuery(<App />)
+
+    expect(screen.getByRole('heading', { name: 'Flowstate' })).toBeVisible()
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /Begin focus/ }),
+    ).not.toBeInTheDocument()
+
+    act(() => vi.advanceTimersByTime(SHOW_MS))
+    expect(screen.getByRole('button', { name: /Begin focus/ })).toBeVisible()
+    act(() => vi.advanceTimersByTime(LEAVE_MS))
+    expect(screen.queryByText(/Room to breathe/)).not.toBeInTheDocument()
+    unmount()
+
+    renderWithQuery(<App />)
+    expect(screen.queryByText(/Room to breathe/)).not.toBeInTheDocument()
+  })
+
+  it('leads to the home page from any link', async () => {
+    window.history.replaceState(null, '', '/#history')
+    fakeServer()
+    renderWithQuery(<App />)
+
+    fireEvent.click(screen.getByRole('heading', { name: 'Flowstate' }))
+    expect(
+      await screen.findByRole('button', { name: /Begin focus/ }),
+    ).toBeVisible()
+  })
+
+  it('makes way for a session that is still running', async () => {
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify(startSession(7, 25, 5, Date.now())),
+    )
+    fakeServer([makeSession({ id: 7, ended_at: null })])
+    renderWithQuery(<App />)
+
+    expect(await screen.findByRole('timer')).toBeVisible()
+    expect(screen.queryByText(/Room to breathe/)).not.toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Finish session' }))
+    expect(
+      await screen.findByRole('button', { name: /Begin focus/ }),
+    ).toBeVisible()
+    expect(screen.queryByText(/Room to breathe/)).not.toBeInTheDocument()
   })
 })

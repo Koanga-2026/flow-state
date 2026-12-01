@@ -10,6 +10,7 @@ import { BREATH_CYCLE_SECONDS } from './breathing'
 //     VITE_BREAK_TRACK_URL env vars (the files are hosted on Cloudflare R2).
 //   - Focus depends on the atmosphere: lofi plays only the lofi track; the
 //     nature themes play only their nature sound (rain, waves, crickets).
+//     A flow's own music, if it has some, plays instead of either.
 //     Breaks are the same for all.
 //   - playFocus / playBreak: switch track only if it changed (so resuming
 //     continues where it left off), then play on a loop.
@@ -21,8 +22,12 @@ import { BREATH_CYCLE_SECONDS } from './breathing'
 import type { Theme } from '../../models/session'
 
 const MUSIC_VOLUME = 0.5
-// Nature recordings are much quieter than music, so they play at full volume
-const NATURE_VOLUME = 1
+const FOCUS_VOLUMES: Record<Theme, number> = {
+  lofi: MUSIC_VOLUME,
+  forest: 0.85,
+  ocean: 1,
+  dusk: 1,
+}
 const FOCUS_FADE_SECONDS = 20
 
 // Read at play time, not on import, so tests can stub the env vars.
@@ -39,6 +44,7 @@ export class SessionAudio {
   private url?: string
   private theme: Theme = 'lofi'
   private ambienceUrl?: string
+  private ownTrackUrl?: string
   private pending?: Promise<void>
   private breath?: AudioBufferSourceNode
   private breathBuffer?: Promise<AudioBuffer>
@@ -60,12 +66,18 @@ export class SessionAudio {
     this.ambienceUrl = ambienceUrl
   }
 
+  // Set before a session starts too: a flow's own music, or none
+  setOwnTrack(url?: string): void {
+    this.ownTrackUrl = url
+  }
+
   private focusVolume(): number {
-    const full = this.theme === 'lofi' ? MUSIC_VOLUME : NATURE_VOLUME
-    return full * this.fadeLevel
+    const volume = this.ownTrackUrl ? MUSIC_VOLUME : FOCUS_VOLUMES[this.theme]
+    return volume * this.fadeLevel
   }
 
   private urlFor(track: 'focus' | 'break'): string | undefined {
+    if (track === 'focus' && this.ownTrackUrl) return this.ownTrackUrl
     if (track === 'focus' && this.theme !== 'lofi') return this.ambienceUrl
     return trackUrl(track)
   }

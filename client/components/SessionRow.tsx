@@ -1,9 +1,8 @@
 // Pseudocode:
-//   render a collapsible row for one session
-//   summary  -> theme thumbnail, start time, focus minutes, status
+//   render a static row for one session
+//   show the flow's name and picture (or the theme's), start time, logged focus, planned break, intervals, status
 //               (In progress / Unfinished for open sessions)
-//   details  -> focus and break lengths, completed intervals
-//   beside the closed row -> a labelled delete icon, unless this session is active
+//   beside the row -> a labelled delete icon, unless this session is active
 //   clicking delete -> ask "are you sure?" -> if yes call onDelete(id)
 //   while any row is deleting -> disable delete buttons,
 //                                show "Deleting…" on that row
@@ -15,6 +14,7 @@ import {
   pluraliseIntervals,
   wholeMinutes,
 } from '../lib/format'
+import { thumbnailImage } from '../lib/sceneImage'
 
 interface Props {
   session: Session
@@ -23,8 +23,9 @@ interface Props {
   onDelete: (id: number) => void
 }
 
-// One session in the log; delete remains available without expanding details.
 function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
+  const name = session.flow_name ?? `${capitalise(session.theme)} focus`
+
   function handleDeleteClick() {
     if (!window.confirm('Delete this session from your history?')) return
     onDelete(session.id)
@@ -32,34 +33,34 @@ function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
 
   return (
     <div className="history-row">
-      <details>
-        <summary>
-          <span
-            className="history-thumbnail"
-            data-scene={session.theme}
-            aria-hidden="true"
-          />
-          <span className="row-main">
-            {capitalise(session.theme)} focus
-            <small>{formatStartedAt(session.started_at)}</small>
-          </span>
-          <span className="duration">
-            {wholeMinutes(session.total_focus_seconds)} min
-          </span>
-          {!session.ended_at && (
-            <span className="status">
-              {isActive ? 'In progress' : 'Unfinished'}
-            </span>
-          )}
-        </summary>
-        <div className="row-details">
+      <div className="history-row-content">
+        <span
+          className="history-thumbnail theme-thumbnail"
+          data-scene={session.theme}
+          style={thumbnailImage(session.image_url)}
+          aria-hidden="true"
+        />
+        <span className="row-main">
+          {name}
+          <small>{formatStartedAt(session.started_at)}</small>
+        </span>
+        <span className="duration">
+          <span>{wholeMinutes(session.total_focus_seconds)} min focus</span>
           <span>
-            {session.focus_minutes} min focus / {session.break_minutes} min
-            break · {pluraliseIntervals(session.intervals_completed)}
+            <span aria-hidden="true">· </span>
+            {session.break_minutes} min planned break
           </span>
-        </div>
-      </details>
-      {/* Keep this outside summary so delete and expand are separate keyboard actions. */}
+          <span>
+            <span aria-hidden="true">· </span>
+            {pluraliseIntervals(session.intervals_completed)}
+          </span>
+        </span>
+        {!session.ended_at && (
+          <span className="status">
+            {isActive ? 'In progress' : 'Unfinished'}
+          </span>
+        )}
+      </div>
       {!isActive && (
         <button
           type="button"
@@ -68,7 +69,7 @@ function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
           aria-label={
             deletingId === session.id
               ? 'Deleting…'
-              : `Delete ${capitalise(session.theme)} focus session from ${formatStartedAt(session.started_at)}`
+              : `Delete ${name} session from ${formatStartedAt(session.started_at)}`
           }
           onClick={handleDeleteClick}
         >
