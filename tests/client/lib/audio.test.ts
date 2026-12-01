@@ -87,7 +87,8 @@ test('overlapping requests share playback and failed media reloads on retry', as
   await retry
 })
 
-test('break music starts within the click, reuses its player, and resumes without restarting', async () => {
+// Only the player itself: App.sound.test.tsx checks what a browser allows
+test('break music started by a click reuses its player, and resumes without restarting', async () => {
   vi.stubGlobal('Audio', FakeAudio)
   const audio = new SessionAudio()
 
