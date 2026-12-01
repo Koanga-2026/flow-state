@@ -7,6 +7,10 @@ import { FocusMusic } from './focusMusic'
 //   - One <audio> player, reused for the whole visit, plays break music or
 //     a flow's own music. Browsers only let audio start after a click, and
 //     reusing the player keeps that permission for later phases.
+//   - Focus music made in the browser does not use that player, so the
+//     click that starts focus also starts the player silently and pauses it
+//     (primeBreakMusic). Without that, phones block the break music when the
+//     timer reaches the break on its own.
 //   - Focus plays brain.fm-style music made in the browser, with the
 //     theme's quiet sound effect under it (FocusMusic). A flow's own music,
 //     if it has some, replaces both.
@@ -34,8 +38,11 @@ class LoopingTrack {
   private player?: HTMLAudioElement
   private url?: string
   private pending?: Promise<void>
+  private isUnlocked = false
+  private isPriming = false
 
   play(url: string | undefined, volume: number): Promise<void> {
+    this.isPriming = false
     if (!url) {
       // Nothing to play (yet), so don't leave the last sound running
       this.pause()
@@ -59,6 +66,9 @@ class LoopingTrack {
     if (!this.player.paused) return Promise.resolve()
     const playback = this.player
       .play()
+      .then(() => {
+        this.isUnlocked = true
+      })
       .catch((error: unknown) => {
         // Switching phases or pausing can cancel an in-flight playback request.
         if (error instanceof Error && error.name === 'AbortError') return
@@ -71,11 +81,45 @@ class LoopingTrack {
     return playback
   }
 
+  // Called inside a click: a muted play and pause lets phones play this
+  // player later without a click. Skipped once it has played, or while
+  // it is already playing for this click.
+  prime(url: string | undefined): void {
+    if (!url || this.isUnlocked || (this.player && !this.player.paused)) return
+    this.player ??= new Audio()
+    this.player.preload = 'metadata'
+    if (this.url !== url) {
+      this.player.src = url
+      this.url = url
+      this.pending = undefined
+    }
+    const player = this.player
+    player.muted = true
+    this.isPriming = true
+    player
+      .play()
+      .then(() => {
+        this.isUnlocked = true
+        // A real play may have started meanwhile; only stop the silent one
+        if (this.isPriming) player.pause()
+      })
+      .catch(() => {
+        /* The break will ask for a click instead, as before. */
+      })
+      .finally(() => {
+        player.muted = false
+        this.isPriming = false
+      })
+  }
+
   setVolume(volume: number): void {
     if (this.player) this.player.volume = volume
   }
 
   pause(): void {
+    // A silent readying play pauses itself; stopping it early would cancel
+    // it before the phone counts the click
+    if (this.isPriming) return
     this.player?.pause()
     this.pending = undefined
   }
@@ -125,6 +169,11 @@ export class SessionAudio {
     this.phase = 'break'
     this.focusMusic?.stop()
     return this.music.play(breakTrackUrl(), MUSIC_VOLUME)
+  }
+
+  // Called from a click, after playFocus or playBreak
+  primeBreakMusic(): void {
+    this.music.prime(breakTrackUrl())
   }
 
   private startFocusMusic(): Promise<void> {

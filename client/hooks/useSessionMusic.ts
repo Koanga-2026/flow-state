@@ -32,7 +32,8 @@ function playbackMessage(error: unknown): string {
 //   - Tick once per second during the last ten seconds of focus or break.
 //   - Paused, ready, or sound off: stop music and keep countdown cues silent.
 //   - Browsers only allow audio to start from a click, so the start,
-//     next-focus and resume buttons call playFromClick directly.
+//     next-focus and resume buttons call playFromClick directly. That click
+//     also readies the break player, so the break can start on its own.
 //   - If music cannot play, turn sound off and say why.
 export default function useSessionMusic(
   session: ActiveSession | null,
@@ -56,6 +57,8 @@ export default function useSessionMusic(
         // Music can still play without chimes
       }
       const playback = phase === 'focus' ? audio.playFocus() : audio.playBreak()
+      // Focus music doesn't use the break player, so let this click enable it
+      audio.primeBreakMusic()
       void playback.catch((error: unknown) => {
         setIsSoundOn(false)
         notify(playbackMessage(error))

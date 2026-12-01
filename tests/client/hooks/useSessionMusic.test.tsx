@@ -13,6 +13,7 @@ const audio = vi.hoisted(() => ({
   tick: vi.fn(),
   chime: vi.fn(),
   unlock: vi.fn(),
+  primeBreakMusic: vi.fn(),
   resetTracks: vi.fn(),
   setFocusTimeRemaining: vi.fn(),
   setBreathingTime: vi.fn(),
@@ -146,5 +147,20 @@ it("sets a flow's sound before its first play, inside the click", () => {
   ])
   expect(audio.setOwnTrack.mock.invocationCallOrder[0]).toBeLessThan(
     audio.playFocus.mock.invocationCallOrder[0],
+  )
+})
+
+// Pseudocode:
+//   start a session from a click
+//   verify the same click readies the break player after focus starts
+it('readies the break music inside the click that starts focus', () => {
+  const { result } = renderHook(() => useSessionMusic(null, vi.fn(), 0))
+  vi.clearAllMocks()
+
+  act(() => result.current.startFresh({ theme: 'lofi' }))
+
+  expect(audio.primeBreakMusic).toHaveBeenCalledTimes(1)
+  expect(audio.playFocus.mock.invocationCallOrder[0]).toBeLessThan(
+    audio.primeBreakMusic.mock.invocationCallOrder[0],
   )
 })
