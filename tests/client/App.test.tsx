@@ -296,6 +296,7 @@ describe('App', () => {
       theme: 'ocean',
       image_url,
       audio_url,
+      flow_id: 1,
     })
     expect(document.body.dataset.theme).toBe('ocean')
     const art = container.querySelector<HTMLElement>('.session-art')!

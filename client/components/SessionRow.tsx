@@ -1,6 +1,6 @@
 // Pseudocode:
 //   render a static row for one session
-//   show theme, start time, logged focus, planned break, intervals, status
+//   show the flow's name and picture (or the theme's), start time, logged focus, planned break, intervals, status
 //               (In progress / Unfinished for open sessions)
 //   beside the row -> a labelled delete icon, unless this session is active
 //   clicking delete -> ask "are you sure?" -> if yes call onDelete(id)
@@ -14,6 +14,7 @@ import {
   pluraliseIntervals,
   wholeMinutes,
 } from '../lib/format'
+import { thumbnailImage } from '../lib/sceneImage'
 
 interface Props {
   session: Session
@@ -23,6 +24,8 @@ interface Props {
 }
 
 function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
+  const name = session.flow_name ?? `${capitalise(session.theme)} focus`
+
   function handleDeleteClick() {
     if (!window.confirm('Delete this session from your history?')) return
     onDelete(session.id)
@@ -34,10 +37,11 @@ function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
         <span
           className="history-thumbnail theme-thumbnail"
           data-scene={session.theme}
+          style={thumbnailImage(session.image_url)}
           aria-hidden="true"
         />
         <span className="row-main">
-          {capitalise(session.theme)} focus
+          {name}
           <small>{formatStartedAt(session.started_at)}</small>
         </span>
         <span className="duration">
@@ -65,7 +69,7 @@ function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
           aria-label={
             deletingId === session.id
               ? 'Deleting…'
-              : `Delete ${capitalise(session.theme)} focus session from ${formatStartedAt(session.started_at)}`
+              : `Delete ${name} session from ${formatStartedAt(session.started_at)}`
           }
           onClick={handleDeleteClick}
         >

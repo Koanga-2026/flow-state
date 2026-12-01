@@ -9,10 +9,14 @@ import type { SessionData, SessionUpdate, Theme } from '../../models/session'
 //   parseId           -> turn "12" into 12, anything else into null
 //   parseNewSession   -> check focus/break are whole numbers in range,
 //                        theme is a known theme (default forest),
-//                        image/music links are http(s) URLs or missing;
+//                        image/music links are http(s) URLs or missing,
+//                        the flow's id is a whole number or missing;
 //                        return clean data, or null if anything is wrong
 //   parseSessionUpdate -> keep only the fields a PATCH may change,
 //                        check each one, null if none given or any invalid
+
+// The largest id Postgres can look up: a bigger one is an error there
+const MAX_ID = 2_147_483_647
 
 export function parseId(value: string): number | null {
   const id = Number(value)
@@ -59,13 +63,15 @@ function isOptionalTimestamp(value: unknown) {
 
 export function parseNewSession(body: unknown): SessionData | null {
   if (!isObject(body)) return null
-  const { focus_minutes, break_minutes, image_url, audio_url } = body
+  const { focus_minutes, break_minutes, image_url, audio_url, flow_id } = body
   const theme = body.theme ?? 'forest'
 
   if (!isWholeNumberBetween(focus_minutes, 1, MAX_FOCUS_MINUTES)) return null
   if (!isWholeNumberBetween(break_minutes, 1, MAX_BREAK_MINUTES)) return null
   if (!isTheme(theme)) return null
   if (!isOptionalUrl(image_url) || !isOptionalUrl(audio_url)) return null
+  const hasFlow = flow_id !== undefined && flow_id !== null
+  if (hasFlow && !isWholeNumberBetween(flow_id, 1, MAX_ID)) return null
 
   return {
     focus_minutes: focus_minutes as number,
@@ -73,6 +79,7 @@ export function parseNewSession(body: unknown): SessionData | null {
     theme,
     image_url: (image_url as string | undefined) ?? null,
     audio_url: (audio_url as string | undefined) ?? null,
+    ...(hasFlow ? { flow_id: flow_id as number } : {}),
   }
 }
 

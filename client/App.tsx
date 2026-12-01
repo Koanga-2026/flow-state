@@ -117,13 +117,15 @@ function App() {
   }
 
   async function handleUseFlow(flow: Flow) {
-    const { focus_minutes, break_minutes, theme, image_url, audio_url } = flow
+    const { id, focus_minutes, break_minutes, theme, image_url, audio_url } =
+      flow
     const isStarted = await handleStart({
       focus_minutes,
       break_minutes,
       theme,
       image_url,
       audio_url,
+      flow_id: id,
     })
     // So finishing leads back to the Session page, like any other session
     if (isStarted) window.location.hash = 'home'
