@@ -1,5 +1,6 @@
 import type { Session, SessionData, SessionUpdate } from '../../models/session'
 import connection from './connection'
+import { getFlowById } from './flows'
 import { ensureUser } from './users'
 
 // Pseudocode:
@@ -9,6 +10,8 @@ import { ensureUser } from './users'
 //   getSessions        -> select all of this user's sessions, newest first
 //   getSessionById     -> select one of this user's sessions (or undefined)
 //   addSession         -> save the owner as a user if they are new,
+//                         look up the flow it was started from, if any: one
+//                         that is not theirs (or is gone) is left out,
 //                         stamp started_at/created_at with "now" and the
 //                         owner, insert, return the saved row
 //   updateSessionById  -> update only the given fields, return rows changed
@@ -44,10 +47,21 @@ export async function addSession(
   db = connection,
 ): Promise<Session> {
   await ensureUser(userId, db)
+  const flow = data.flow_id
+    ? await getFlowById(data.flow_id, userId, db)
+    : undefined
   // ISO strings keep the time zone, so the browser shows local times correctly
   const now = new Date().toISOString()
   const [session] = await db('sessions')
-    .insert({ ...data, user_id: userId, started_at: now, created_at: now })
+    .insert({
+      ...data,
+      flow_id: flow?.id ?? null,
+      // Copied, so renaming or deleting the flow leaves history as it was
+      flow_name: flow?.name ?? null,
+      user_id: userId,
+      started_at: now,
+      created_at: now,
+    })
     .returning('*')
   return session
 }

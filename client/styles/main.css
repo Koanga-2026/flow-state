@@ -406,6 +406,8 @@ legend {
 }
 .row-main {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .row-main small {
   display: block;
@@ -720,6 +722,21 @@ footer {
   footer {
     gap: 20px;
     font-size: 9px;
+  }
+}
+/* Too narrow for a flow's name and the details side by side */
+@media (max-width: 480px) {
+  .history-row-content {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .row-main {
+    flex-basis: calc(100% - 42px);
+  }
+  .duration {
+    justify-content: flex-start;
+    margin-left: 42px;
+    text-align: left;
   }
 }
 /* Keep the controls usable in narrow preview panes as well as phones. */

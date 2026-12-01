@@ -80,6 +80,23 @@ describe('SessionHistory', () => {
     expect(screen.queryByText('Saved')).not.toBeInTheDocument()
   })
 
+  it("shows a flow's name and picture instead of its theme's", async () => {
+    const image_url = 'https://cdn.example/beach.jpg'
+    const flow = { theme: 'lofi' as const, flow_id: 1, flow_name: 'My beach' }
+    mockFetch(() => ({ body: [makeSession({ ...flow, image_url })] }))
+    const { container } = renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    expect(await screen.findByText('My beach')).toBeInTheDocument()
+    expect(screen.queryByText('Lofi focus')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /^Delete My beach session from/ }),
+    ).toBeInTheDocument()
+    const thumbnail = container.querySelector('.history-thumbnail')
+    expect(thumbnail?.getAttribute('style')).toContain(image_url)
+    // The theme's picture is behind it, in case the flow's was deleted
+    expect(thumbnail?.getAttribute('style')).toContain('var(--scene-image)')
+  })
+
   it('does not show a rhythm link in the history list', async () => {
     mockFetch(() => ({ body: sessions }))
     renderWithQuery(<SessionHistory notify={vi.fn()} />)

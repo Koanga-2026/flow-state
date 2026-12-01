@@ -87,6 +87,52 @@ describe('addSession', () => {
   })
 })
 
+// The seed gives alice flow 1 ("Morning writing") and bob flow 3
+describe('a session started from a flow', () => {
+  const data = { focus_minutes: 40, break_minutes: 8, theme: 'lofi' as const }
+
+  it("remembers the flow and its name, whatever the flow's lengths", async () => {
+    const session = await db.addSession({ ...data, flow_id: 1 }, ALICE)
+
+    expect(session).toMatchObject({
+      flow_id: 1,
+      flow_name: 'Morning writing',
+      focus_minutes: 40,
+    })
+  })
+
+  it('keeps that name when the flow is renamed or deleted', async () => {
+    const { id } = await db.addSession({ ...data, flow_id: 1 }, ALICE)
+
+    await connection('flows').where({ id: 1 }).update({ name: 'Renamed' })
+    expect(await db.getSessionById(id, ALICE)).toMatchObject({
+      flow_name: 'Morning writing',
+    })
+    await connection('flows').where({ id: 1 }).delete()
+    expect(await db.getSessionById(id, ALICE)).toMatchObject({
+      flow_id: null,
+      flow_name: 'Morning writing',
+    })
+  })
+
+  it.each([
+    ["someone else's flow", 3],
+    ["someone else's public flow", 2],
+    ['a flow that was deleted', 999],
+  ])('still starts, without a link, for %s', async (_, flow_id) => {
+    const userId = flow_id === 2 ? BOB : ALICE
+    const session = await db.addSession({ ...data, flow_id }, userId)
+
+    expect(session).toMatchObject({ flow_id: null, flow_name: null })
+  })
+
+  it('has no flow when started from the Session page', async () => {
+    const session = await db.addSession(data, ALICE)
+
+    expect(session).toMatchObject({ flow_id: null, flow_name: null })
+  })
+})
+
 describe('updateSessionById', () => {
   it('keeps every finished session (nothing is deleted automatically)', async () => {
     for (let i = 0; i < 7; i++) {
