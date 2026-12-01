@@ -16,6 +16,7 @@ export const fakeAuth = {
   user: undefined as { sub: string } | undefined,
   getAccessTokenSilently: vi.fn(async () => 'test-token'),
   loginWithRedirect: vi.fn(async () => {}),
+  logout: vi.fn(async () => {}),
 }
 
 export function useAuth0() {
@@ -34,4 +35,5 @@ export function resetAuth() {
   fakeAuth.user = undefined
   fakeAuth.getAccessTokenSilently.mockReset()
   fakeAuth.loginWithRedirect.mockClear()
+  fakeAuth.logout.mockClear()
 }

@@ -4,6 +4,7 @@
 
 import { useAuth0 } from '@auth0/auth0-react'
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { DEFAULT_PROFILE_PICTURE } from '../../models/user'
 import useProfile from '../hooks/useProfile'
 import useSaveProfile from '../hooks/useSaveProfile'
 import useSessions from '../hooks/useSessions'
@@ -19,7 +20,7 @@ interface Props {
 }
 
 function Profile({ now = new Date() }: Props) {
-  const { isLoading, isAuthenticated, user } = useAuth0()
+  const { isLoading, isAuthenticated, user, logout } = useAuth0()
   const profile = useProfile()
   const saveProfile = useSaveProfile()
   const sessions = useSessions()
@@ -39,7 +40,9 @@ function Profile({ now = new Date() }: Props) {
     user?.name ||
     user?.given_name ||
     user?.nickname
-  const picture = profile.data?.picture_url || user?.picture
+  const picture =
+    profile.data?.picture_url || user?.picture || DEFAULT_PROFILE_PICTURE
+  const previewPicture = isEditing ? draftPicture || picture : picture
   const completedSessions = sessions.data?.filter(
     (session) => session.ended_at && session.total_focus_seconds > 0,
   )
@@ -47,6 +50,10 @@ function Profile({ now = new Date() }: Props) {
     (total, session) => total + session.total_focus_seconds,
     0,
   )
+
+  function handleSignOut() {
+    void logout({ logoutParams: { returnTo: window.location.origin } })
+  }
 
   function handleEdit() {
     saveProfile.reset()
@@ -97,13 +104,11 @@ function Profile({ now = new Date() }: Props) {
       {!isLoading && isAuthenticated && (
         <>
           <div className="profile-details">
-            {(isEditing ? draftPicture || user?.picture : picture) && (
-              <img
-                src={isEditing ? draftPicture || user?.picture : picture}
-                alt={isEditing ? 'Profile picture preview' : ''}
-                referrerPolicy="no-referrer"
-              />
-            )}
+            <img
+              src={previewPicture}
+              alt={isEditing ? 'Profile picture preview' : ''}
+              referrerPolicy="no-referrer"
+            />
             <div>
               <h2>{name || 'Your account'}</h2>
               {user?.email && user.email !== name && (
@@ -115,6 +120,13 @@ function Profile({ now = new Date() }: Props) {
                 Edit profile
               </button>
             )}
+            <button
+              type="button"
+              className="quiet profile-sign-out"
+              onClick={handleSignOut}
+            >
+              Sign out
+            </button>
           </div>
           {profile.isError && !profile.data && (
             <p role="status">Could not load your profile.</p>
@@ -142,6 +154,21 @@ function Profile({ now = new Date() }: Props) {
                   disabled={isSaving}
                 />
               </label>
+              {previewPicture !== DEFAULT_PROFILE_PICTURE && (
+                <div className="profile-actions">
+                  <button
+                    type="button"
+                    className="quiet"
+                    disabled={isSaving}
+                    onClick={() => {
+                      setDraftPicture(DEFAULT_PROFILE_PICTURE)
+                      setPictureError('')
+                    }}
+                  >
+                    Remove profile picture
+                  </button>
+                </div>
+              )}
               {isPreparingPicture && <p role="status">Preparing picture…</p>}
               {pictureError && <p role="alert">{pictureError}</p>}
               {saveProfile.isError && (

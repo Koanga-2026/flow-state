@@ -3,6 +3,7 @@
 
 import request from 'supertest'
 import { afterAll, beforeAll, describe, it, vi } from 'vitest'
+import { DEFAULT_PROFILE_PICTURE } from '../../../models/user'
 import connection from '../../../server/db/connection'
 import server from '../../../server/server'
 import { signedInAs } from '../../helpers/fakeCheckJwt'
@@ -49,6 +50,13 @@ describe('Profile API', () => {
       .send(withUpload)
       .expect(200, withUpload)
     await request(server).get(URL).set(ALICE).expect(200, withUpload)
+    const withDefault = { ...profile, picture_url: DEFAULT_PROFILE_PICTURE }
+    await request(server)
+      .patch(URL)
+      .set(ALICE)
+      .send(withDefault)
+      .expect(200, withDefault)
+    await request(server).get(URL).set(ALICE).expect(200, withDefault)
     await request(server)
       .patch(URL)
       .set(ALICE)

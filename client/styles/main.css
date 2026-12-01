@@ -665,8 +665,7 @@ footer {
   footer {
     width: calc(100% - 40px);
   }
-  .team,
-  .auth-name {
+  .team {
     display: none;
   }
   #home {
