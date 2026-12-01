@@ -3,9 +3,6 @@
 //   run the real app with the real audio code, in a stand-in browser that
 //   only lets a page make noise when a real one would
 //   -> check what a person can hear at each moment of a session
-//
-// it.fails marks a bug: the test says what should happen, and turns red once
-// the bug is fixed, so the ".fails" can be removed.
 
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -133,6 +130,7 @@ describe.each<SoundRule>(['page', 'player'])(
       await startMinute(rule)
 
       expect(browser.heard()).toEqual([FOCUS])
+      expect(screen.queryByText(/Sound is off/)).not.toBeInTheDocument()
     })
 
     it('goes quiet when paused, and comes back on Resume', async () => {
@@ -401,6 +399,29 @@ describe.each<SoundRule>(['page', 'player'])(
       expect(toast()).toMatch(/Resume or start a focus interval/)
     })
 
+    it('keeps saying how to turn sound on, for as long as it is off', async () => {
+      await reload()
+      await pass(10)
+      expect(toast()).toBe('')
+      expect(
+        screen.getByText(/Pause, then resume, to turn it on/),
+      ).toBeVisible()
+
+      await press('Pause session')
+      expect(screen.getByText(/Resume to turn it on/)).toBeVisible()
+
+      await press('Resume session')
+      expect(screen.queryByText(/Sound is off/)).not.toBeInTheDocument()
+    })
+
+    it('still says so when the break begins', async () => {
+      await reload()
+      await pass(63)
+
+      expect(screen.getByText('ROOM TO RESET')).toBeInTheDocument()
+      expect(screen.getByText(/Sound is off/)).toBeVisible()
+    })
+
     it('plays again after Pause and Resume, through to the break', async () => {
       await reload()
       await press('Pause session')
@@ -423,8 +444,8 @@ describe('for a guest', () => {
     expect(browser.heard()).toEqual([BREAK_MUSIC, BREATHING])
   })
 
-  // BUG: a guest's session id is 0, which is taken to mean "no session"
-  it.fails('ticks for the last ten seconds of focus', async () => {
+  // A guest's session id is 0, which must not be taken to mean "no session"
+  it('ticks for the last ten seconds of focus', async () => {
     await startMinute('page', { isGuest: true })
     await pass(62)
 

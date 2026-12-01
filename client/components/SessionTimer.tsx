@@ -4,6 +4,7 @@
 //   -> render focus, guided breathing, or the final ten-second countdown
 //   -> if the break is over: show "next focus or finish" buttons
 //      otherwise: show pause/resume and finish buttons
+//   while sound is off: say how to turn it on, for as long as it is off
 //   announce phase and pause changes, without reading every timer tick aloud
 //   announce the breathing pattern once as a break starts
 
@@ -12,11 +13,13 @@ import { getPhaseCopy } from '../lib/phaseCopy'
 import SessionStage from './SessionStage'
 import ReadyActions from './ReadyActions'
 import SessionControls from './SessionControls'
+import '../styles/sound.css'
 
 interface Props {
   session: ActiveSession
   now: number
   isBusy: boolean
+  isSoundOn?: boolean
   onPause: () => void
   onContinue: () => void
   onFinish: () => void
@@ -40,6 +43,7 @@ function SessionTimer({
   session,
   now,
   isBusy,
+  isSoundOn = true,
   onPause,
   onContinue,
   onFinish,
@@ -67,6 +71,15 @@ function SessionTimer({
       </div>
       {session.phase !== 'ready' && (
         <SessionStage session={session} now={now} caption={copy.caption} />
+      )}
+      {session.phase !== 'ready' && !isSoundOn && (
+        <div className="sound-note">
+          <p>
+            {session.paused
+              ? 'Sound is off. Resume to turn it on.'
+              : 'Sound is off. Pause, then resume, to turn it on.'}
+          </p>
+        </div>
       )}
       {session.phase === 'ready' ? (
         <ReadyActions

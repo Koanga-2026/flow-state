@@ -6,6 +6,8 @@ import type { SessionUpdate } from '../../models/session'
 //     so the timer stays correct even if the tab sleeps.
 //   - Pausing stores the seconds left in `remaining`; resuming turns that
 //     back into a new deadline.
+//   - Time after the page was closed does not count: the deadline moves on
+//     by as long as it was away.
 //   - When focus reaches 0 -> add a full interval to the total and start
 //     the break.
 //   - When the break reaches 0 -> stop at 'ready' and wait for the user to
@@ -66,6 +68,19 @@ export function freezeSession(
   now = Date.now(),
 ): ActiveSession {
   return { ...session, remaining: remainingSeconds(session, now), paused: true }
+}
+
+// Carries on from the moment the page was closed
+export function skipTimeAway(
+  session: ActiveSession,
+  closedAt: number,
+  now = Date.now(),
+): ActiveSession {
+  if (session.paused) return session
+  const minutes = session.phase === 'focus' ? session.focus : session.rest
+  const deadline = session.deadline + Math.max(0, now - closedAt)
+  // Never more than a whole phase, whatever the clock says
+  return { ...session, deadline: Math.min(deadline, now + minutes * 60_000) }
 }
 
 export function startNextFocus(

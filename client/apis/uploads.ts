@@ -1,10 +1,11 @@
 // Pseudocode:
 //   send one file to our server, with the signed-in user's token
 //   -> it stores the file and answers with its link
+//   deleteUpload -> take back a file that turned out not to be needed
 //   the connection dropped -> try once more, then say so in plain words
 
 import type { UploadKind } from '../../models/upload'
-import { ApiError, send } from './request'
+import request, { ApiError, send } from './request'
 
 export async function uploadFile(
   kind: UploadKind,
@@ -32,4 +33,8 @@ export async function uploadFile(
       `Your ${kind} could not be uploaded. Check your connection and try again.`,
     )
   }
+}
+
+export function deleteUpload(url: string, token?: string): Promise<void> {
+  return request<void>('/api/v1/uploads', 'DELETE', { url }, token)
 }

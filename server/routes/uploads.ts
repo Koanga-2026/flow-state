@@ -1,10 +1,21 @@
 import express from 'express'
 import type { ErrorRequestHandler, Request, RequestHandler } from 'express'
-import { isUploadKind, MAX_UPLOAD_BYTES } from '../../models/upload'
+import {
+  isUploadKind,
+  MAX_UPLOAD_BYTES,
+  UPLOAD_KINDS,
+} from '../../models/upload'
 import type { UploadKind } from '../../models/upload'
 import { checkJwt, userIdOf } from '../auth0'
+import { isFileInUse } from '../db/flows'
 import { detectFileType } from '../fileType'
-import { LOCAL_UPLOADS, saveFile, StorageUnavailableError } from '../storage'
+import {
+  deleteFile,
+  isOwnFile,
+  LOCAL_UPLOADS,
+  saveFile,
+  StorageUnavailableError,
+} from '../storage'
 
 const router = express.Router()
 
@@ -113,6 +124,34 @@ router.post(
     }
   },
 )
+
+// DELETE /api/v1/uploads (the body is { url })
+// Pseudocode: take back a file whose flow could not be saved
+//             -> not a file this person uploaded -> 404
+//             -> one of their flows uses it -> 409, and keep it
+//             -> delete it -> 204
+router.delete('/', checkJwt, async (req, res) => {
+  const userId = userIdOf(req)
+  const url: unknown = req.body?.url
+  if (
+    typeof url !== 'string' ||
+    !UPLOAD_KINDS.some((kind) => isOwnFile(url, kind, userId))
+  ) {
+    res.status(404).json({ message: 'File not found' })
+    return
+  }
+  try {
+    if (await isFileInUse(url, userId)) {
+      res.status(409).json({ message: 'One of your flows uses that file' })
+      return
+    }
+    await deleteFile(url, userId)
+    res.sendStatus(204)
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: 'Could not delete your file' })
+  }
+})
 
 // A refused sign-in: server.ts answers it, once the file has been read
 const handleRefusal: ErrorRequestHandler = async (error, req, res, next) => {
