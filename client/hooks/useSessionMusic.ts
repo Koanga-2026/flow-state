@@ -129,7 +129,7 @@ export default function useSessionMusic(
   const lastTick = useRef('')
   useEffect(() => {
     if (
-      !sessionId ||
+      sessionId === undefined ||
       !phase ||
       phase === 'ready' ||
       paused ||

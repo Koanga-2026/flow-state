@@ -423,8 +423,8 @@ describe('for a guest', () => {
     expect(browser.heard()).toEqual([BREAK_MUSIC, BREATHING])
   })
 
-  // BUG: a guest's session id is 0, which is taken to mean "no session"
-  it.fails('ticks for the last ten seconds of focus', async () => {
+  // A guest's session id is 0, which must not be taken to mean "no session"
+  it('ticks for the last ten seconds of focus', async () => {
     await startMinute('page', { isGuest: true })
     await pass(62)
 
