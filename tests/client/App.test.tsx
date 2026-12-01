@@ -367,6 +367,71 @@ describe('App', () => {
     expect(setOwnTrack).toHaveBeenLastCalledWith(undefined)
   })
 
+  describe('after a session with some focus', () => {
+    // A focus that began five minutes ago, finished by the click
+    async function finishSession() {
+      const server = fakeServer([
+        makeSession({ id: 7, ended_at: null, theme: 'ocean' }),
+      ])
+      localStorage.setItem(
+        SESSION_STORAGE_KEY,
+        JSON.stringify(startSession(7, 25, 5, Date.now() - 5 * 60_000)),
+      )
+      const user = userEvent.setup()
+      renderWithQuery(<App />)
+      await user.click(
+        await screen.findByRole('button', { name: 'Finish session' }),
+      )
+      const question = await screen.findByRole('heading', {
+        name: 'How did that feel?',
+      })
+      return { ...server, user, question }
+    }
+
+    it('asks how it felt, saves the answer, then goes home', async () => {
+      const { callsTo, user, question } = await finishSession()
+      expect(question).toHaveFocus()
+      expect(
+        screen.queryByRole('link', { name: 'History' }),
+      ).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Good' }))
+
+      expect(
+        await screen.findByRole('button', { name: /Begin focus/ }),
+      ).toHaveFocus()
+      const [url, init] = callsTo('PATCH').at(-1)!
+      expect(url).toBe('/api/v1/sessions/7')
+      expect(bodyOf(init)).toEqual({ rating: 4 })
+      expect(screen.getByText(/rating is saved/)).toBeInTheDocument()
+    })
+
+    it('can be skipped, without saving a rating', async () => {
+      const { callsTo, user } = await finishSession()
+      const saves = callsTo('PATCH').length
+
+      await user.click(screen.getByRole('button', { name: 'Skip' }))
+
+      expect(screen.getByRole('button', { name: /Begin focus/ })).toHaveFocus()
+      expect(callsTo('PATCH')).toHaveLength(saves)
+    })
+
+    it('stays, so you can try again, when saving fails', async () => {
+      const { user } = await finishSession()
+      mockFetch(() => ({
+        status: 500,
+        body: { message: 'Could not save your session' },
+      }))
+
+      await user.click(screen.getByRole('button', { name: 'Great' }))
+
+      expect(
+        await screen.findByText('Could not save your session'),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Great' })).toBeEnabled()
+    })
+  })
+
   it('stays on Flows and says why when a flow cannot start', async () => {
     mockFetch((url, init) =>
       init.method === 'POST'

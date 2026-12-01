@@ -7,6 +7,7 @@
 //     pluraliseIntervals 1 -> '1 completed interval', 2 -> '2 ... intervals'
 //     formatDuration    seconds -> '45 min' or '6.5 h'
 //     pluraliseDays     1 -> '1 day', 5 -> '5 days'
+//     pluraliseRatings  1 -> '1 rating', 5 -> '5 ratings'
 
 // 'forest' -> 'Forest'
 export function capitalise(word: string): string {
@@ -52,4 +53,9 @@ export function formatDuration(seconds: number): string {
 // 1 -> '1 day', 5 -> '5 days'
 export function pluraliseDays(count: number): string {
   return `${count} day${count === 1 ? '' : 's'}`
+}
+
+// 1 -> '1 rating', 5 -> '5 ratings'
+export function pluraliseRatings(count: number): string {
+  return `${count} rating${count === 1 ? '' : 's'}`
 }
