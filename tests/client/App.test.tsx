@@ -16,6 +16,11 @@ import { renderWithQuery } from '../helpers/renderWithQuery'
 // Auth0 never loads in tests, so stand in a user the tests sign in
 vi.mock('@auth0/auth0-react', () => import('../helpers/fakeAuth0'))
 
+const uploadedPicture = 'data:image/jpeg;base64,/9j//9k='
+vi.mock('../../client/lib/profilePicture', () => ({
+  prepareProfilePicture: async () => uploadedPicture,
+}))
+
 // jsdom cannot play audio, so swap in a silent stand-in
 const chime = vi.fn()
 const setOwnTrack = vi.fn()
@@ -38,11 +43,16 @@ vi.mock('../../client/lib/audio', () => ({
 // A tiny fake API that remembers sessions in memory
 function fakeServer(initial = [makeSession()], flows = [makeFlow()]) {
   let sessions = [...initial]
+  let profile = {}
   const fetchMock = mockFetch((url, init) => {
     if (url === '/api/v1/flows') return { body: flows }
     if (url.startsWith('/api/v1/ambience')) return { body: { url: 'x.mp3' } }
     const id = Number(url.split('/').pop())
     const method = init.method ?? 'GET'
+    if (url === '/api/v1/profile') {
+      if (method === 'PATCH') profile = bodyOf(init) as object
+      return { body: profile }
+    }
     if (method === 'POST') {
       const created = makeSession({
         ...(bodyOf(init) as object),
@@ -86,6 +96,52 @@ beforeEach(() => {
 afterEach(() => resetAuth())
 
 describe('App', () => {
+  it('opens the profile page from the signed-in header', async () => {
+    fakeServer()
+    const user = userEvent.setup()
+    renderWithQuery(<App />)
+
+    await user.click(screen.getByRole('link', { name: 'Profile' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Profile' }),
+    ).toBeVisible()
+    expect(document.title).toBe('Profile — Flowstate')
+    expect(window.location.hash).toBe('#profile')
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
+  it('saves profile edits in the header and shows focus stats', async () => {
+    fakeServer()
+    const user = userEvent.setup()
+    renderWithQuery(<App />)
+    await user.click(screen.getByRole('link', { name: 'Profile' }))
+    expect(await screen.findByText('50 min')).toBeVisible()
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit profile' }),
+    )
+    await user.type(screen.getByLabelText('Display name'), 'Alice Lee')
+    await user.upload(
+      screen.getByLabelText('Choose a profile picture'),
+      new File(['picture'], 'alice.png', { type: 'image/png' }),
+    )
+    expect(
+      await screen.findByAltText('Profile picture preview'),
+    ).toHaveAttribute('src', uploadedPicture)
+    await user.click(screen.getByRole('button', { name: 'Save profile' }))
+
+    expect(await screen.findByText('Profile saved.')).toBeVisible()
+    const profileLink = screen.getByRole('link', { name: 'Profile' })
+    expect(profileLink).toHaveTextContent('Alice Lee')
+    expect(profileLink.querySelector('img')).toHaveAttribute(
+      'src',
+      uploadedPicture,
+    )
+  })
+
   it('shows setup, history and insights on separate pages', async () => {
     fakeServer()
     const user = userEvent.setup()

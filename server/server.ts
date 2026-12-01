@@ -16,11 +16,13 @@ import type { ErrorRequestHandler } from 'express'
 import { resolve } from 'node:path'
 import ambienceRoutes from './routes/ambience'
 import flowRoutes from './routes/flows'
+import profileRoutes from './routes/profile'
 import sessionRoutes from './routes/sessions'
 import uploadRoutes from './routes/uploads'
 
 const server = express()
 
+server.use('/api/v1/profile', profileRoutes)
 server.use(express.json({ limit: '8kb' }))
 server.use('/api/v1/sessions', sessionRoutes)
 server.use('/api/v1/flows', flowRoutes)
