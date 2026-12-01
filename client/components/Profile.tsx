@@ -1,10 +1,18 @@
 // Pseudocode:
 //   show the signed-in user's details and let them save a custom name and picture
 //   a picture that cannot be opened is explained, and the old one is kept
+//   keyboard focus goes to the name when editing starts, and to the heading
+//   when it ends
 //   summarize completed sessions using the same session log as Insights
 
 import { useAuth0 } from '@auth0/auth0-react'
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react'
 import { DEFAULT_PROFILE_PICTURE } from '../../models/user'
 import useProfile from '../hooks/useProfile'
 import useSaveProfile from '../hooks/useSaveProfile'
@@ -27,6 +35,11 @@ function Profile({ now = new Date() }: Props) {
   const sessions = useSessions()
   const [isEditing, setIsEditing] = useState(false)
   const [hasSaved, setHasSaved] = useState(false)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const nameRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (isEditing) nameRef.current?.focus()
+  }, [isEditing])
   useEffect(() => {
     if (!hasSaved) return
     const timeout = window.setTimeout(() => setHasSaved(false), 3000)
@@ -64,6 +77,11 @@ function Profile({ now = new Date() }: Props) {
     setIsEditing(true)
   }
 
+  function handleClose() {
+    setIsEditing(false)
+    headingRef.current?.focus()
+  }
+
   async function handlePictureChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0]
     event.currentTarget.value = ''
@@ -92,7 +110,7 @@ function Profile({ now = new Date() }: Props) {
       },
       {
         onSuccess: () => {
-          setIsEditing(false)
+          handleClose()
           setHasSaved(true)
         },
       },
@@ -101,7 +119,9 @@ function Profile({ now = new Date() }: Props) {
 
   return (
     <section className="profile-page" aria-labelledby="profile-heading">
-      <h1 id="profile-heading">Profile</h1>
+      <h1 id="profile-heading" ref={headingRef} tabIndex={-1}>
+        Profile
+      </h1>
       {!isLoading && isAuthenticated && (
         <>
           <div className="profile-details">
@@ -138,6 +158,7 @@ function Profile({ now = new Date() }: Props) {
               <label>
                 Display name
                 <input
+                  ref={nameRef}
                   name="display_name"
                   maxLength={80}
                   defaultValue={profile.data?.display_name ?? ''}
@@ -182,7 +203,7 @@ function Profile({ now = new Date() }: Props) {
                 <button
                   type="button"
                   className="quiet"
-                  onClick={() => setIsEditing(false)}
+                  onClick={handleClose}
                   disabled={isSaving}
                 >
                   Cancel

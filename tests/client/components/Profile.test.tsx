@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// it.fails marks a bug: the test says what should happen, and turns red once
-// the bug is fixed, so the ".fails" can be removed.
 
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -163,25 +161,27 @@ describe('editing', () => {
     expect(saves()).toHaveLength(1)
   })
 
-  // BUG: the button that had focus is removed, so focus falls to the page
-  it.fails('moves keyboard focus into the form', async () => {
+  it('moves keyboard focus to the name', async () => {
     const { show, user } = setup()
     show()
     await edit(user)
 
-    await waitFor(() => expect(document.body).not.toHaveFocus())
+    expect(screen.getByLabelText('Display name')).toHaveFocus()
   })
 
-  // BUG: as above
-  it.fails('keeps keyboard focus on the page after saving', async () => {
-    const { show, user } = setup()
-    show()
-    await edit(user)
-    await user.click(saveButton())
-    await screen.findByText('Profile saved.')
+  it.each(['Save profile', 'Cancel'])(
+    'moves keyboard focus to the heading after %s',
+    async (name) => {
+      const { show, user } = setup()
+      show()
+      await edit(user)
+      await user.click(screen.getByRole('button', { name }))
 
-    await waitFor(() => expect(document.body).not.toHaveFocus())
-  })
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { name: 'Profile' })).toHaveFocus(),
+      )
+    },
+  )
 })
 
 describe('the picture', () => {
