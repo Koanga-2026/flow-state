@@ -43,6 +43,7 @@ interface Options {
 //   pause        -> pause or resume, and save progress
 //   next focus   -> start another focus interval after a break
 //   finish       -> stop the clock, save with an end time, clear the session
+//                -> deleted somewhere else: clear the session and say so
 //                -> signed in, with some focus: remember it as just finished,
 //                   so it can be rated, until closeFinished
 //
@@ -193,7 +194,14 @@ export default function useActiveSession({ notify, onRestore }: Options) {
       }
       shouldFocusStart.current = true
     } catch (error) {
-      notify(errorMessage(error))
+      if (error instanceof ApiError && error.status === 404) {
+        // Deleted somewhere else, so there is nothing left to finish
+        updateSession(null)
+        shouldFocusStart.current = true
+        notify('That session was deleted, so it could not be saved.')
+      } else {
+        notify(errorMessage(error))
+      }
     } finally {
       setBusy(false)
     }

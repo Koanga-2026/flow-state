@@ -229,9 +229,7 @@ describe('finishing a session', () => {
     expect(saves().slice(before)).toEqual([{ rating: 5 }])
   })
 
-  // BUG: every Finish is answered "Session not found", with no way out but a
-  // reload
-  it.fails('leaves the timer when it was deleted somewhere else', async () => {
+  it('leaves the timer when it was deleted somewhere else', async () => {
     const { user, remove, fail } = await restoreSession()
     remove(7)
     fail('PATCH', { status: 404, body: { message: 'Session not found' } })
@@ -241,6 +239,9 @@ describe('finishing a session', () => {
     await waitFor(() =>
       expect(screen.queryByRole('timer')).not.toBeInTheDocument(),
     )
+    expect(screen.getByText(/That session was deleted/)).toBeInTheDocument()
+    expect(button(START_BUTTON)).toHaveFocus()
+    expect(isSavedForReload()).toBe(false)
   })
 })
 
