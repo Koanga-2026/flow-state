@@ -2,7 +2,7 @@
 //   list the themes and the longest allowed focus and break lengths
 //   isNatureTheme -> true for the themes that play a nature sound
 //   SessionData   -> what the client sends to start a session
-//   Session       -> a saved row from the database (adds id, owner, flow,
+//   Session       -> a saved row from the database (adds id, owner, flow name,
 //                    rating, progress, times)
 //   SessionUpdate -> the fields a PATCH is allowed to change
 //   both the client and the server import these, so they always agree
@@ -29,13 +29,15 @@ export interface SessionData {
   theme: Theme
   image_url?: string | null
   audio_url?: string | null
+  flow_id?: number | null // the flow it was started from
 }
 
 // A session as saved in the database
 export interface Session extends SessionData {
   id: number
   user_id: string // the Auth0 id of the person who owns it
-  flow_id: number | null // the flow it was started from
+  flow_id: number | null // null once the flow is deleted
+  flow_name: string | null // the flow's name when the session started
   rating: number | null // 1 to 5, given once it is finished
   image_url: string | null
   audio_url: string | null

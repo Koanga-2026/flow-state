@@ -80,7 +80,7 @@ restarts.
 | ------ | ----------------------- | ----------------------------------------------------------------------------------------- | ------------------ |
 | GET    | `/api/v1/sessions`      |                                                                                           | 200, newest first  |
 | GET    | `/api/v1/sessions/:id`  |                                                                                           | 200 or 404         |
-| POST   | `/api/v1/sessions`      | `focus_minutes`, `break_minutes`, `theme?`, `image_url?`, `audio_url?`                    | 201 with session   |
+| POST   | `/api/v1/sessions`      | `focus_minutes`, `break_minutes`, `theme?`, `image_url?`, `audio_url?`, `flow_id?`        | 201 with session   |
 | PATCH  | `/api/v1/sessions/:id`  | any of `intervals_completed`, `total_focus_seconds`, `ended_at`, `image_url`, `audio_url` | 204 or 404         |
 | DELETE | `/api/v1/sessions/:id`  |                                                                                           | 204 or 404         |
 | GET    | `/api/v1/flows`         |                                                                                           | 200, newest first  |
@@ -95,12 +95,12 @@ reaches your own. Invalid input gets a 400 and server errors a 500, both with a
 
 ## Database
 
-| Table             | What it holds                                                   |
-| ----------------- | --------------------------------------------------------------- |
-| `users`           | One row per Auth0 id, with an optional display name             |
-| `sessions`        | Each focus session, its owner, and optional flow and 1–5 rating |
-| `flows`           | Saved recipes for a session, private unless shared              |
-| `flow_favourites` | Which user favourited which flow, once each                     |
+| Table             | What it holds                                                                    |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `users`           | One row per Auth0 id, with an optional display name                              |
+| `sessions`        | Each focus session, its owner, optional flow (with its name then) and 1–5 rating |
+| `flows`           | Saved recipes for a session, private unless shared                               |
+| `flow_favourites` | Which user favourited which flow, once each                                      |
 
 - A flow's score is the average rating of the sessions started from it.
 - Editing or deleting a flow leaves its past sessions unchanged.

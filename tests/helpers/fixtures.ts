@@ -6,6 +6,7 @@ export function makeSession(overrides: Partial<Session> = {}): Session {
     id: 1,
     user_id: 'auth0|alice',
     flow_id: null,
+    flow_name: null,
     rating: null,
     focus_minutes: 25,
     break_minutes: 5,

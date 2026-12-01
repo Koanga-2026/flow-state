@@ -71,6 +71,27 @@ describe('parseNewSession', () => {
   })
 })
 
+describe('parseNewSession with a flow', () => {
+  const body = { focus_minutes: 25, break_minutes: 5, theme: 'lofi' }
+
+  it('keeps the flow id, and leaves it out when there is none', () => {
+    expect(parseNewSession({ ...body, flow_id: 4 })).toMatchObject({
+      flow_id: 4,
+    })
+    expect(parseNewSession(body)).not.toHaveProperty('flow_id')
+  })
+
+  it('never takes a flow name from the client', () => {
+    expect(
+      parseNewSession({ ...body, flow_id: 4, flow_name: 'Fake' }),
+    ).not.toHaveProperty('flow_name')
+  })
+
+  it.each([0, -1, 1.5, '4', {}])('rejects %j as a flow id', (flow_id) => {
+    expect(parseNewSession({ ...body, flow_id })).toBeNull()
+  })
+})
+
 describe('parseSessionUpdate', () => {
   it('keeps only the fields a PATCH may change', () => {
     expect(
