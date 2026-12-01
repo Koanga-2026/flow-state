@@ -6,6 +6,7 @@
 
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Profiler } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../client/App'
 import { SESSION_STORAGE_KEY } from '../../client/lib/activeSessionStorage'
@@ -304,6 +305,51 @@ describe('time', () => {
     await tick(250)
     return { ...server, view }
   }
+
+  it('shows the whole focus, however long the page was open first', async () => {
+    vi.useFakeTimers()
+    fakeServer()
+    renderWithQuery(<App />)
+    await act(() => vi.advanceTimersByTimeAsync(90_000))
+    fireEvent.click(button(START_BUTTON))
+    await act(() => vi.advanceTimersByTimeAsync(20))
+
+    expect(screen.getByRole('timer')).toHaveTextContent('25:00')
+    expect(document.title).toMatch(/^25:00/)
+  })
+
+  it('does not keep redrawing a page with no timer', async () => {
+    vi.useFakeTimers()
+    fakeServer()
+    let redraws = 0
+    renderWithQuery(
+      <Profiler id="app" onRender={() => redraws++}>
+        <App />
+      </Profiler>,
+    )
+    await tick(2000)
+    const before = redraws
+    await tick(30_000)
+
+    expect(redraws - before).toBeLessThanOrEqual(1)
+  })
+
+  it('moves on to a new week while Insights is left open', async () => {
+    vi.useFakeTimers()
+    const sundayNight = new Date(2026, 10, 29, 23, 58)
+    vi.setSystemTime(sundayNight)
+    const started_at = new Date(2026, 10, 29, 10).toISOString()
+    fakeServer([makeSession({ started_at, total_focus_seconds: 1500 })])
+    window.history.replaceState(null, '', '/#rhythm')
+    renderWithQuery(<App />)
+    await tick(2000)
+    const thisWeek = () =>
+      screen.getByText('Focus this week').closest('.stat-tile')
+    expect(thisWeek()).toHaveTextContent('25 min')
+
+    await act(() => vi.advanceTimersByTimeAsync(3 * MINUTE))
+    expect(thisWeek()).toHaveTextContent('0 min')
+  })
 
   it('carries on to the next interval and adds both up', async () => {
     const { saves } = await begin()
