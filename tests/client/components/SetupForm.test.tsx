@@ -41,7 +41,7 @@ describe('SetupForm', () => {
   it('starts the session with the chosen lengths as numbers', async () => {
     const { props, user } = setup()
 
-    await user.click(screen.getByRole('button', { name: /Begin focus/ }))
+    await user.click(screen.getByRole('button', { name: 'Start' }))
 
     expect(props.onStart).toHaveBeenCalledWith(25, 5)
   })
@@ -58,7 +58,7 @@ describe('SetupForm', () => {
       'aria-pressed',
       'true',
     )
-    await user.click(screen.getByRole('button', { name: /Begin focus/ }))
+    await user.click(screen.getByRole('button', { name: 'Start' }))
     expect(props.onStart).toHaveBeenCalledWith(50, 10)
   })
 
@@ -70,7 +70,7 @@ describe('SetupForm', () => {
     await user.type(screen.getByLabelText(/Focus time/), '40')
     await user.clear(screen.getByLabelText(/Break time/))
     await user.type(screen.getByLabelText(/Break time/), '8')
-    await user.click(screen.getByRole('button', { name: /Begin focus/ }))
+    await user.click(screen.getByRole('button', { name: 'Start' }))
 
     expect(screen.getByLabelText(/Focus time/)).toHaveValue(40)
     expect(screen.getByLabelText(/Break time/)).toHaveValue(8)
@@ -87,7 +87,7 @@ describe('SetupForm', () => {
     await user.click(screen.getByText('Timer settings'))
     await user.clear(screen.getByLabelText(/Focus time/))
     await user.click(screen.getByText('Timer settings'))
-    await user.click(screen.getByRole('button', { name: /Begin focus/ }))
+    await user.click(screen.getByRole('button', { name: 'Start' }))
 
     expect(props.onStart).not.toHaveBeenCalled()
     expect(screen.getByLabelText(/Focus time/)).toBeVisible()
@@ -104,7 +104,7 @@ describe('SetupForm', () => {
   it('locks every control while disabled', () => {
     setup({ isDisabled: true })
 
-    expect(screen.getByRole('button', { name: /Begin focus/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
     expect(screen.getByLabelText(/Focus time/)).toBeDisabled()
   })
 })

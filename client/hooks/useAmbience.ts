@@ -1,7 +1,7 @@
 // Pseudocode:
 //   lofi -> no nature sound, nothing to fetch
 //   any other theme -> fetch its nature sound's link as soon as the theme is
-//   picked, so it is ready before "Begin focus" is clicked (browsers only
+//   picked, so it is ready before "Start" is clicked (browsers only
 //   let audio start inside the click, so there is no time to fetch then)
 //   -> keep the link for the whole visit; undefined until it arrives
 

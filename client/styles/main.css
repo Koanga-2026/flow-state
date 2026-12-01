@@ -57,9 +57,6 @@ summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 5px;
 }
-button {
-  border: 0;
-}
 a {
   color: inherit;
   text-decoration: none;
@@ -103,15 +100,8 @@ header {
   color: #aabdb6;
 }
 .quiet {
-  color: #d7e1d9;
-  border: 1px solid #ffffff29;
-  background: #ffffff05;
-  border-radius: 30px;
   padding: 12px 20px;
   font-size: 14px;
-}
-.quiet:hover {
-  background: #ffffff10;
 }
 .auth,
 .auth-user {
@@ -225,14 +215,7 @@ legend {
 .scene {
   flex: 1;
   padding: 7px 7px 10px;
-  border-radius: 9px;
-  background: transparent;
-  color: #a9bcb1;
   font-size: 12px;
-}
-.scene.selected {
-  color: var(--accent);
-  background: #d6e7ac09;
 }
 .swatch {
   display: block;
@@ -248,16 +231,9 @@ legend {
   background: linear-gradient(155deg, #c19a8b, #70576e 55%, #39384e 56%);
 }
 .primary {
-  background: var(--accent);
-  color: #233229;
-  border-radius: 8px;
   font-size: 14px;
   font-weight: 700;
   padding: 17px 24px;
-  transition: filter 0.2s;
-}
-.primary:hover {
-  filter: brightness(1.07);
 }
 .setup .primary {
   display: flex;
@@ -431,9 +407,6 @@ legend {
   text-align: right;
 }
 .delete {
-  background: transparent;
-  color: #ff9b9b99;
-  border-radius: 6px;
   padding: 10px;
   min-width: 44px;
   min-height: 44px;
@@ -642,16 +615,9 @@ footer {
 .session-action {
   width: 180px;
   min-height: 52px;
-  border-radius: 8px;
-  background: var(--accent);
-  color: #233229;
   font-size: 14px;
   font-weight: 700;
   padding: 16px 20px;
-}
-.session-action:hover {
-  background: var(--accent);
-  filter: brightness(1.07);
 }
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -791,15 +757,7 @@ footer {
   flex: 1;
   min-width: 0;
   padding: 12px 6px;
-  background: #0d151d;
-  border-radius: 8px;
-  color: #b9c9c1;
   font-size: 13px;
-}
-.preset[aria-pressed='true'] {
-  box-shadow: 0 0 0 1px var(--accent);
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, #0d151d);
 }
 .preset small {
   display: block;
