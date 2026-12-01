@@ -78,9 +78,7 @@
   stroke-linejoin: round;
 }
 .app-header .quiet {
-  border-radius: 9px;
   padding: 10px 14px;
-  background: #10151ccb;
 }
 
 #home {
@@ -144,9 +142,6 @@
 }
 .focus-options summary {
   padding: 12px;
-  border-radius: 8px;
-  background: #0d151d;
-  color: var(--accent);
   font-size: 14px;
   cursor: pointer;
 }
@@ -200,19 +195,8 @@
 #setup .scene {
   padding: 0 0 12px;
   overflow: hidden;
-  border-radius: 8px;
-  background: #0d151d;
-  color: var(--secondary-text);
   font-size: 16px;
   font-weight: 600;
-}
-#setup .scene:is(:hover, .selected) {
-  background: color-mix(in srgb, var(--accent) 16%, #0d151d);
-  color: var(--accent);
-}
-/* A tint alone is too faint to show which theme is chosen */
-#setup .scene.selected {
-  box-shadow: 0 0 0 1px var(--accent);
 }
 #setup .swatch {
   height: clamp(78px, 13svh, 136px);
@@ -223,9 +207,11 @@
     var(--sky);
 }
 #setup #start {
-  min-height: 68px;
-  border-radius: 12px;
-  font-size: 19px;
+  width: min(100%, 184px);
+  min-height: 74px;
+  margin-inline: auto;
+  font-size: 20px;
+  font-weight: 600;
 }
 
 .activity-page {
@@ -280,6 +266,11 @@
   border: 1px solid #ffffff30;
   border-radius: 14px;
   background: #0b111bd4;
+}
+.session[data-phase='focus'] .session-controls {
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 .session-controls #finish,
 #break-actions #break-finish {
