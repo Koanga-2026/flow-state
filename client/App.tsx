@@ -175,6 +175,7 @@ function App() {
             session={active.session}
             now={active.now}
             isBusy={active.isBusy}
+            isSoundOn={music.isSoundOn}
             onPause={() => {
               music.resumeFromClick()
               active.pause()

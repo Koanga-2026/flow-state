@@ -34,7 +34,8 @@ function playbackMessage(error: unknown): string {
 //   - Browsers only allow audio to start from a click, so the start,
 //     next-focus and resume buttons call playFromClick directly. That click
 //     also readies the break player, so the break can start on its own.
-//   - If music cannot play, turn sound off and say why.
+//   - If music cannot play, turn sound off and say why. The next of those
+//     clicks turns it on again.
 export default function useSessionMusic(
   session: ActiveSession | null,
   notify: Notify,
@@ -163,6 +164,7 @@ export default function useSessionMusic(
   }
 
   return {
+    isSoundOn,
     startFresh,
     playNextFocus,
     resumeFromClick: () => {

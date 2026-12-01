@@ -3,9 +3,6 @@
 //   run the real app through the life of a session, including the parts that
 //   go wrong: failed saves, reloads, sleeping tabs, blocked storage
 //   -> check what the person sees, and what is saved for them
-//
-// it.fails marks a bug: the test says what should happen, and turns red once
-// the bug is fixed, so the ".fails" can be removed.
 
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
