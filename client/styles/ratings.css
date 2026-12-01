@@ -11,26 +11,15 @@
   gap: 8px;
   width: min(620px, 100%);
   margin: 48px auto 0;
-  padding: 8px;
-  border: 1px solid #ffffff30;
-  border-radius: 14px;
-  background: #0b111bd4;
 }
 .rate-session .preset {
   min-height: 52px;
-  color: #f2f6f8;
   font-size: 14px;
   font-weight: 700;
-}
-.rate-session .preset:enabled:hover {
-  background: color-mix(in srgb, var(--accent) 16%, #0d151d);
-  color: var(--accent);
 }
 .rate-session .rate-skip {
   min-height: 44px;
   margin-top: 16px;
-  border-radius: 9px;
-  background: #10151ccb;
 }
 
 .row-rating {

@@ -10,6 +10,7 @@ import { Auth0Provider } from '@auth0/auth0-react'
 import App from './App'
 import './styles/main.css'
 import './styles/workspace.css'
+import './styles/buttons.css'
 
 const queryClient = new QueryClient()
 

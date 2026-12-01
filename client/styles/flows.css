@@ -25,12 +25,6 @@
   align-items: center;
   gap: 4px;
 }
-/* The same shape as Sign out in the header */
-.flows .flow-actions .quiet,
-.flows .flow-form .flow-cancel {
-  border-radius: 9px;
-  background: #10151ccb;
-}
 .flows .flow-actions .quiet {
   min-height: 44px;
   padding: 8px 16px;
@@ -43,9 +37,6 @@
   place-items: center;
   min-width: 44px;
   min-height: 44px;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--secondary-text);
 }
 .flow-edit:enabled:is(:hover, :focus-visible) {
   color: var(--accent);
@@ -90,18 +81,8 @@
 .flows .flow-form .scene {
   padding: 0 0 12px;
   overflow: hidden;
-  border-radius: 8px;
-  background: #0d151d;
-  color: var(--secondary-text);
   font-size: 16px;
   font-weight: 600;
-}
-.flows .flow-form .scene:is(:hover, .selected) {
-  background: color-mix(in srgb, var(--accent) 16%, #0d151d);
-  color: var(--accent);
-}
-.flows .flow-form .scene.selected {
-  box-shadow: 0 0 0 1px var(--accent);
 }
 .flows .flow-form .swatch {
   height: 78px;
@@ -113,7 +94,6 @@
 }
 .flows .flow-form .primary {
   min-height: 56px;
-  border-radius: 12px;
   font-size: 16px;
 }
 .flows .flow-form .flow-cancel {
@@ -147,9 +127,6 @@
   place-items: center;
   min-height: 44px;
   padding: 0 8px;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--accent);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -164,10 +141,6 @@
   height: 1px;
   opacity: 0;
 }
-.setup .media-choose:hover,
-.media-remove:hover {
-  background: #ffffff10;
-}
 .media-choose:has(:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -175,9 +148,6 @@
 .media-choose:has(:disabled) {
   opacity: 0.6;
   cursor: wait;
-}
-.media-remove {
-  color: var(--secondary-text);
 }
 .media-error {
   margin-top: 8px;
@@ -194,11 +164,6 @@
 .session-art[data-phase][data-own-image] {
   background-image:
     radial-gradient(ellipse at center, #080e16a8, #080e16d9), var(--scene-image);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .flow-edit {
-    transition: color 700ms ease;
-  }
 }
 @media (max-width: 650px) {
   .flows .flow-form .themes {

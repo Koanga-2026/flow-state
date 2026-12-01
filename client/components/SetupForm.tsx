@@ -86,7 +86,7 @@ function SetupForm({ theme, isDisabled, onThemeChange, onStart }: Props) {
         id="start"
         disabled={isDisabled}
       >
-        Begin focus
+        Start
       </button>
     </form>
   )
