@@ -68,7 +68,7 @@
 .workspace-nav a[aria-current='page'] {
   color: var(--accent);
 }
-/* Words on wide screens; phones swap in icons (see the 850px rule below) */
+/* Mobile shows icons, while desktop shows labels. */
 .nav-icon {
   display: none;
   fill: none;
@@ -289,32 +289,33 @@
     padding-block: 12px;
   }
   .app-shell[data-session-active='false'] {
-    --bottom-nav-height: calc(62px + env(safe-area-inset-bottom, 0px));
+    --bottom-nav-height: calc(94px + env(safe-area-inset-bottom, 0px));
     padding-bottom: var(--bottom-nav-height);
   }
   .workspace-nav {
     position: fixed;
     z-index: 4;
-    inset: auto 0 0;
+    inset: auto max(12px, env(safe-area-inset-right, 0px))
+      calc(10px + env(safe-area-inset-bottom, 0px))
+      max(12px, env(safe-area-inset-left, 0px));
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
-    min-height: var(--bottom-nav-height);
-    padding: 6px max(12px, env(safe-area-inset-right, 0px))
-      calc(6px + env(safe-area-inset-bottom, 0px))
-      max(12px, env(safe-area-inset-left, 0px));
-    border-top: 1px solid var(--panel-edge);
-    background: #0b111bef;
-    backdrop-filter: blur(12px);
+    max-width: 440px;
+    margin-inline: auto;
+    padding: 6px;
+    border: 1px solid #ffffff26;
+    border-radius: 24px;
+    background: linear-gradient(165deg, #202933ed, #101820dc);
+    box-shadow: 0 8px 22px #080e1640;
+    backdrop-filter: blur(16px);
   }
   .workspace-nav a {
-    justify-items: center;
-    border-radius: 8px;
+    place-items: center;
+    min-height: 60px;
+    border-radius: 17px;
+    color: #d8e0e8;
   }
-  .nav-icon {
-    display: block;
-  }
-  /* Hidden from view only: screen readers still say the tab's name */
   .nav-label {
     position: absolute;
     width: 1px;
@@ -323,8 +324,23 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .workspace-nav a[aria-current='page'] {
-    background: color-mix(in srgb, var(--accent) 13%, transparent);
+  .nav-icon {
+    display: block;
+    width: 36px;
+    height: 36px;
+    padding: 4px;
+    border-radius: 50%;
+  }
+  .workspace-nav a:is(:hover, [aria-current='page']) {
+    color: #fff;
+  }
+  .workspace-nav a[aria-current='page'] .nav-icon {
+    background: color-mix(in srgb, var(--accent) 24%, #202933);
+    color: var(--accent);
+  }
+  .workspace-nav a:focus-visible {
+    outline-color: #d8e0e8;
+    outline-offset: -2px;
   }
   .app-shell[data-session-active='false'] #toast {
     bottom: calc(var(--bottom-nav-height) + 12px);
