@@ -255,8 +255,7 @@ describe('the picture', () => {
     expect(saves()).toHaveLength(1)
   })
 
-  // BUG: Save stays disabled, and the default picture has no Remove button
-  it.fails('that failed does not stop a new name being saved', async () => {
+  it('that failed does not stop a new name being saved', async () => {
     vi.mocked(prepareProfilePicture).mockRejectedValue(
       new Error('Could not open that image.'),
     )
@@ -268,7 +267,8 @@ describe('the picture', () => {
     await user.type(screen.getByLabelText('Display name'), ' Lee')
     await user.click(saveButton())
 
-    await waitFor(() => expect(saves()).toHaveLength(1))
+    await screen.findByText('Profile saved.')
+    expect(saves()).toEqual([{ display_name: 'Alice Lee', picture_url: '' }])
   })
 })
 

@@ -1,5 +1,6 @@
 // Pseudocode:
 //   show the signed-in user's details and let them save a custom name and picture
+//   a picture that cannot be opened is explained, and the old one is kept
 //   summarize completed sessions using the same session log as Insights
 
 import { useAuth0 } from '@auth0/auth0-react'
@@ -82,7 +83,7 @@ function Profile({ now = new Date() }: Props) {
 
   function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (isSaving || pictureError) return
+    if (isSaving) return
     const form = new FormData(event.currentTarget)
     saveProfile.mutate(
       {
@@ -175,7 +176,7 @@ function Profile({ now = new Date() }: Props) {
                 <p role="alert">{saveProfile.error.message}</p>
               )}
               <div className="profile-actions">
-                <button className="quiet" disabled={isSaving || !!pictureError}>
+                <button className="quiet" disabled={isSaving}>
                   {saveProfile.isPending ? 'Saving…' : 'Save profile'}
                 </button>
                 <button
