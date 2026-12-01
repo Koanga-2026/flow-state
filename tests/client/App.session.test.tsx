@@ -459,17 +459,44 @@ describe('opening the app again', () => {
     expect(button('Resume session')).toBeInTheDocument()
   })
 
-  // BUG: the server answers "not found", as it is not theirs, which is taken
-  // to mean it was deleted
-  it.fails("keeps one person's session when another signs in", async () => {
-    saveForReload()
-    const { fail } = fakeServer()
-    fail('GET', { status: 404, body: { message: 'Session not found' } })
-    signIn('bob-token', 'auth0|bob')
-    renderWithQuery(<App />)
+  // Alice starts a session, and leaves without finishing it
+  async function leaveRunning() {
+    const server = fakeServer()
+    const user = userEvent.setup()
+    const { unmount } = renderWithQuery(<App />)
+    await user.click(await screen.findByRole('button', { name: START_BUTTON }))
+    await screen.findByRole('timer')
+    unmount()
+    return { ...server, user }
+  }
 
+  it("keeps one person's session when another signs in", async () => {
+    const { fetchMock } = await leaveRunning()
+    const calls = fetchMock.mock.calls.length
+    signIn('bob-token', 'auth0|bob')
+    const { unmount } = renderWithQuery(<App />)
     await waitFor(() => expect(button(START_BUTTON)).toBeEnabled())
-    expect(isSavedForReload()).toBe(true)
+    expect(fetchMock.mock.calls.slice(calls).map(([url]) => url)).not.toContain(
+      '/api/v1/sessions/99',
+    )
+    unmount()
+
+    signIn()
+    renderWithQuery(<App />)
+    expect(await screen.findByRole('timer')).toBeInTheDocument()
+  })
+
+  it("keeps one person's session through a guest's", async () => {
+    const { user } = await leaveRunning()
+    resetAuth()
+    const { unmount } = renderWithQuery(<App />)
+    await user.click(button(START_BUTTON))
+    await user.click(button('Finish session'))
+    unmount()
+
+    signIn()
+    renderWithQuery(<App />)
+    expect(await screen.findByRole('timer')).toBeInTheDocument()
   })
 })
 

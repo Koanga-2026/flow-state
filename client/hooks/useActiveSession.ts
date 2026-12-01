@@ -34,7 +34,7 @@ interface Options {
 // Pseudocode:
 //   on page load -> wait until Auth0 knows whether someone is signed in
 //                -> guest: nothing to restore (their timer is never saved)
-//                -> signed in: look for a session saved in localStorage,
+//                -> signed in: look for their session in localStorage,
 //                   and if the server says it is still unfinished, restore it
 //   every tick   -> if the current phase has ended, move to the next phase
 //                   and save progress
@@ -60,19 +60,19 @@ export default function useActiveSession({ notify, onRestore }: Options) {
   const shouldFocusStart = useRef(false)
   const addSession = useAddSession()
   const saveProgress = useSaveProgress()
-  const { getToken, isReady, isSignedIn } = useAccessToken()
+  const { getToken, isReady, isSignedIn, userId } = useAccessToken()
 
   const updateSession = useCallback(
     (next: ActiveSession | null) => {
       sessionRef.current = next
       setSession(next)
       try {
-        storeActiveSession(next?.id === GUEST_SESSION_ID ? null : next)
+        storeActiveSession(next?.id === GUEST_SESSION_ID ? null : next, userId)
       } catch {
         notify('Session recovery is unavailable in this browser.')
       }
     },
-    [notify],
+    [notify, userId],
   )
 
   function setBusy(value: boolean) {
@@ -86,7 +86,7 @@ export default function useActiveSession({ notify, onRestore }: Options) {
     if (!isReady) return
     let isCancelled = false
     async function restore() {
-      const saved = loadActiveSession()
+      const saved = loadActiveSession(userId)
       try {
         // A guest has nothing saved to restore. Leave any signed-in session
         // in storage alone, so it comes back if they sign in again.
@@ -116,7 +116,7 @@ export default function useActiveSession({ notify, onRestore }: Options) {
     return () => {
       isCancelled = true
     }
-  }, [notify, onRestore, updateSession, getToken, isReady, isSignedIn])
+  }, [notify, onRestore, updateSession, getToken, isReady, isSignedIn, userId])
 
   const { now, setNow } = useClock((timestamp) => {
     const current = sessionRef.current
