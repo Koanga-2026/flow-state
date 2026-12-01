@@ -57,9 +57,11 @@ function SessionTimer({
         {getAnnouncement(session)}
       </span>
       <div className={session.phase === 'ready' ? 'session-copy' : 'sr-only'}>
-        <div className="eyebrow" id="phase-label">
-          {copy.label}
-        </div>
+        {copy.label && (
+          <div className="eyebrow" id="phase-label">
+            {copy.label}
+          </div>
+        )}
         <h1 id="session-title">{copy.title}</h1>
         <p id="session-subtitle">{copy.subtitle}</p>
       </div>
