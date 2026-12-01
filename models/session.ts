@@ -1,7 +1,6 @@
 // Pseudocode:
 //   list the themes, the longest allowed focus and break lengths, and the
 //   highest rating
-//   isNatureTheme -> true for the themes that play a nature sound
 //   SessionData   -> what the client sends to start a session
 //   Session       -> a saved row from the database (adds id, owner, flow name,
 //                    rating, progress, times)
@@ -11,13 +10,6 @@
 // Lofi comes first: it is the default atmosphere
 export const THEMES = ['lofi', 'forest', 'ocean', 'dusk'] as const
 export type Theme = (typeof THEMES)[number]
-
-// Every theme except lofi plays a nature sound instead of music
-export type NatureTheme = Exclude<Theme, 'lofi'>
-
-export function isNatureTheme(theme: string): theme is NatureTheme {
-  return theme !== 'lofi' && (THEMES as readonly string[]).includes(theme)
-}
 
 // Limits shared by the start form and the API validation
 export const MAX_FOCUS_MINUTES = 180

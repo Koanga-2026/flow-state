@@ -162,9 +162,10 @@ it's the full reference. The short version:
 6. Before deploying auth: add the live URL to Auth0's callback, logout and web
    origin settings, and set the three `VITE_AUTH0_…` variables in Render
    before the build.
-7. Music is hosted in the R2 bucket `flowstate-media`. `VITE_FOCUS_TRACK_URL`
-   and `VITE_BREAK_TRACK_URL` are baked in at build time, so changing them
-   needs a rebuild. Ask the team for the URLs.
+7. Break music is hosted in the R2 bucket `flowstate-media`.
+   `VITE_BREAK_TRACK_URL` is baked in at build time, so changing it needs a
+   rebuild. Ask the team for the URL. Focus music is generated in the
+   browser (`client/lib/focusMusic.ts`), so it has no file.
 
 ## Current state (check before relying on it)
 

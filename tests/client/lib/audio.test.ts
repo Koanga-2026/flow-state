@@ -1,17 +1,55 @@
 import { afterEach, beforeEach, test, vi } from 'vitest'
 import assert from 'node:assert/strict'
 import { SessionAudio } from '../../../client/lib/audio'
+import { fakeAudioContext } from '../../helpers/fakeAudioContext'
 
-const FOCUS_URL = 'https://media.example.test/focus-lofi.m4a'
 const BREAK_URL = 'https://media.example.test/break-meditation.mp3'
 
+// Every new Audio() is recorded, so tests can tell the two players apart
+class FakeAudio {
+  static made: FakeAudio[] = []
+  src = ''
+  loop = false
+  preload = ''
+  controls = true
+  volume = 1
+  paused = true
+  currentTime = 0
+  error: null | { code: number } = null
+  calls = 0
+  constructor() {
+    FakeAudio.made.push(this)
+  }
+  async play() {
+    this.calls++
+    this.paused = false
+  }
+  pause() {
+    this.paused = true
+  }
+  load() {}
+}
+
+// A browser with Web Audio, so focus music can play
+function withWebAudio() {
+  const fake = fakeAudioContext()
+  vi.stubGlobal('window', {
+    AudioContext: function () {
+      return fake.context
+    },
+  })
+  return fake
+}
+
 beforeEach(() => {
-  vi.stubEnv('VITE_FOCUS_TRACK_URL', FOCUS_URL)
+  FakeAudio.made = []
   vi.stubEnv('VITE_BREAK_TRACK_URL', BREAK_URL)
 })
 
 afterEach(() => {
   vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 test('overlapping requests share playback and failed media reloads on retry', async () => {
@@ -30,113 +68,53 @@ test('overlapping requests share playback and failed media reloads on retry', as
   vi.stubGlobal('Audio', function () {
     return player
   })
-  try {
-    const audio = new SessionAudio()
-    const first = audio.playFocus()
-    const second = audio.playFocus()
-    assert.equal(first, second)
-    assert.equal(player.play.mock.calls.length, 1)
-    finish()
-    await first
-    player.error = { code: 4 }
-    const retry = audio.playFocus()
-    assert.equal(player.load.mock.calls.length, 1)
-    assert.equal(player.play.mock.calls.length, 2)
-    finish()
-    await retry
-  } finally {
-    vi.unstubAllGlobals()
-  }
+  const audio = new SessionAudio()
+  const first = audio.playBreak()
+  const second = audio.playBreak()
+  assert.equal(first, second)
+  assert.equal(player.play.mock.calls.length, 1)
+  finish()
+  await first
+  player.error = { code: 4 }
+  const retry = audio.playBreak()
+  assert.equal(player.load.mock.calls.length, 1)
+  assert.equal(player.play.mock.calls.length, 2)
+  finish()
+  await retry
 })
 
-test('music starts immediately, reuses an authorised player, and resumes without restarting', async () => {
-  const players: FakeAudio[] = []
-  class FakeAudio {
-    src = ''
-    loop = false
-    preload = ''
-    volume = 1
-    paused = true
-    currentTime = 0
-    calls = 0
-    constructor() {
-      players.push(this)
-    }
-    async play() {
-      this.calls++
-      this.paused = false
-    }
-    pause() {
-      this.paused = true
-    }
-  }
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'Audio')
-  Object.defineProperty(globalThis, 'Audio', {
-    configurable: true,
-    value: FakeAudio,
-  })
-  try {
-    const audio = new SessionAudio()
-    const started = audio.playFocus()
-    assert.equal(
-      players[0].calls,
-      1,
-      'play is called synchronously within the click',
-    )
-    await started
-    assert.equal(players[0].src, FOCUS_URL)
-    audio.setFocusTimeRemaining(30)
-    assert.equal(players[0].volume, 0.5, 'normal volume before the fade')
-    audio.setFocusTimeRemaining(20)
-    assert.equal(players[0].volume, 0.5)
-    audio.setFocusTimeRemaining(10)
-    assert.equal(
-      players[0].volume,
-      0.25,
-      'half volume halfway through the fade',
-    )
-    await audio.playFocus()
-    assert.equal(
-      players[0].volume,
-      0.25,
-      'repeated playback preserves the fade',
-    )
-    audio.setFocusTimeRemaining(0)
-    assert.equal(players[0].volume, 0, 'focus reaches silence at its deadline')
-    players[0].currentTime = 42
-    await audio.playFocus()
-    assert.equal(
-      players[0].calls,
-      1,
-      'React updates do not interrupt active playback',
-    )
-    audio.stop()
-    assert.equal(players[0].paused, true)
-    await audio.playFocus()
-    assert.equal(players[0].currentTime, 42)
-    assert.equal(
-      players[0].volume,
-      0,
-      'resume preserves the current fade level',
-    )
-    await audio.playBreak()
-    assert.equal(players[0].volume, 0.5, 'break music starts at normal volume')
-    assert.equal(
-      players.length,
-      1,
-      'breaks reuse the player enabled by the user gesture',
-    )
-    assert.equal(players[0].src, BREAK_URL)
-    assert.equal(players[0].loop, true)
-    audio.resetTracks()
-    assert.equal(players[0].currentTime, 0)
-    assert.equal(players[0].paused, true)
-    await audio.playFocus()
-    assert.equal(players[0].volume, 0.5, 'a new session restores normal volume')
-  } finally {
-    if (original) Object.defineProperty(globalThis, 'Audio', original)
-    else Reflect.deleteProperty(globalThis, 'Audio')
-  }
+test('break music starts within the click, reuses its player, and resumes without restarting', async () => {
+  vi.stubGlobal('Audio', FakeAudio)
+  const audio = new SessionAudio()
+
+  const started = audio.playBreak()
+  const [player] = FakeAudio.made
+  assert.equal(player.calls, 1, 'play is called synchronously within the click')
+  await started
+  assert.equal(player.src, BREAK_URL)
+  assert.equal(player.loop, true)
+  assert.equal(player.volume, 0.5)
+
+  player.currentTime = 42
+  await audio.playBreak()
+  assert.equal(
+    player.calls,
+    1,
+    'React updates do not interrupt active playback',
+  )
+  audio.stop()
+  assert.equal(player.paused, true)
+  await audio.playBreak()
+  assert.equal(player.currentTime, 42, 'resuming continues where it left off')
+  assert.equal(
+    FakeAudio.made.length,
+    1,
+    'the player enabled by the click is reused',
+  )
+
+  audio.resetTracks()
+  assert.equal(player.currentTime, 0)
+  assert.equal(player.paused, true)
 })
 
 test('a cancelled play request is ignored, other errors are passed on', async () => {
@@ -150,27 +128,18 @@ test('a cancelled play request is ignored, other errors are passed on', async ()
     }
     pause() {}
   }
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'Audio')
-  Object.defineProperty(globalThis, 'Audio', {
-    configurable: true,
-    value: FailingAudio,
-  })
-  try {
-    const audio = new SessionAudio()
-    await audio.playFocus()
-    failure = new Error('NotAllowedError')
-    await assert.rejects(audio.playBreak(), /NotAllowedError/)
-  } finally {
-    if (original) Object.defineProperty(globalThis, 'Audio', original)
-    else Reflect.deleteProperty(globalThis, 'Audio')
-  }
+  vi.stubGlobal('Audio', FailingAudio)
+  const audio = new SessionAudio()
+  await audio.playBreak()
+  failure = new Error('NotAllowedError')
+  await assert.rejects(audio.playBreak(), /NotAllowedError/)
 })
 
-test('music stays silent when no track URL is set', async () => {
-  vi.stubEnv('VITE_FOCUS_TRACK_URL', '')
-  const audio = new SessionAudio()
-  await audio.playFocus()
-  assert.equal(audio['player'], undefined, 'no player is created')
+test('break music stays silent when no track URL is set', async () => {
+  vi.stubEnv('VITE_BREAK_TRACK_URL', '')
+  vi.stubGlobal('Audio', FakeAudio)
+  await new SessionAudio().playBreak()
+  assert.equal(FakeAudio.made.length, 0, 'no player is created')
 })
 
 test('chime does nothing when the browser has no Web Audio', () => {
@@ -256,105 +225,80 @@ test('recorded breathing follows the 16-second square and resumes at the guide o
   }
 })
 
-test('each atmosphere plays only its own focus sound', async () => {
-  const RAIN_URL = 'https://cdn.example.test/rain.mp3'
-  const player = {
-    src: '',
-    paused: true,
-    error: null,
-    volume: 1,
-    play: vi.fn(async () => {
-      player.paused = false
-    }),
-    pause: vi.fn(() => {
-      player.paused = true
-    }),
-  }
-  vi.stubGlobal('Audio', function () {
-    return player
-  })
-  // Web Audio only makes the chime and ticks, so focus should never open it
-  const openAudioContext = vi.fn()
-  vi.stubGlobal('window', {
-    AudioContext: class {
-      constructor() {
-        openAudioContext()
-      }
-      resume = async () => {}
-    },
-  })
-  try {
-    const audio = new SessionAudio()
+test('focus plays the generated music and sound effect, and breaks switch to break music', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('Audio', FakeAudio)
+  const { gains, oscillators, noises } = withWebAudio()
+  const audio = new SessionAudio()
 
-    audio.setAtmosphere('forest', RAIN_URL)
-    await audio.playFocus()
-    assert.equal(player.src, RAIN_URL, 'forest plays rain, not lofi')
-    assert.equal(player.volume, 0.85, 'forest plays a little below full volume')
-    audio.setFocusTimeRemaining(10)
-    assert.equal(player.volume, 0.425, 'forest still fades at the end of focus')
-    audio.setFocusTimeRemaining(1500)
+  audio.setAtmosphere('forest')
+  await audio.playFocus()
+  assert.equal(FakeAudio.made.length, 0, 'no recording is needed for focus')
+  assert.ok(oscillators.length > 0, 'the music is playing')
+  assert.ok(
+    noises.some((noise) => noise.loop),
+    'the rain is playing',
+  )
 
-    await audio.playBreak()
-    assert.equal(player.src, BREAK_URL, 'breaks are the same for every theme')
+  audio.setFocusTimeRemaining(10)
+  const master = gains[0]
+  assert.equal(
+    master.gain.setTargetAtTime.mock.lastCall?.[0],
+    0.4,
+    'music and sound effect fade together at the end of focus',
+  )
+  audio.setFocusTimeRemaining(1500)
 
-    audio.stop()
-    audio.setAtmosphere('lofi')
-    await audio.playFocus()
-    assert.equal(player.src, FOCUS_URL, 'lofi plays the lofi track')
-    assert.equal(player.volume, 0.5, 'music stays under the full volume')
-    assert.equal(openAudioContext.mock.calls.length, 0, 'and nothing under it')
-  } finally {
-    vi.unstubAllGlobals()
-  }
+  await audio.playBreak()
+  assert.deepEqual(
+    master.gain.linearRampToValueAtTime.mock.lastCall,
+    [0, 1],
+    'focus fades out over one second',
+  )
+  const [music] = FakeAudio.made
+  assert.equal(music.src, BREAK_URL, 'breaks are the same for every theme')
+
+  await audio.playFocus()
+  assert.equal(music.paused, true, 'break music does not run on into focus')
 })
 
-test('a nature theme whose sound has not arrived stays quiet', async () => {
-  const player = {
-    src: '',
-    paused: false,
-    error: null,
-    play: vi.fn(async () => {}),
-    pause: vi.fn(),
-  }
-  vi.stubGlobal('Audio', function () {
-    return player
+test('focus says why when there is no Web Audio, so sound can be turned off', async () => {
+  vi.stubGlobal('window', {})
+  await assert.rejects(new SessionAudio().playFocus(), /Audio is unavailable/)
+})
+
+test('after a reload, focus asks for a click instead of staying silent', async () => {
+  const { context } = withWebAudio()
+  Object.assign(context, { state: 'suspended' })
+  vi.stubGlobal('navigator', { userActivation: { isActive: false } })
+
+  await assert.rejects(new SessionAudio().playFocus(), {
+    name: 'NotAllowedError',
   })
-  try {
-    const audio = new SessionAudio()
-    await audio.playBreak()
-    audio.setAtmosphere('ocean')
-    await audio.playFocus()
-    assert.equal(player.src, BREAK_URL, 'no lofi track as a stand-in')
-    assert.ok(player.pause.mock.calls.length > 0, 'break music does not run on')
-  } finally {
-    vi.unstubAllGlobals()
-  }
 })
 
 test("a flow's own music replaces the focus sound in any theme, on a loop", async () => {
-  const player = {
-    src: '',
-    loop: false,
-    volume: 1,
-    paused: true,
-    play: async () => {},
-    pause: () => {},
-  }
-  vi.stubGlobal('Audio', function () {
-    return player
-  })
+  vi.useFakeTimers()
+  vi.stubGlobal('Audio', FakeAudio)
+  const { oscillators } = withWebAudio()
   const audio = new SessionAudio()
-  audio.setAtmosphere('ocean', 'https://cdn.example/waves.mp3')
+  audio.setAtmosphere('ocean')
   audio.setOwnTrack('https://cdn.example/mine.mp3')
 
   await audio.playFocus()
-  assert.equal(player.src, 'https://cdn.example/mine.mp3')
-  assert.equal(player.loop, true)
-  assert.equal(player.volume, 0.5, 'music volume, not the louder waves one')
+  const [music] = FakeAudio.made
+  assert.equal(music.src, 'https://cdn.example/mine.mp3')
+  assert.equal(music.loop, true)
+  assert.equal(music.volume, 0.5)
+  assert.equal(oscillators.length, 0, 'no generated music')
+  audio.setFocusTimeRemaining(10)
+  assert.equal(music.volume, 0.25, 'own music fades at the end of focus')
+
   await audio.playBreak()
-  assert.equal(player.src, BREAK_URL, 'breaks keep their own music')
+  assert.equal(music.src, BREAK_URL, 'breaks keep their own music')
 
   audio.setOwnTrack(undefined)
   await audio.playFocus()
-  assert.equal(player.src, 'https://cdn.example/waves.mp3')
+  assert.equal(music.paused, true)
+  assert.ok(oscillators.length > 0, 'generated music again')
 })

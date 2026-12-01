@@ -1,17 +1,17 @@
 import { BREATH_CYCLE_SECONDS } from './breathing'
+import { FocusMusic } from './focusMusic'
 
 // Plays the session music and the end-of-interval chime.
 //
 // Pseudocode:
-//   - One <audio> player is reused for the whole visit. Browsers only let
-//     audio start after a click, and reusing the player keeps that
-//     permission for later phases.
-//   - Track URLs come from the VITE_FOCUS_TRACK_URL and
-//     VITE_BREAK_TRACK_URL env vars (the files are hosted on Cloudflare R2).
-//   - Focus depends on the atmosphere: lofi plays only the lofi track; the
-//     nature themes play only their nature sound (rain, waves, crickets).
-//     A flow's own music, if it has some, plays instead of either.
-//     Breaks are the same for all.
+//   - One <audio> player, reused for the whole visit, plays break music or
+//     a flow's own music. Browsers only let audio start after a click, and
+//     reusing the player keeps that permission for later phases.
+//   - Focus plays brain.fm-style music made in the browser, with the
+//     theme's quiet sound effect under it (FocusMusic). A flow's own music,
+//     if it has some, replaces both.
+//   - Breaks play the same music for every theme, from the
+//     VITE_BREAK_TRACK_URL env var (the file is hosted on Cloudflare R2).
 //   - playFocus / playBreak: switch track only if it changed (so resuming
 //     continues where it left off), then play on a loop.
 //   - chime: three short rising notes made with the Web Audio API.
@@ -22,78 +22,30 @@ import { BREATH_CYCLE_SECONDS } from './breathing'
 import type { Theme } from '../../models/session'
 
 const MUSIC_VOLUME = 0.5
-const FOCUS_VOLUMES: Record<Theme, number> = {
-  lofi: MUSIC_VOLUME,
-  forest: 0.85,
-  ocean: 1,
-  dusk: 1,
-}
 const FOCUS_FADE_SECONDS = 20
 
-// Read at play time, not on import, so tests can stub the env vars.
-function trackUrl(track: 'focus' | 'break'): string | undefined {
-  return track === 'focus'
-    ? import.meta.env.VITE_FOCUS_TRACK_URL
-    : import.meta.env.VITE_BREAK_TRACK_URL
+// Read at play time, not on import, so tests can stub the env var.
+function breakTrackUrl(): string | undefined {
+  return import.meta.env.VITE_BREAK_TRACK_URL
 }
 
-export class SessionAudio {
-  private context?: AudioContext
+// One <audio> element that loops whatever it is given
+class LoopingTrack {
   private player?: HTMLAudioElement
-  private track?: 'focus' | 'break'
   private url?: string
-  private theme: Theme = 'lofi'
-  private ambienceUrl?: string
-  private ownTrackUrl?: string
   private pending?: Promise<void>
-  private breath?: AudioBufferSourceNode
-  private breathBuffer?: Promise<AudioBuffer>
-  private breathRequest = 0
-  private breathElapsed: number | null = null
-  private breathClock = 0
-  private breathAnchor = 0
-  private fadeLevel = 1
 
-  getPlayer(): HTMLAudioElement {
-    this.player ??= new Audio()
-    this.player.controls = false
-    return this.player
-  }
-
-  // Set before a session starts, so the click can play the right sound
-  setAtmosphere(theme: Theme, ambienceUrl?: string): void {
-    this.theme = theme
-    this.ambienceUrl = ambienceUrl
-  }
-
-  // Set before a session starts too: a flow's own music, or none
-  setOwnTrack(url?: string): void {
-    this.ownTrackUrl = url
-  }
-
-  private focusVolume(): number {
-    const volume = this.ownTrackUrl ? MUSIC_VOLUME : FOCUS_VOLUMES[this.theme]
-    return volume * this.fadeLevel
-  }
-
-  private urlFor(track: 'focus' | 'break'): string | undefined {
-    if (track === 'focus' && this.ownTrackUrl) return this.ownTrackUrl
-    if (track === 'focus' && this.theme !== 'lofi') return this.ambienceUrl
-    return trackUrl(track)
-  }
-
-  private play(track: 'focus' | 'break'): Promise<void> {
-    const url = this.urlFor(track)
+  play(url: string | undefined, volume: number): Promise<void> {
     if (!url) {
       // Nothing to play (yet), so don't leave the last sound running
-      this.player?.pause()
+      this.pause()
       return Promise.resolve()
     }
-    this.player = this.getPlayer()
+    this.player ??= new Audio()
+    this.player.controls = false
     this.player.loop = true
     this.player.preload = 'metadata'
-    this.player.volume = track === 'focus' ? this.focusVolume() : MUSIC_VOLUME
-    this.track = track
+    this.player.volume = volume
     if (this.url !== url) {
       this.player.src = url
       this.url = url
@@ -119,24 +71,98 @@ export class SessionAudio {
     return playback
   }
 
-  playFocus(): Promise<void> {
-    return this.play('focus')
+  setVolume(volume: number): void {
+    if (this.player) this.player.volume = volume
   }
+
+  pause(): void {
+    this.player?.pause()
+    this.pending = undefined
+  }
+
+  rewind(): void {
+    if (this.player) this.player.currentTime = 0
+  }
+}
+
+export class SessionAudio {
+  private context?: AudioContext
+  private music = new LoopingTrack()
+  private focusMusic?: FocusMusic
+  private phase?: 'focus' | 'break'
+  private theme: Theme = 'lofi'
+  private ownTrackUrl?: string
+  private breath?: AudioBufferSourceNode
+  private breathBuffer?: Promise<AudioBuffer>
+  private breathRequest = 0
+  private breathElapsed: number | null = null
+  private breathClock = 0
+  private breathAnchor = 0
+  private fadeLevel = 1
+
+  // Set before a session starts, so the click can play the right sound
+  setAtmosphere(theme: Theme): void {
+    this.theme = theme
+    this.focusMusic?.setTheme(theme)
+  }
+
+  // Set before a session starts too: a flow's own music, or none
+  setOwnTrack(url?: string): void {
+    this.ownTrackUrl = url
+  }
+
+  playFocus(): Promise<void> {
+    this.phase = 'focus'
+    if (this.ownTrackUrl) {
+      this.focusMusic?.stop()
+      return this.music.play(this.ownTrackUrl, MUSIC_VOLUME * this.fadeLevel)
+    }
+    this.music.pause()
+    return this.startFocusMusic()
+  }
+
   playBreak(): Promise<void> {
-    return this.play('break')
+    this.phase = 'break'
+    this.focusMusic?.stop()
+    return this.music.play(breakTrackUrl(), MUSIC_VOLUME)
+  }
+
+  private startFocusMusic(): Promise<void> {
+    try {
+      const context = this.unlock()
+      // After a page reload there has been no click yet, so the browser
+      // keeps Web Audio paused. Say so, so the person knows to press Resume.
+      if (
+        context.state === 'suspended' &&
+        navigator.userActivation?.isActive === false
+      ) {
+        throw new DOMException('Audio needs a click first', 'NotAllowedError')
+      }
+      this.focusMusic ??= new FocusMusic(context)
+      this.focusMusic.setTheme(this.theme)
+      this.focusMusic.setLevel(this.fadeLevel)
+      this.focusMusic.start()
+      return Promise.resolve()
+    } catch (error) {
+      return Promise.reject(error)
+    }
   }
 
   setFocusTimeRemaining(seconds: number): void {
     const level = Math.max(0, Math.min(1, seconds / FOCUS_FADE_SECONDS))
     this.fadeLevel = level
-    if (this.player && this.track === 'focus')
-      this.player.volume = this.focusVolume()
+    if (this.phase !== 'focus') return
+    if (this.ownTrackUrl) {
+      this.music.setVolume(MUSIC_VOLUME * level)
+      return
+    }
+    this.focusMusic?.setLevel(level)
   }
 
   resetTracks(): void {
     this.stop()
     this.fadeLevel = 1
-    if (this.player) this.player.currentTime = 0
+    this.music.rewind()
   }
 
   unlock(): AudioContext {
@@ -218,8 +244,8 @@ export class SessionAudio {
 
   stop(): void {
     this.stopBreathing()
-    this.player?.pause()
-    this.pending = undefined
+    this.music.pause()
+    this.focusMusic?.stop()
   }
 
   tick(): void {

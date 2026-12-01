@@ -25,7 +25,6 @@ function setup(initial: Flow[] = [makeFlow()]) {
   let flows = [...initial]
   const fetchMock = mockFetch((url, init) => {
     const id = Number(url.split('/').pop())
-    if (url.startsWith('/api/v1/ambience')) return { body: { url: 'x.mp3' } }
     if (url.startsWith('/api/v1/uploads/')) {
       const kind = url.split('/').pop()
       return { status: 201, body: { url: `https://cdn.example/${kind}` } }
