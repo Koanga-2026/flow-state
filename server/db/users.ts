@@ -1,4 +1,5 @@
 import connection from './connection'
+import type { User, UserProfile } from '../../models/user'
 
 // Pseudocode:
 //   ensureUser -> save this Auth0 id as a user if it is new; leave an
@@ -12,4 +13,21 @@ export async function ensureUser(id: string, db = connection): Promise<void> {
     .insert({ id, created_at: new Date().toISOString() })
     .onConflict('id')
     .ignore()
+}
+
+export async function getProfile(id: string): Promise<UserProfile> {
+  const profile = await connection<User>('users')
+    .where({ id })
+    .first('display_name', 'picture_url')
+  return profile ?? { display_name: null, picture_url: null }
+}
+
+export async function saveProfile(
+  id: string,
+  profile: UserProfile,
+): Promise<void> {
+  await connection('users')
+    .insert({ id, created_at: new Date().toISOString(), ...profile })
+    .onConflict('id')
+    .merge(profile)
 }

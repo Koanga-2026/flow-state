@@ -1,0 +1,195 @@
+// Pseudocode:
+//   show the signed-in user's details and let them save a custom name and picture
+//   summarize completed sessions using the same session log as Insights
+
+import { useAuth0 } from '@auth0/auth0-react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import useProfile from '../hooks/useProfile'
+import useSaveProfile from '../hooks/useSaveProfile'
+import useSessions from '../hooks/useSessions'
+import { formatDuration, pluraliseDays } from '../lib/format'
+import { currentStreak } from '../lib/insights'
+import { prepareProfilePicture } from '../lib/profilePicture'
+import StatTile from './StatTile'
+import '../styles/insights.css'
+import '../styles/profile.css'
+
+interface Props {
+  now?: Date
+}
+
+function Profile({ now = new Date() }: Props) {
+  const { isLoading, isAuthenticated, user } = useAuth0()
+  const profile = useProfile()
+  const saveProfile = useSaveProfile()
+  const sessions = useSessions()
+  const [isEditing, setIsEditing] = useState(false)
+  const [hasSaved, setHasSaved] = useState(false)
+  useEffect(() => {
+    if (!hasSaved) return
+    const timeout = window.setTimeout(() => setHasSaved(false), 3000)
+    return () => window.clearTimeout(timeout)
+  }, [hasSaved])
+  const [draftPicture, setDraftPicture] = useState('')
+  const [pictureError, setPictureError] = useState('')
+  const [isPreparingPicture, setIsPreparingPicture] = useState(false)
+  const isSaving = isPreparingPicture || saveProfile.isPending
+  const name =
+    profile.data?.display_name ||
+    user?.name ||
+    user?.given_name ||
+    user?.nickname
+  const picture = profile.data?.picture_url || user?.picture
+  const completedSessions = sessions.data?.filter(
+    (session) => session.ended_at && session.total_focus_seconds > 0,
+  )
+  const focusSeconds = completedSessions?.reduce(
+    (total, session) => total + session.total_focus_seconds,
+    0,
+  )
+
+  function handleEdit() {
+    saveProfile.reset()
+    setHasSaved(false)
+    setDraftPicture(profile.data?.picture_url ?? '')
+    setPictureError('')
+    setIsEditing(true)
+  }
+
+  async function handlePictureChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (!file) return
+    setPictureError('')
+    setIsPreparingPicture(true)
+    try {
+      setDraftPicture(await prepareProfilePicture(file))
+    } catch (error) {
+      setPictureError(
+        error instanceof Error ? error.message : 'Could not open that image.',
+      )
+    } finally {
+      setIsPreparingPicture(false)
+    }
+  }
+
+  function handleSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (isSaving || pictureError) return
+    const form = new FormData(event.currentTarget)
+    saveProfile.mutate(
+      {
+        display_name: String(form.get('display_name') ?? ''),
+        picture_url: draftPicture,
+      },
+      {
+        onSuccess: () => {
+          setIsEditing(false)
+          setHasSaved(true)
+        },
+      },
+    )
+  }
+
+  return (
+    <section className="profile-page" aria-labelledby="profile-heading">
+      <h1 id="profile-heading">Profile</h1>
+      {!isLoading && isAuthenticated && (
+        <>
+          <div className="profile-details">
+            {(isEditing ? draftPicture || user?.picture : picture) && (
+              <img
+                src={isEditing ? draftPicture || user?.picture : picture}
+                alt={isEditing ? 'Profile picture preview' : ''}
+                referrerPolicy="no-referrer"
+              />
+            )}
+            <div>
+              <h2>{name || 'Your account'}</h2>
+              {user?.email && user.email !== name && (
+                <p className="profile-email">{user.email}</p>
+              )}
+            </div>
+            {!isEditing && profile.data && (
+              <button type="button" className="quiet" onClick={handleEdit}>
+                Edit profile
+              </button>
+            )}
+          </div>
+          {profile.isError && !profile.data && (
+            <p role="status">Could not load your profile.</p>
+          )}
+          {hasSaved && <p role="status">Profile saved.</p>}
+          {isEditing && (
+            <form className="profile-editor" onSubmit={handleSave}>
+              <label>
+                Display name
+                <input
+                  name="display_name"
+                  maxLength={80}
+                  defaultValue={profile.data?.display_name ?? ''}
+                  placeholder={user?.name || user?.given_name || user?.nickname}
+                  disabled={isSaving}
+                />
+              </label>
+              <hr className="profile-divider" aria-hidden="true" />
+              <label>
+                Choose a profile picture
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(event) => void handlePictureChange(event)}
+                  disabled={isSaving}
+                />
+              </label>
+              {isPreparingPicture && <p role="status">Preparing picture…</p>}
+              {pictureError && <p role="alert">{pictureError}</p>}
+              {saveProfile.isError && (
+                <p role="alert">{saveProfile.error.message}</p>
+              )}
+              <div className="profile-actions">
+                <button className="quiet" disabled={isSaving || !!pictureError}>
+                  {saveProfile.isPending ? 'Saving…' : 'Save profile'}
+                </button>
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => setIsEditing(false)}
+                  disabled={isSaving}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+          <div className="profile-stats">
+            <h2>Your stats</h2>
+            {completedSessions && focusSeconds !== undefined ? (
+              <div className="insights-stats">
+                <StatTile
+                  value={String(completedSessions.length)}
+                  label="completed sessions"
+                />
+                <StatTile
+                  value={formatDuration(focusSeconds)}
+                  label="total focus"
+                />
+                <StatTile
+                  value={pluraliseDays(currentStreak(completedSessions, now))}
+                  label="current streak"
+                />
+              </div>
+            ) : (
+              <p role="status">
+                {sessions.isError ? 'Stats are unavailable.' : 'Loading stats…'}
+              </p>
+            )}
+          </div>
+        </>
+      )}
+      {!isLoading && !isAuthenticated && <p>Sign in to view your profile.</p>}
+    </section>
+  )
+}
+
+export default Profile

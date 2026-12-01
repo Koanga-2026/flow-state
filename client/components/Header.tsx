@@ -3,6 +3,7 @@
 //   link to setup, flows, history and insights while no session is running
 //   show account actions while there is no session in progress
 
+import type { UserProfile } from '../../models/user'
 import type { Page } from '../hooks/useDocumentTitle'
 import AuthButtons from './AuthButtons'
 import LogoMark from './LogoMark'
@@ -10,9 +11,10 @@ import LogoMark from './LogoMark'
 interface Props {
   isSessionActive: boolean
   page: Page
+  profile?: UserProfile
 }
 
-function Header({ isSessionActive, page }: Props) {
+function Header({ isSessionActive, page, profile }: Props) {
   return (
     <header className="app-header">
       <span className="header-wordmark">
@@ -41,7 +43,9 @@ function Header({ isSessionActive, page }: Props) {
           </a>
         </nav>
       )}
-      {!isSessionActive && <AuthButtons />}
+      {!isSessionActive && (
+        <AuthButtons isProfilePage={page === 'profile'} profile={profile} />
+      )}
     </header>
   )
 }

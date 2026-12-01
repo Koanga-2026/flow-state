@@ -13,6 +13,7 @@ import Header from './components/Header'
 import Home from './components/Home'
 import Insights from './components/Insights'
 import Landscape from './components/Landscape'
+import Profile from './components/Profile'
 import SessionHistory from './components/SessionHistory'
 import SessionTimer from './components/SessionTimer'
 import Toast from './components/Toast'
@@ -21,6 +22,7 @@ import useActiveSession from './hooks/useActiveSession'
 import useAmbience, { ambienceQuery } from './hooks/useAmbience'
 import useBodyTheme from './hooks/useBodyTheme'
 import useDocumentTitle from './hooks/useDocumentTitle'
+import useProfile from './hooks/useProfile'
 import useSessionMusic from './hooks/useSessionMusic'
 import useToast from './hooks/useToast'
 import useWelcome from './hooks/useWelcome'
@@ -30,7 +32,7 @@ import './styles/atmosphere.css'
 //   start of a visit   -> only the welcome screen, then the home page
 //   no running session -> show the home screen with the start form
 //   running session    -> show the timer
-//   while idle         -> switch between setup, flows, history, and insights by
+//   while idle         -> switch between setup, flows, history, insights, and profile by
 //                         URL hash
 //   use a flow         -> start its session straight away, with its own picture
 //                         and music if it has them
@@ -53,6 +55,7 @@ function getPage() {
   if (window.location.hash === '#flows') return 'flows'
   if (window.location.hash === '#history') return 'history'
   if (window.location.hash === '#rhythm') return 'rhythm'
+  if (window.location.hash === '#profile') return 'profile'
   return 'home'
 }
 
@@ -63,6 +66,7 @@ function App() {
   const [theme, setTheme] = useState<Theme>('lofi')
   const [media, setMedia] = useState<Media>({})
   const queryClient = useQueryClient()
+  const { data: profile } = useProfile()
   const { toast, notify } = useToast()
   const { welcome, enter, skip } = useWelcome()
   const handleRestore = useCallback((record: Session) => {
@@ -156,7 +160,11 @@ function App() {
         imageUrl={active.session && media.image_url}
       />
       {!isWelcoming && (
-        <Header isSessionActive={!!active.session} page={page} />
+        <Header
+          isSessionActive={!!active.session}
+          page={page}
+          profile={profile}
+        />
       )}
       <main
         id="main-content"
@@ -203,6 +211,7 @@ function App() {
             )}
             {page === 'history' && <SessionHistory notify={notify} />}
             {page === 'rhythm' && <Insights />}
+            {page === 'profile' && <Profile />}
           </div>
         )}
       </main>

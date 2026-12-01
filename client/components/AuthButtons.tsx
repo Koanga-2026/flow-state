@@ -2,13 +2,20 @@
 //   while Auth0 is still checking who you are -> show nothing (no flicker)
 //   signed out -> show a "Sign in" button
 //              -> clicking it sends you to the Auth0 sign-in page
-//   signed in  -> show your picture and name, and a "Sign out" button
+//   signed in  -> link your picture and name to your profile
+//              -> show a "Sign out" button
 //              -> clicking it signs you out and brings you back home
 
 import { useAuth0 } from '@auth0/auth0-react'
+import type { UserProfile } from '../../models/user'
 import { IfAuthenticated, IfNotAuthenticated } from './Authenticated'
 
-function AuthButtons() {
+interface Props {
+  isProfilePage: boolean
+  profile?: UserProfile
+}
+
+function AuthButtons({ isProfilePage, profile }: Props) {
   const { isLoading, user, loginWithRedirect, logout } = useAuth0()
 
   if (isLoading) return null
@@ -21,22 +28,33 @@ function AuthButtons() {
     void logout({ logoutParams: { returnTo: window.location.origin } })
   }
 
-  const name = user?.given_name || user?.nickname || user?.name
+  const name =
+    profile?.display_name || user?.given_name || user?.nickname || user?.name
+  const picture = profile?.picture_url || user?.picture
 
   return (
     <div className="auth">
       <IfAuthenticated>
-        <span className="auth-user">
-          {user?.picture && (
+        <a
+          className="auth-user"
+          href="#profile"
+          aria-label="Profile"
+          aria-current={isProfilePage ? 'page' : undefined}
+        >
+          {picture ? (
             <img
               className="auth-avatar"
-              src={user.picture}
+              src={picture}
               alt=""
               referrerPolicy="no-referrer"
             />
+          ) : (
+            <span className="auth-avatar" aria-hidden="true">
+              {name?.trim().charAt(0).toUpperCase() || 'P'}
+            </span>
           )}
-          <span className="auth-name">{name}</span>
-        </span>
+          <span className="auth-name">{name || 'Profile'}</span>
+        </a>
         <button type="button" className="quiet" onClick={handleSignOut}>
           Sign out
         </button>

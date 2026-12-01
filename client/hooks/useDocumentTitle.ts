@@ -15,6 +15,7 @@ const PAGE_TITLES = {
   flows: 'Flows — Flowstate',
   history: 'History — Flowstate',
   rhythm: 'Insights — Flowstate',
+  profile: 'Profile — Flowstate',
 }
 
 export type Page = keyof typeof PAGE_TITLES
