@@ -259,3 +259,31 @@ describe('unknown API routes', () => {
     expect(res.body.message).toBe('Not found')
   })
 })
+
+describe('rating a session', () => {
+  it('saves the rating and changes nothing else', async () => {
+    const before = await connection('sessions').where({ id: 1 }).first()
+
+    const res = await request(server)
+      .patch('/api/v1/sessions/1')
+      .set(ALICE)
+      .send({ rating: 4 })
+
+    expect(res.status).toBe(204)
+    expect(await connection('sessions').where({ id: 1 }).first()).toEqual({
+      ...before,
+      rating: 4,
+    })
+  })
+
+  it("can't rate someone else's session", async () => {
+    const res = await request(server)
+      .patch('/api/v1/sessions/1')
+      .set(BOB)
+      .send({ rating: 1 })
+
+    expect(res.status).toBe(404)
+    const session = await connection('sessions').where({ id: 1 }).first()
+    expect(session.rating).toBeNull()
+  })
+})

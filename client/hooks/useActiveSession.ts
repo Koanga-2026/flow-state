@@ -12,6 +12,7 @@ import {
 import errorMessage from '../lib/errorMessage'
 import {
   advanceSession,
+  focusSeconds,
   freezeSession,
   startNextFocus,
   startSession,
@@ -42,16 +43,20 @@ interface Options {
 //   pause        -> pause or resume, and save progress
 //   next focus   -> start another focus interval after a break
 //   finish       -> stop the clock, save with an end time, clear the session
+//                -> signed in, with some focus: remember it as just finished,
+//                   so it can be rated, until closeFinished
 //
 // A signed-in user's session is mirrored to localStorage so a reload can
 // pick it back up. A guest's session is never saved anywhere.
 export default function useActiveSession({ notify, onRestore }: Options) {
   const [session, setSession] = useState<ActiveSession | null>(null)
   const [isRestoring, setIsRestoring] = useState(true)
+  const [finishedId, setFinishedId] = useState<number | null>(null)
   const [isBusy, setIsBusy] = useState(false)
   // Refs give the latest values to timers and async code without re-renders
   const sessionRef = useRef<ActiveSession | null>(null)
   const isBusyRef = useRef(false)
+  const shouldFocusStart = useRef(false)
   const addSession = useAddSession()
   const saveProgress = useSaveProgress()
   const { getToken, isReady, isSignedIn } = useAccessToken()
@@ -121,6 +126,14 @@ export default function useActiveSession({ notify, onRestore }: Options) {
     saveProgress(next).catch((error) => notify(errorMessage(error)))
   })
 
+  // Back on the Session page, land on its main action. An effect, so it runs
+  // once the page has really changed.
+  useEffect(() => {
+    if (session || finishedId !== null || !shouldFocusStart.current) return
+    shouldFocusStart.current = false
+    document.getElementById('start')?.focus()
+  }, [session, finishedId])
+
   async function start(data: SessionData): Promise<boolean> {
     const { focus_minutes: focus, break_minutes: rest } = data
     if (isBusyRef.current || isRestoring) return false
@@ -168,12 +181,17 @@ export default function useActiveSession({ notify, onRestore }: Options) {
     try {
       await saveProgress(frozen, true)
       updateSession(null)
-      notify(
-        frozen.id === GUEST_SESSION_ID
-          ? 'A little progress. A little more space. Sign in to keep your flows.'
-          : 'A little progress. A little more space. Session saved.',
-      )
-      requestAnimationFrame(() => document.getElementById('start')?.focus())
+      if (frozen.id === GUEST_SESSION_ID) {
+        notify(
+          'A little progress. A little more space. Sign in to keep your flows.',
+        )
+      } else if (focusSeconds(frozen) > 0) {
+        // The question that follows says it was saved
+        setFinishedId(frozen.id)
+      } else {
+        notify('A little progress. A little more space. Session saved.')
+      }
+      shouldFocusStart.current = true
     } catch (error) {
       notify(errorMessage(error))
     } finally {
@@ -181,8 +199,14 @@ export default function useActiveSession({ notify, onRestore }: Options) {
     }
   }
 
+  function closeFinished() {
+    setFinishedId(null)
+    shouldFocusStart.current = true
+  }
+
   return {
     session,
+    finishedId,
     now,
     isRestoring,
     isBusy,
@@ -190,5 +214,6 @@ export default function useActiveSession({ notify, onRestore }: Options) {
     pause,
     continueSession,
     finish,
+    closeFinished,
   }
 }

@@ -93,6 +93,14 @@ describe('parseNewSession with a flow', () => {
 })
 
 describe('parseSessionUpdate', () => {
+  it.each([1, 3, 5])('accepts a rating of %i', (rating) => {
+    expect(parseSessionUpdate({ rating })).toEqual({ rating })
+  })
+
+  it.each([0, 6, 2.5, '4', null])('rejects %j as a rating', (rating) => {
+    expect(parseSessionUpdate({ rating })).toBeNull()
+  })
+
   it('keeps only the fields a PATCH may change', () => {
     expect(
       parseSessionUpdate({

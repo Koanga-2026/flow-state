@@ -1,5 +1,6 @@
 // Pseudocode:
-//   list the themes and the longest allowed focus and break lengths
+//   list the themes, the longest allowed focus and break lengths, and the
+//   highest rating
 //   SessionData   -> what the client sends to start a session
 //   Session       -> a saved row from the database (adds id, owner, flow name,
 //                    rating, progress, times)
@@ -13,6 +14,9 @@ export type Theme = (typeof THEMES)[number]
 // Limits shared by the start form and the API validation
 export const MAX_FOCUS_MINUTES = 180
 export const MAX_BREAK_MINUTES = 60
+
+// Ratings run from 1 (bad) to this (good)
+export const MAX_RATING = 5
 
 // What the client sends to start a session
 export interface SessionData {
@@ -49,5 +53,6 @@ export type SessionUpdate = Partial<
     | 'ended_at'
     | 'image_url'
     | 'audio_url'
+    | 'rating'
   >
 >

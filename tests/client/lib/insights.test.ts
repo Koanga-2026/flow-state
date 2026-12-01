@@ -1,11 +1,13 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
 import {
+  averageRating,
   averageSessionMinutes,
   bestTimeOfDay,
   currentStreak,
   dailyFocusMinutes,
   focusSecondsSince,
+  rankRatings,
   startOfWeek,
   weekFocusMinutes,
 } from '../../../client/lib/insights'
@@ -146,4 +148,50 @@ test('best time of day breaks ties towards the earlier part and is null with no 
   assert.equal(bestTimeOfDay(tie), 'morning')
   assert.equal(bestTimeOfDay([]), null)
   assert.equal(bestTimeOfDay([sessionAt(0, 9, 0)]), null)
+})
+
+test('the average rating ignores skipped sessions, and is null with none', () => {
+  assert.equal(averageRating([makeSession(), makeSession()]), null)
+  assert.equal(
+    averageRating([
+      makeSession({ rating: 5 }),
+      makeSession({ rating: 2 }),
+      makeSession(),
+    ]),
+    3.5,
+  )
+})
+
+test('ratings are grouped by flow, then best first, then most rated first', () => {
+  const on = (day: number) => `2026-11-${day}T09:00:00.000Z`
+  const ranking = rankRatings([
+    makeSession({ theme: 'dusk', rating: 4 }),
+    makeSession({ theme: 'ocean', rating: 4 }),
+    makeSession({ theme: 'ocean', rating: 4 }),
+    makeSession({
+      flow_id: 1,
+      flow_name: 'New name',
+      image_url: 'https://cdn.example/new.jpg',
+      rating: 5,
+      started_at: on(22),
+    }),
+    makeSession({
+      flow_id: 1,
+      flow_name: 'Old',
+      rating: 4,
+      started_at: on(21),
+    }),
+    makeSession({ flow_name: 'Deleted flow', rating: 1 }),
+  ])
+
+  assert.deepEqual(
+    ranking.map(({ name, average, count }) => [name, average, count]),
+    [
+      ['New name', 4.5, 2],
+      ['Ocean focus', 4, 2],
+      ['Dusk focus', 4, 1],
+      ['Deleted flow', 1, 1],
+    ],
+  )
+  assert.equal(ranking[0].imageUrl, 'https://cdn.example/new.jpg')
 })
