@@ -172,6 +172,13 @@ export class SessionAudio {
         .webkitAudioContext
     if (!AudioContextClass)
       throw new Error('Audio is unavailable in this browser.')
+    // iPhones mute Web Audio (ticks, chimes) on silent mode but still play
+    // <audio> music, so the break track played while its countdown was silent.
+    // "playback" makes all of it act like music, the way a person expects.
+    const { audioSession } = navigator as Navigator & {
+      audioSession?: { type: string }
+    }
+    if (audioSession) audioSession.type = 'playback'
     this.context ??= new AudioContextClass()
     void this.context.resume().catch(() => {})
     return this.context
