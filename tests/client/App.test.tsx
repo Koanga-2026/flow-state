@@ -9,7 +9,7 @@ import { SESSION_STORAGE_KEY } from '../../client/lib/activeSessionStorage'
 import { startSession } from '../../client/lib/timer'
 import { WELCOME_STORAGE_KEY } from '../../client/lib/welcomeStorage'
 import { resetAuth, signIn } from '../helpers/fakeAuth0'
-import { makeSession } from '../helpers/fixtures'
+import { makeFlow, makeSession } from '../helpers/fixtures'
 import { bodyOf, mockFetch } from '../helpers/mockFetch'
 import { renderWithQuery } from '../helpers/renderWithQuery'
 
@@ -18,6 +18,7 @@ vi.mock('@auth0/auth0-react', () => import('../helpers/fakeAuth0'))
 
 // jsdom cannot play audio, so swap in a silent stand-in
 const chime = vi.fn()
+const setOwnTrack = vi.fn()
 vi.mock('../../client/lib/audio', () => ({
   SessionAudio: class {
     playFocus = async () => {}
@@ -30,13 +31,16 @@ vi.mock('../../client/lib/audio', () => ({
     setFocusTimeRemaining = vi.fn()
     setBreathingTime = vi.fn()
     setAtmosphere = vi.fn()
+    setOwnTrack = setOwnTrack
   },
 }))
 
 // A tiny fake API that remembers sessions in memory
-function fakeServer(initial = [makeSession()]) {
+function fakeServer(initial = [makeSession()], flows = [makeFlow()]) {
   let sessions = [...initial]
   const fetchMock = mockFetch((url, init) => {
+    if (url === '/api/v1/flows') return { body: flows }
+    if (url.startsWith('/api/v1/ambience')) return { body: { url: 'x.mp3' } }
     const id = Number(url.split('/').pop())
     const method = init.method ?? 'GET'
     if (method === 'POST') {
@@ -272,6 +276,77 @@ describe('App', () => {
     })
   })
 
+  it('starts a saved flow straight away, with its own picture and music', async () => {
+    const image_url = 'https://cdn.example/me.jpg'
+    const audio_url = 'https://cdn.example/me.mp3'
+    const { callsTo } = fakeServer([], [makeFlow({ image_url, audio_url })])
+    const user = userEvent.setup()
+    const { container } = renderWithQuery(<App />)
+
+    await user.click(screen.getByRole('link', { name: 'Flows' }))
+    expect(document.title).toBe('Flows — Flowstate')
+    await user.click(
+      await screen.findByRole('button', { name: 'Use Morning writing' }),
+    )
+
+    expect(await screen.findByRole('timer')).toHaveTextContent('40:00')
+    expect(bodyOf(callsTo('POST')[0][1])).toEqual({
+      focus_minutes: 40,
+      break_minutes: 8,
+      theme: 'ocean',
+      image_url,
+      audio_url,
+    })
+    expect(document.body.dataset.theme).toBe('ocean')
+    const art = container.querySelector<HTMLElement>('.session-art')!
+    expect(art.style.getPropertyValue('--scene-image')).toContain(image_url)
+    expect(setOwnTrack).toHaveBeenLastCalledWith(audio_url)
+
+    await user.click(screen.getByRole('button', { name: 'Pause session' }))
+    await user.click(screen.getByRole('button', { name: 'Finish session' }))
+    await user.click(await screen.findByRole('button', { name: /Begin focus/ }))
+    expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
+    expect(art.style.getPropertyValue('--scene-image')).toBe('')
+    expect(setOwnTrack).toHaveBeenLastCalledWith(undefined)
+  })
+
+  it('stays on Flows and says why when a flow cannot start', async () => {
+    mockFetch((url, init) =>
+      init.method === 'POST'
+        ? { status: 500, body: { message: 'Could not start your session' } }
+        : { body: url === '/api/v1/flows' ? [makeFlow()] : [] },
+    )
+    const user = userEvent.setup()
+    renderWithQuery(<App />)
+
+    await user.click(screen.getByRole('link', { name: 'Flows' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Use Morning writing' }),
+    )
+
+    expect(
+      await screen.findByText('Could not start your session'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'My Flows' })).toBeVisible()
+  })
+
+  it("brings back a flow's picture and music after a reload", async () => {
+    const image_url = 'https://cdn.example/me.jpg'
+    const audio_url = 'https://cdn.example/me.mp3'
+    fakeServer([makeSession({ id: 7, ended_at: null, image_url, audio_url })])
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify(startSession(7, 25, 5, Date.now())),
+    )
+    const { container } = renderWithQuery(<App />)
+
+    expect(await screen.findByRole('timer')).toBeInTheDocument()
+    expect(container.querySelector('.session-art')).toHaveAttribute(
+      'data-own-image',
+    )
+    expect(setOwnTrack).toHaveBeenLastCalledWith(audio_url)
+  })
+
   it('does not show a sound toggle on the home screen', () => {
     fakeServer()
     renderWithQuery(<App />)
@@ -285,7 +360,7 @@ describe('App', () => {
 describe('App for a guest', () => {
   beforeEach(() => resetAuth())
 
-  it('locks Past flows and Your rhythm, without loading sessions', async () => {
+  it('locks Flows, Past flows and Your rhythm, without loading anything', async () => {
     const { fetchMock } = fakeServer()
     const user = userEvent.setup()
     renderWithQuery(<App />)
@@ -297,6 +372,10 @@ describe('App for a guest', () => {
     await user.click(screen.getByRole('link', { name: 'Insights' }))
     expect(
       await screen.findByText('Sign in to see your rhythm'),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Flows' }))
+    expect(
+      await screen.findByText('Sign in to make your own flows'),
     ).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })

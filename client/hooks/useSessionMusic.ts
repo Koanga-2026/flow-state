@@ -5,6 +5,12 @@ import { SessionAudio } from '../lib/audio'
 import { remainingSeconds } from '../lib/timer'
 import type { Notify } from './useToast'
 
+interface FocusSound {
+  theme: Theme
+  ambienceUrl?: string
+  ownTrackUrl?: string
+}
+
 function playbackMessage(error: unknown): string {
   if (error instanceof Error && error.name === 'NotAllowedError') {
     return 'Your browser blocked automatic music. Resume or start a focus interval to retry.'
@@ -19,6 +25,7 @@ function playbackMessage(error: unknown): string {
 //   - While a session runs and sound is on: the atmosphere's focus sound
 //     (lofi track, or rain / waves / crickets), meditation music during
 //     breaks. No session or sound off: silence.
+//   - A flow's own music replaces the focus sound, on a loop.
 //   - When a focus or break ends on its own: play a chime.
 //   - Use the exact time left to fade focus music over its final 20 seconds.
 //     Pausing freezes the fade; break music and the next focus use normal volume.
@@ -33,6 +40,7 @@ export default function useSessionMusic(
   now: number,
   theme: Theme = 'lofi',
   ambienceUrl?: string,
+  ownTrackUrl?: string,
 ) {
   const [isSoundOn, setIsSoundOn] = useState(true)
   const audioRef = useRef<SessionAudio | null>(null)
@@ -60,7 +68,8 @@ export default function useSessionMusic(
   // Before the play effect below, so it always plays the current atmosphere
   useEffect(() => {
     audio.setAtmosphere(theme, ambienceUrl)
-  }, [audio, theme, ambienceUrl])
+    audio.setOwnTrack(ownTrackUrl)
+  }, [audio, theme, ambienceUrl, ownTrackUrl])
 
   // Keep the music in step with the session phase
   const sessionId = session?.id
@@ -91,7 +100,17 @@ export default function useSessionMusic(
     return () => {
       isCancelled = true
     }
-  }, [audio, isSoundOn, sessionId, phase, paused, notify, theme, ambienceUrl])
+  }, [
+    audio,
+    isSoundOn,
+    sessionId,
+    phase,
+    paused,
+    notify,
+    theme,
+    ambienceUrl,
+    ownTrackUrl,
+  ])
 
   // The session clock also drives breath sounds, including pause/resume offsets.
   const restMinutes = session?.rest ?? 0
@@ -135,8 +154,12 @@ export default function useSessionMusic(
 
   useEffect(() => () => audio.stop(), [audio])
 
-  // Called from the "Begin focus" click, before the session is saved
-  function startFresh() {
+  // Called from the click that starts a session, before it is saved. The
+  // sound is passed in because a flow's only reaches this hook's arguments
+  // after the click, which is too late for the browser.
+  function startFresh(sound: FocusSound) {
+    audio.setAtmosphere(sound.theme, sound.ambienceUrl)
+    audio.setOwnTrack(sound.ownTrackUrl)
     audio.resetTracks()
     playFromClick('focus')
   }

@@ -17,6 +17,9 @@ Express, Knex and TypeScript on the server.
   current interval, such as **Flow 01**. During guided breaks, a glowing
   circle expands and contracts behind the timer. Each inhale, hold,
   exhale, and second hold lasts four seconds.
+- **Flows** lists your saved flows: a name, theme, focus and break length,
+  and optionally your own picture and music in place of the theme's. **Use**
+  starts a session straight away. Flows need sign-in.
 - **History** and **Insights** are separate pages. History displays
   saved sessions directly on the page backdrop. Insights shows the
   focus streak and activity chart.
@@ -62,21 +65,32 @@ hear music, or to change the API port.
      URLs of the music tracks). Vite builds the track URLs into the
      client, so redeploy after changing them.
 
+Uploaded pictures and music are kept in Cloudflare R2. Set the five `R2_`
+settings from `.env.example` on Render (no rebuild needed, only a restart).
+Without them, uploads answer 503 and everything else works. In development
+they go in `./uploads` instead.
+
 Development and tests use SQLite (`server/db/dev.sqlite3` and an
 in-memory database). Production uses Postgres, so data survives
 restarts.
 
 ## API
 
-| Method | Route                  | Body                                                                                      | Response          |
-| ------ | ---------------------- | ----------------------------------------------------------------------------------------- | ----------------- |
-| GET    | `/api/v1/sessions`     |                                                                                           | 200, newest first |
-| GET    | `/api/v1/sessions/:id` |                                                                                           | 200 or 404        |
-| POST   | `/api/v1/sessions`     | `focus_minutes`, `break_minutes`, `theme?`, `image_url?`, `audio_url?`                    | 201 with session  |
-| PATCH  | `/api/v1/sessions/:id` | any of `intervals_completed`, `total_focus_seconds`, `ended_at`, `image_url`, `audio_url` | 204 or 404        |
-| DELETE | `/api/v1/sessions/:id` |                                                                                           | 204 or 404        |
+| Method | Route                   | Body                                                                                      | Response           |
+| ------ | ----------------------- | ----------------------------------------------------------------------------------------- | ------------------ |
+| GET    | `/api/v1/sessions`      |                                                                                           | 200, newest first  |
+| GET    | `/api/v1/sessions/:id`  |                                                                                           | 200 or 404         |
+| POST   | `/api/v1/sessions`      | `focus_minutes`, `break_minutes`, `theme?`, `image_url?`, `audio_url?`                    | 201 with session   |
+| PATCH  | `/api/v1/sessions/:id`  | any of `intervals_completed`, `total_focus_seconds`, `ended_at`, `image_url`, `audio_url` | 204 or 404         |
+| DELETE | `/api/v1/sessions/:id`  |                                                                                           | 204 or 404         |
+| GET    | `/api/v1/flows`         |                                                                                           | 200, newest first  |
+| POST   | `/api/v1/flows`         | `name`, `focus_minutes`, `break_minutes`, `theme`, `image_url?`, `audio_url?`             | 201 with flow      |
+| PATCH  | `/api/v1/flows/:id`     | any of `name`, `focus_minutes`, `break_minutes`, `theme`, `image_url?`, `audio_url?`      | 204 or 404         |
+| DELETE | `/api/v1/flows/:id`     |                                                                                           | 204 or 404         |
+| POST   | `/api/v1/uploads/:kind` | the file itself; kind is `picture` (JPEG, 5 MB) or `music` (MP3, M4A, WAV, 20 MB)         | 201 with `{ url }` |
 
-Invalid input gets a 400 and server errors a 500, both with a
+Every session and flow route needs sign-in (401 without it), and only
+reaches your own. Invalid input gets a 400 and server errors a 500, both with a
 `{ message }` body.
 
 ## Database
