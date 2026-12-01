@@ -95,3 +95,29 @@ describe('deleteFlowById', () => {
     expect(await flowInTable(id)).toBeDefined()
   })
 })
+
+describe('isFileInUse', () => {
+  const FILES = {
+    image_url: 'https://mine/a.jpg',
+    audio_url: 'https://mine/a.mp3',
+  }
+
+  beforeEach(async () => {
+    await connection('flows').where({ id: 1 }).update(FILES)
+  })
+
+  it.each(Object.values(FILES))(
+    'finds %s in one of your flows',
+    async (url) => {
+      expect(await db.isFileInUse(url, ALICE)).toBe(true)
+    },
+  )
+
+  it('does not count a file no flow uses', async () => {
+    expect(await db.isFileInUse('https://mine/b.jpg', ALICE)).toBe(false)
+  })
+
+  it("does not look in someone else's flows", async () => {
+    expect(await db.isFileInUse(FILES.image_url, BOB)).toBe(false)
+  })
+})

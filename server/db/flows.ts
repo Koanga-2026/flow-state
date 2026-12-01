@@ -14,6 +14,7 @@ import { ensureUser } from './users'
 //                     return the saved row
 //   updateFlowById -> update only the given fields and updated_at,
 //                     return rows changed
+//   isFileInUse    -> does any of this user's flows use this picture or music?
 //   deleteFlowById -> delete where id matches, return rows deleted
 //                     (past sessions stay; the table only unlinks them)
 //
@@ -68,4 +69,18 @@ export async function deleteFlowById(
   db = connection,
 ): Promise<number> {
   return db('flows').where({ id, user_id: userId }).delete()
+}
+
+export async function isFileInUse(
+  url: string,
+  userId: string,
+  db = connection,
+): Promise<boolean> {
+  const flow = await db('flows')
+    .where({ user_id: userId })
+    .andWhere((files) =>
+      files.where('image_url', url).orWhere('audio_url', url),
+    )
+    .first('id')
+  return flow !== undefined
 }
