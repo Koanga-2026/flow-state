@@ -97,6 +97,27 @@ describe('SessionHistory', () => {
     expect(thumbnail?.getAttribute('style')).toContain('var(--scene-image)')
   })
 
+  it('shows how a rated session felt, and nothing extra for a skipped one', async () => {
+    const flow = { flow_id: 1, flow_name: 'My beach' }
+    mockFetch(() => ({
+      body: [
+        makeSession({ id: 3, rating: 5 }),
+        makeSession({ id: 2, ...flow, rating: 1 }),
+        makeSession({ id: 1, theme: 'ocean', rating: null }),
+      ],
+    }))
+    const { container } = renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    await screen.findByText('Ocean focus')
+    const names = Array.from(
+      container.querySelectorAll('.row-main'),
+      (row) => row.textContent,
+    )
+    expect(names[0]).toMatch(/^Forest focus - great/)
+    expect(names[1]).toMatch(/^My beach - rough/)
+    expect(names[2]).toMatch(/^Ocean focus(?! -)/)
+  })
+
   it('does not show a rhythm link in the history list', async () => {
     mockFetch(() => ({ body: sessions }))
     renderWithQuery(<SessionHistory notify={vi.fn()} />)

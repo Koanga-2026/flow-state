@@ -1,5 +1,6 @@
 /* Pseudocode:
    the question -> the end-of-break screen, with the preset tiles as answers
+   in History   -> the word beside the name, in the theme's accent
    in Insights  -> a section like the theme ranking above it */
 /* Focused only so screen readers read it: it isn't a control */
 .rate-session h1:focus {
@@ -30,6 +31,11 @@
   margin-top: 16px;
   border-radius: 9px;
   background: #10151ccb;
+}
+
+.row-rating {
+  color: var(--accent);
+  white-space: nowrap;
 }
 
 .insights-ratings {

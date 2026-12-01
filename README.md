@@ -21,7 +21,8 @@ Express, Knex and TypeScript on the server.
   and optionally your own picture and music in place of the theme's. **Use**
   starts a session straight away. Flows need sign-in.
 - After a signed-in session with some focus, **How did that feel?** asks for
-  a rating from Rough (1) to Great (5), or **Skip**. Insights shows the
+  a rating from Rough (1) to Great (5), or **Skip**. History shows it beside
+  the session, and Insights shows the
   average and the best rated flows and themes.
 - **History** and **Insights** are separate pages. History displays
   saved sessions directly on the page backdrop. Insights shows the
