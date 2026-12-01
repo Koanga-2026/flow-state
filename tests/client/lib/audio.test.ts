@@ -13,6 +13,7 @@ class FakeAudio {
   preload = ''
   controls = true
   volume = 1
+  muted = false
   paused = true
   currentTime = 0
   error: null | { code: number } = null
@@ -40,6 +41,9 @@ function withWebAudio() {
   })
   return fake
 }
+
+// Lets pending play promises (and their .then/.finally) finish
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 beforeEach(() => {
   FakeAudio.made = []
@@ -115,6 +119,71 @@ test('break music starts within the click, reuses its player, and resumes withou
   audio.resetTracks()
   assert.equal(player.currentTime, 0)
   assert.equal(player.paused, true)
+})
+
+test('a click readies the break player silently, so the break can start on its own', async () => {
+  vi.stubGlobal('Audio', FakeAudio)
+  const audio = new SessionAudio()
+
+  audio.primeBreakMusic()
+  const [player] = FakeAudio.made
+  assert.equal(player.calls, 1, 'play is called synchronously within the click')
+  assert.equal(player.muted, true, 'the readying play is silent')
+  assert.equal(player.src, BREAK_URL)
+  await settle()
+  assert.equal(player.paused, true, 'paused again once readied')
+  assert.equal(player.muted, false)
+
+  audio.primeBreakMusic()
+  assert.equal(player.calls, 1, 'readied only once per visit')
+  await audio.playBreak()
+  assert.equal(player.paused, false)
+  assert.equal(FakeAudio.made.length, 1, 'the break reuses the readied player')
+})
+
+test('starting focus music does not cancel the silent readying play', async () => {
+  withWebAudio()
+  vi.stubGlobal('navigator', {})
+  vi.stubGlobal('Audio', FakeAudio)
+  const audio = new SessionAudio()
+
+  audio.primeBreakMusic()
+  const [player] = FakeAudio.made
+  const focus = audio.playFocus()
+  assert.equal(
+    player.paused,
+    false,
+    'focus music leaves the readying play running',
+  )
+  await focus
+  await settle()
+  assert.equal(player.paused, true, 'paused by the readying play itself')
+  assert.equal(player.muted, false)
+})
+
+test('readying leaves music that is already playing alone', async () => {
+  vi.stubGlobal('Audio', FakeAudio)
+  const audio = new SessionAudio()
+
+  const started = audio.playBreak()
+  audio.primeBreakMusic()
+  const [player] = FakeAudio.made
+  assert.equal(player.calls, 1)
+  assert.equal(player.muted, false)
+  await started
+  assert.equal(player.paused, false)
+})
+
+test('a break that starts while the player is being readied keeps playing', async () => {
+  vi.stubGlobal('Audio', FakeAudio)
+  const audio = new SessionAudio()
+
+  audio.primeBreakMusic()
+  const [player] = FakeAudio.made
+  await audio.playBreak()
+  await settle()
+  assert.equal(player.paused, false, 'the readying pause is skipped')
+  assert.equal(player.muted, false, 'and the break is heard')
 })
 
 test('a cancelled play request is ignored, other errors are passed on', async () => {

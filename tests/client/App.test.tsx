@@ -31,6 +31,7 @@ vi.mock('../../client/lib/audio', () => ({
     playBreak = async () => {}
     resetTracks = () => {}
     unlock = () => {}
+    primeBreakMusic = () => {}
     stop = () => {}
     chime = chime
     tick = vi.fn()
