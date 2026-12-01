@@ -53,6 +53,11 @@
   font-size: 14px;
 }
 
+.profile-details .profile-sign-out {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
 .profile-editor,
 .profile-stats {
   display: grid;

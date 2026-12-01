@@ -9,7 +9,7 @@ import { LEAVE_MS } from '../../client/hooks/useWelcome'
 import { SESSION_STORAGE_KEY } from '../../client/lib/activeSessionStorage'
 import { startSession } from '../../client/lib/timer'
 import { WELCOME_STORAGE_KEY } from '../../client/lib/welcomeStorage'
-import { resetAuth, signIn } from '../helpers/fakeAuth0'
+import { fakeAuth, resetAuth, signIn } from '../helpers/fakeAuth0'
 import { makeFlow, makeSession } from '../helpers/fixtures'
 import { bodyOf, mockFetch } from '../helpers/mockFetch'
 import { renderWithQuery } from '../helpers/renderWithQuery'
@@ -97,7 +97,7 @@ beforeEach(() => {
 afterEach(() => resetAuth())
 
 describe('App', () => {
-  it('opens the profile page from the signed-in header', async () => {
+  it('opens the profile page from the signed-in header and allows sign out', async () => {
     fakeServer()
     const user = userEvent.setup()
     renderWithQuery(<App />)
@@ -113,6 +113,10 @@ describe('App', () => {
       'aria-current',
       'page',
     )
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(fakeAuth.logout).toHaveBeenCalledWith({
+      logoutParams: { returnTo: window.location.origin },
+    })
   })
 
   it('saves profile edits in the header and shows focus stats', async () => {
@@ -136,7 +140,7 @@ describe('App', () => {
 
     expect(await screen.findByText('Profile saved.')).toBeVisible()
     const profileLink = screen.getByRole('link', { name: 'Profile' })
-    expect(profileLink).toHaveTextContent('Alice Lee')
+    expect(screen.getByRole('heading', { name: 'Alice Lee' })).toBeVisible()
     expect(profileLink.querySelector('img')).toHaveAttribute(
       'src',
       uploadedPicture,

@@ -20,7 +20,7 @@ interface Props {
 }
 
 function Profile({ now = new Date() }: Props) {
-  const { isLoading, isAuthenticated, user } = useAuth0()
+  const { isLoading, isAuthenticated, user, logout } = useAuth0()
   const profile = useProfile()
   const saveProfile = useSaveProfile()
   const sessions = useSessions()
@@ -50,6 +50,10 @@ function Profile({ now = new Date() }: Props) {
     (total, session) => total + session.total_focus_seconds,
     0,
   )
+
+  function handleSignOut() {
+    void logout({ logoutParams: { returnTo: window.location.origin } })
+  }
 
   function handleEdit() {
     saveProfile.reset()
@@ -116,6 +120,13 @@ function Profile({ now = new Date() }: Props) {
                 Edit profile
               </button>
             )}
+            <button
+              type="button"
+              className="quiet profile-sign-out"
+              onClick={handleSignOut}
+            >
+              Sign out
+            </button>
           </div>
           {profile.isError && !profile.data && (
             <p role="status">Could not load your profile.</p>

@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Header from '../../../client/components/Header'
+import { DEFAULT_PROFILE_PICTURE } from '../../../models/user'
 
 // A stand-in for Auth0 so tests control who is signed in
 interface FakeAuth {
@@ -11,14 +12,12 @@ interface FakeAuth {
   isAuthenticated: boolean
   user?: User
   loginWithRedirect: () => void
-  logout: (options: unknown) => void
 }
 
 const auth: FakeAuth = {
   isLoading: false,
   isAuthenticated: false,
   loginWithRedirect: vi.fn(),
-  logout: vi.fn(),
 }
 vi.mock('@auth0/auth0-react', () => ({ useAuth0: () => auth }))
 
@@ -33,7 +32,6 @@ describe('Header', () => {
     auth.isAuthenticated = false
     auth.user = undefined
     auth.loginWithRedirect = vi.fn()
-    auth.logout = vi.fn()
   })
 
   it('shows the Flowstate name once, with the symbol hidden from screen readers', () => {
@@ -54,29 +52,33 @@ describe('Header', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('shows your name and Sign out when signed in', async () => {
+  it('shows an avatar link without the account name when signed in', () => {
     auth.isAuthenticated = true
     auth.user = { given_name: 'Brandon', picture: 'https://example.com/me.png' }
-    const { user } = setup()
+    setup()
 
-    expect(screen.getByText('Brandon')).toBeInTheDocument()
+    expect(screen.queryByText('Brandon')).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Sign in' }),
     ).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Sign out' }))
-
-    expect(auth.logout).toHaveBeenCalledWith({
-      logoutParams: { returnTo: window.location.origin },
-    })
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
+      'href',
+      '#profile',
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Sign out' }),
+    ).not.toBeInTheDocument()
   })
 
-  it('falls back to the nickname when there is no first name', () => {
+  it('uses the default avatar when the account has no picture', () => {
     auth.isAuthenticated = true
     auth.user = { nickname: 'brandon.b' }
     setup()
 
-    expect(screen.getByText('brandon.b')).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Profile' }).querySelector('img'),
+    ).toHaveAttribute('src', DEFAULT_PROFILE_PICTURE)
   })
 
   it('shows no sign-in buttons while Auth0 is still loading', () => {

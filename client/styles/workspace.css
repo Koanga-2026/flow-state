@@ -46,6 +46,7 @@
 .app-header .auth {
   grid-column: 3;
   grid-row: 1;
+  align-self: center;
   justify-self: end;
 }
 .workspace-nav {
@@ -345,10 +346,6 @@
   }
 }
 @media (max-width: 420px) {
-  .app-header:has(.auth-user) .auth {
-    grid-column: 2 / -1;
-    grid-row: 2;
-  }
   .session-controls .session-action {
     width: auto;
     min-width: 124px;
