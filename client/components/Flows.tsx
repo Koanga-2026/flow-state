@@ -9,11 +9,9 @@
 //     -> a failed save keeps the form open, so nothing typed is lost
 //   after saving, cancelling or deleting -> move focus to the heading
 
-import { useQueries } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import type { Flow } from '../../models/flow'
 import useAccessToken from '../hooks/useAccessToken'
-import { ambienceQuery } from '../hooks/useAmbience'
 import {
   useAddFlow,
   useDeleteFlow,
@@ -37,8 +35,6 @@ interface Props {
 function Flows({ isDisabled = false, notify, onUse }: Props) {
   const { isReady, isSignedIn } = useAccessToken()
   const { data, isPending, isError } = useFlows()
-  const themes = [...new Set(data?.map((flow) => flow.theme))]
-  useQueries({ queries: themes.map(ambienceQuery) })
   const addFlow = useAddFlow()
   const updateFlow = useUpdateFlow()
   const deleteFlow = useDeleteFlow()

@@ -46,7 +46,6 @@ function fakeServer(initial = [makeSession()], flows = [makeFlow()]) {
   let profile = {}
   const fetchMock = mockFetch((url, init) => {
     if (url === '/api/v1/flows') return { body: flows }
-    if (url.startsWith('/api/v1/ambience')) return { body: { url: 'x.mp3' } }
     const id = Number(url.split('/').pop())
     const method = init.method ?? 'GET'
     if (url === '/api/v1/profile') {

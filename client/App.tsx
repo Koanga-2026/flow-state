@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query'
 import {
   useCallback,
   useEffect,
@@ -19,7 +18,6 @@ import SessionTimer from './components/SessionTimer'
 import Toast from './components/Toast'
 import Welcome from './components/Welcome'
 import useActiveSession from './hooks/useActiveSession'
-import useAmbience, { ambienceQuery } from './hooks/useAmbience'
 import useBodyTheme from './hooks/useBodyTheme'
 import useDocumentTitle from './hooks/useDocumentTitle'
 import useProfile from './hooks/useProfile'
@@ -65,7 +63,6 @@ function App() {
   const mainRef = useRef<HTMLElement>(null)
   const [theme, setTheme] = useState<Theme>('lofi')
   const [media, setMedia] = useState<Media>({})
-  const queryClient = useQueryClient()
   const { data: profile } = useProfile()
   const { toast, notify } = useToast()
   const { welcome, enter, skip } = useWelcome()
@@ -74,13 +71,11 @@ function App() {
     setMedia(record)
   }, [])
   const active = useActiveSession({ notify, onRestore: handleRestore })
-  const ambienceUrl = useAmbience(theme)
   const music = useSessionMusic(
     active.session,
     notify,
     active.now,
     theme,
-    ambienceUrl,
     media.audio_url ?? undefined,
   )
   useBodyTheme(theme)
@@ -110,9 +105,6 @@ function App() {
     // Music must start inside the click, before waiting for the server
     music.startFresh({
       theme: data.theme,
-      ambienceUrl:
-        queryClient.getQueryData(ambienceQuery(data.theme).queryKey) ||
-        undefined,
       ownTrackUrl: data.audio_url ?? undefined,
     })
     const isStarted = await active.start(data)
