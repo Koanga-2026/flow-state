@@ -17,6 +17,7 @@ import { WELCOME_STORAGE_KEY } from '../../client/lib/welcomeStorage'
 import type { Session, SessionUpdate } from '../../models/session'
 import { fakeAuth, resetAuth, signIn } from '../helpers/fakeAuth0'
 import { makeFlow, makeSession } from '../helpers/fixtures'
+import { START_BUTTON } from '../helpers/labels'
 import { bodyOf, mockFetch } from '../helpers/mockFetch'
 import { renderWithQuery } from '../helpers/renderWithQuery'
 
@@ -223,7 +224,7 @@ describe('finishing a session', () => {
 
     letGo()
     expect(
-      await screen.findByRole('button', { name: /Begin focus/ }),
+      await screen.findByRole('button', { name: START_BUTTON }),
     ).toBeVisible()
     expect(saves().slice(before)).toEqual([{ rating: 5 }])
   })
@@ -271,7 +272,7 @@ describe('saving along the way', () => {
     await user.click(button('Pause session'))
     await user.click(button('Finish session'))
     await user.click(await screen.findByRole('button', { name: 'Good' }))
-    await screen.findByRole('button', { name: /Begin focus/ })
+    await screen.findByRole('button', { name: START_BUTTON })
 
     const saves = fetchMock.mock.calls.filter(
       ([, init]) => init?.method === 'PATCH',
@@ -301,7 +302,7 @@ describe('time', () => {
     fireEvent.change(screen.getByLabelText(/Break time/), {
       target: { value: rest },
     })
-    fireEvent.click(button(/Begin focus/))
+    fireEvent.click(button(START_BUTTON))
     await tick(250)
     return { ...server, view }
   }
@@ -395,7 +396,7 @@ describe('opening the app again', () => {
     fakeAuth.isLoading = true
     const { unmount } = renderWithQuery(<App />)
 
-    expect(button(/Begin focus/)).toBeDisabled()
+    expect(button(START_BUTTON)).toBeDisabled()
     expect(fetchMock).not.toHaveBeenCalled()
     unmount()
 
@@ -410,7 +411,7 @@ describe('opening the app again', () => {
     const { hold } = fakeServer([running()])
     const letGo = hold('GET')
     renderWithQuery(<App />)
-    expect(button(/Begin focus/)).toBeDisabled()
+    expect(button(START_BUTTON)).toBeDisabled()
 
     letGo()
     expect(await screen.findByRole('timer')).toBeInTheDocument()
@@ -423,7 +424,7 @@ describe('opening the app again', () => {
     const { unmount } = renderWithQuery(<App />)
 
     expect(await screen.findByText(/could not be restored/)).toBeInTheDocument()
-    expect(button(/Begin focus/)).toBeEnabled()
+    expect(button(START_BUTTON)).toBeEnabled()
     expect(isSavedForReload()).toBe(true)
     unmount()
 
@@ -437,7 +438,7 @@ describe('opening the app again', () => {
     fakeServer([running()])
     resetAuth()
     const { unmount } = renderWithQuery(<App />)
-    await waitFor(() => expect(button(/Begin focus/)).toBeEnabled())
+    await waitFor(() => expect(button(START_BUTTON)).toBeEnabled())
     expect(isSavedForReload()).toBe(true)
     unmount()
 
@@ -466,7 +467,7 @@ describe('opening the app again', () => {
     signIn('bob-token', 'auth0|bob')
     renderWithQuery(<App />)
 
-    await waitFor(() => expect(button(/Begin focus/)).toBeEnabled())
+    await waitFor(() => expect(button(START_BUTTON)).toBeEnabled())
     expect(isSavedForReload()).toBe(true)
   })
 })
@@ -479,8 +480,8 @@ describe('when the browser blocks storage', () => {
     fakeServer()
     const user = userEvent.setup()
     renderWithQuery(<App />)
-    await waitFor(() => expect(button(/Begin focus/)).toBeEnabled())
-    await user.click(button(/Begin focus/))
+    await waitFor(() => expect(button(START_BUTTON)).toBeEnabled())
+    await user.click(button(START_BUTTON))
 
     expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
     expect(
@@ -500,7 +501,7 @@ describe('a session that was just started', () => {
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Session' }))
-    await user.click(await screen.findByRole('button', { name: /Begin focus/ }))
+    await user.click(await screen.findByRole('button', { name: START_BUTTON }))
     await user.click(
       await screen.findByRole('button', { name: 'Finish session' }),
     )

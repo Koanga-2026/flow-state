@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../../client/App'
 import { WELCOME_STORAGE_KEY } from '../../client/lib/welcomeStorage'
 import { resetAuth } from '../helpers/fakeAuth0'
+import { START_BUTTON } from '../helpers/labels'
 import { mockFetch } from '../helpers/mockFetch'
 import { renderWithQuery } from '../helpers/renderWithQuery'
 
@@ -56,7 +57,7 @@ it('can skip past the menu, without leaving the page', async () => {
 it('can start, pause and finish a session, with no mouse', async () => {
   const user = userEvent.setup()
   renderWithQuery(<App />)
-  screen.getByRole('button', { name: /Begin focus/ }).focus()
+  screen.getByRole('button', { name: START_BUTTON }).focus()
   await user.keyboard('{Enter}')
 
   expect(screen.getByRole('button', { name: 'Pause session' })).toHaveFocus()
@@ -66,7 +67,7 @@ it('can start, pause and finish a session, with no mouse', async () => {
   await user.keyboard('{Enter}')
 
   expect(
-    await screen.findByRole('button', { name: /Begin focus/ }),
+    await screen.findByRole('button', { name: START_BUTTON }),
   ).toHaveFocus()
 })
 
@@ -74,5 +75,5 @@ it('opens the Session page for an address it does not know', () => {
   window.history.replaceState(null, '', '/#nowhere')
   renderWithQuery(<App />)
 
-  expect(screen.getByRole('button', { name: /Begin focus/ })).toBeVisible()
+  expect(screen.getByRole('button', { name: START_BUTTON })).toBeVisible()
 })

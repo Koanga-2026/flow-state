@@ -18,6 +18,7 @@ import { resetAuth, signIn } from '../helpers/fakeAuth0'
 import { fakeBrowserSound } from '../helpers/fakeBrowserSound'
 import type { SoundRule } from '../helpers/fakeBrowserSound'
 import { makeFlow, makeSession } from '../helpers/fixtures'
+import { START_BUTTON } from '../helpers/labels'
 import { mockFetch } from '../helpers/mockFetch'
 import { renderWithQuery } from '../helpers/renderWithQuery'
 
@@ -97,11 +98,11 @@ async function startMinute(
     fireEvent.change(screen.getByLabelText(label), { target: { value: '1' } })
   }
   if (!isImpatient) {
-    await press(/Begin focus/)
+    await press(START_BUTTON)
     return view
   }
   // Pauses as soon as the button is there, before any sound has started
-  const begin = screen.getByRole('button', { name: /Begin focus/ })
+  const begin = screen.getByRole('button', { name: START_BUTTON })
   browser.click(() => fireEvent.click(begin))
   await act(() => vi.advanceTimersByTimeAsync(10))
   const pause = screen.getByRole('button', { name: 'Pause session' })
@@ -262,7 +263,7 @@ describe.each<SoundRule>(['page', 'player'])(
           target: { value: '1' },
         })
       }
-      await press(/Begin focus/)
+      await press(START_BUTTON)
       await pass(63)
 
       expect(browser.heard()).toEqual([BREAK_MUSIC, BREATHING])
@@ -290,6 +291,18 @@ describe('when the browser refuses break music', () => {
     browser.block(false)
     await press('Pause session')
     await press('Resume session')
+    expect(browser.heard()).toEqual([BREAK_MUSIC, BREATHING])
+  })
+
+  it('brings sound back when the next focus is started', async () => {
+    await startMinute('page')
+    browser.block(true)
+    await pass(123)
+    browser.block(false)
+    await press(/Continue to next interval/)
+    expect(browser.heard()).toEqual([FOCUS])
+
+    await pass(63)
     expect(browser.heard()).toEqual([BREAK_MUSIC, BREATHING])
   })
 })
@@ -326,6 +339,22 @@ it.each([
   expect(browser.heard()).toEqual([])
 })
 
+it('says why there is no sound, without waiting for the session to save', async () => {
+  browser = fakeBrowserSound('page')
+  vi.stubGlobal('AudioContext', undefined)
+  signIn()
+  const server = fakeServer()
+  const answer = server.getMockImplementation()!
+  server.mockImplementation(async (url, init) =>
+    init?.method === 'POST' ? new Promise(() => {}) : answer(url, init),
+  )
+  renderWithQuery(<App />)
+  await pass(0.5)
+  await press(START_BUTTON)
+
+  expect(toast()).toMatch(/Audio is unavailable in this browser/)
+})
+
 it('goes quiet when a session cannot start', async () => {
   browser = fakeBrowserSound('page')
   signIn()
@@ -336,7 +365,7 @@ it('goes quiet when a session cannot start', async () => {
   )
   renderWithQuery(<App />)
   await pass(0.5)
-  await press(/Begin focus/)
+  await press(START_BUTTON)
   await pass(2)
 
   expect(toast()).toBe('Could not start your session')
