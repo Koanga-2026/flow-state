@@ -1,5 +1,14 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { Theme } from '../models/session'
+import { useQueryClient } from '@tanstack/react-query'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
+import type { Flow } from '../models/flow'
+import type { Session, SessionData, Theme } from '../models/session'
+import Flows from './components/Flows'
 import Header from './components/Header'
 import Home from './components/Home'
 import Insights from './components/Insights'
@@ -9,7 +18,7 @@ import SessionTimer from './components/SessionTimer'
 import Toast from './components/Toast'
 import Welcome from './components/Welcome'
 import useActiveSession from './hooks/useActiveSession'
-import useAmbience from './hooks/useAmbience'
+import useAmbience, { ambienceQuery } from './hooks/useAmbience'
 import useBodyTheme from './hooks/useBodyTheme'
 import useDocumentTitle from './hooks/useDocumentTitle'
 import useSessionMusic from './hooks/useSessionMusic'
@@ -21,19 +30,27 @@ import './styles/atmosphere.css'
 //   start of a visit   -> only the welcome screen, then the home page
 //   no running session -> show the home screen with the start form
 //   running session    -> show the timer
-//   while idle         -> switch between setup, history, and insights by URL hash
+//   while idle         -> switch between setup, flows, history, and insights by
+//                         URL hash
+//   use a flow         -> start its session straight away, with its own picture
+//                         and music if it has them
 //   always             -> header and toast
 //   resume click       -> restart permitted audio, then resume the timer
 //   active session     -> fade to the session scene and disable brand navigation
 //
 // The timer logic lives in useActiveSession and the music in
 // useSessionMusic; App only wires them to the screens.
+
+// A flow's own picture and music, while its session runs
+type Media = Pick<SessionData, 'image_url' | 'audio_url'>
+
 function subscribeToPage(onChange: () => void) {
   window.addEventListener('hashchange', onChange)
   return () => window.removeEventListener('hashchange', onChange)
 }
 
 function getPage() {
+  if (window.location.hash === '#flows') return 'flows'
   if (window.location.hash === '#history') return 'history'
   if (window.location.hash === '#rhythm') return 'rhythm'
   return 'home'
@@ -44,9 +61,15 @@ function App() {
   const previousPage = useRef(page)
   const mainRef = useRef<HTMLElement>(null)
   const [theme, setTheme] = useState<Theme>('lofi')
+  const [media, setMedia] = useState<Media>({})
+  const queryClient = useQueryClient()
   const { toast, notify } = useToast()
   const { welcome, enter, skip } = useWelcome()
-  const active = useActiveSession({ notify, onRestore: setTheme })
+  const handleRestore = useCallback((record: Session) => {
+    setTheme(record.theme)
+    setMedia(record)
+  }, [])
+  const active = useActiveSession({ notify, onRestore: handleRestore })
   const ambienceUrl = useAmbience(theme)
   const music = useSessionMusic(
     active.session,
@@ -54,6 +77,7 @@ function App() {
     active.now,
     theme,
     ambienceUrl,
+    media.audio_url ?? undefined,
   )
   useBodyTheme(theme)
   useDocumentTitle(active.session, active.now, page)
@@ -76,11 +100,33 @@ function App() {
     if (page !== 'home') window.location.hash = 'home'
   }
 
-  async function handleStart(focus: number, rest: number) {
+  async function handleStart(data: SessionData) {
+    setTheme(data.theme)
+    setMedia(data)
     // Music must start inside the click, before waiting for the server
-    music.startFresh()
-    const isStarted = await active.start(focus, rest, theme)
+    music.startFresh({
+      theme: data.theme,
+      ambienceUrl:
+        queryClient.getQueryData(ambienceQuery(data.theme).queryKey) ||
+        undefined,
+      ownTrackUrl: data.audio_url ?? undefined,
+    })
+    const isStarted = await active.start(data)
     if (!isStarted) music.stop()
+    return isStarted
+  }
+
+  async function handleUseFlow(flow: Flow) {
+    const { focus_minutes, break_minutes, theme, image_url, audio_url } = flow
+    const isStarted = await handleStart({
+      focus_minutes,
+      break_minutes,
+      theme,
+      image_url,
+      audio_url,
+    })
+    // So finishing leads back to the Session page, like any other session
+    if (isStarted) window.location.hash = 'home'
   }
 
   function handleContinue() {
@@ -102,7 +148,11 @@ function App() {
           Skip to main content
         </a>
       )}
-      <Landscape theme={theme} phase={active.session?.phase} />
+      <Landscape
+        theme={theme}
+        phase={active.session?.phase}
+        imageUrl={active.session && media.image_url}
+      />
       {!isWelcoming && (
         <Header isSessionActive={!!active.session} page={page} />
       )}
@@ -132,15 +182,25 @@ function App() {
             theme={theme}
             isDisabled={active.isBusy || active.isRestoring}
             onThemeChange={setTheme}
-            onStart={(focus, rest) => void handleStart(focus, rest)}
+            onStart={(focus, rest) =>
+              void handleStart({
+                focus_minutes: focus,
+                break_minutes: rest,
+                theme,
+              })
+            }
           />
         ) : (
           <div className="activity-page">
-            {page === 'history' ? (
-              <SessionHistory notify={notify} />
-            ) : (
-              <Insights />
+            {page === 'flows' && (
+              <Flows
+                isDisabled={active.isBusy || active.isRestoring}
+                notify={notify}
+                onUse={(flow) => void handleUseFlow(flow)}
+              />
             )}
+            {page === 'history' && <SessionHistory notify={notify} />}
+            {page === 'rhythm' && <Insights />}
           </div>
         )}
       </main>

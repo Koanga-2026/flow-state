@@ -1,3 +1,4 @@
+import type { Flow } from '../../models/flow'
 import type { Session } from '../../models/session'
 
 export function makeSession(overrides: Partial<Session> = {}): Session {
@@ -16,6 +17,23 @@ export function makeSession(overrides: Partial<Session> = {}): Session {
     started_at: '2026-11-20T09:00:00.000Z',
     ended_at: '2026-11-20T10:00:00.000Z',
     created_at: '2026-11-20T09:00:00.000Z',
+    ...overrides,
+  }
+}
+
+export function makeFlow(overrides: Partial<Flow> = {}): Flow {
+  return {
+    id: 1,
+    user_id: 'auth0|alice',
+    name: 'Morning writing',
+    focus_minutes: 40,
+    break_minutes: 8,
+    theme: 'ocean',
+    image_url: null,
+    audio_url: null,
+    visibility: 'private',
+    created_at: '2026-11-24T09:00:00.000Z',
+    updated_at: '2026-11-24T09:00:00.000Z',
     ...overrides,
   }
 }

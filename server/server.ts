@@ -2,6 +2,7 @@
 //   create the Express app
 //   -> read JSON request bodies (max 8kb)
 //   -> send /api/v1/sessions requests to the sessions router
+//   -> send /api/v1/flows requests to the flows router
 //   -> send /api/v1/uploads requests to the uploads router
 //   -> send /api/v1/ambience requests to the ambience router
 //   -> any other /api path -> 404 JSON
@@ -14,6 +15,7 @@ import express from 'express'
 import type { ErrorRequestHandler } from 'express'
 import { resolve } from 'node:path'
 import ambienceRoutes from './routes/ambience'
+import flowRoutes from './routes/flows'
 import sessionRoutes from './routes/sessions'
 import uploadRoutes from './routes/uploads'
 
@@ -21,6 +23,7 @@ const server = express()
 
 server.use(express.json({ limit: '8kb' }))
 server.use('/api/v1/sessions', sessionRoutes)
+server.use('/api/v1/flows', flowRoutes)
 server.use('/api/v1/uploads', uploadRoutes)
 server.use('/api/v1/ambience', ambienceRoutes)
 

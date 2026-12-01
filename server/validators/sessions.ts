@@ -19,11 +19,11 @@ export function parseId(value: string): number | null {
   return Number.isInteger(id) && id > 0 ? id : null
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
+export function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isWholeNumberBetween(value: unknown, min: number, max: number) {
+export function isWholeNumberBetween(value: unknown, min: number, max: number) {
   return (
     typeof value === 'number' &&
     Number.isInteger(value) &&
@@ -32,7 +32,7 @@ function isWholeNumberBetween(value: unknown, min: number, max: number) {
   )
 }
 
-function isTheme(value: unknown): value is Theme {
+export function isTheme(value: unknown): value is Theme {
   return THEMES.includes(value as Theme)
 }
 
@@ -46,7 +46,7 @@ export function isHttpUrl(value: unknown): value is string {
   }
 }
 
-function isOptionalUrl(value: unknown) {
+export function isOptionalUrl(value: unknown) {
   return value === undefined || value === null || isHttpUrl(value)
 }
 

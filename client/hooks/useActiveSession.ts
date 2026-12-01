@@ -3,7 +3,7 @@ import {
   GUEST_SESSION_ID,
   type ActiveSession,
 } from '../../models/activeSession'
-import type { Theme } from '../../models/session'
+import type { Session, SessionData } from '../../models/session'
 import { ApiError, getSessionById } from '../apis/sessions'
 import {
   loadActiveSession,
@@ -25,7 +25,7 @@ import type { Notify } from './useToast'
 
 interface Options {
   notify: Notify
-  onRestore: (theme: Theme) => void
+  onRestore: (record: Session) => void
 }
 
 // Owns the running session.
@@ -90,7 +90,7 @@ export default function useActiveSession({ notify, onRestore }: Options) {
         if (isCancelled) return
         if (record.ended_at) return updateSession(null)
         updateSession(saved)
-        onRestore(record.theme)
+        onRestore(record)
         notify('Welcome back. Your session has been restored.')
       } catch (error) {
         if (isCancelled) return
@@ -121,11 +121,8 @@ export default function useActiveSession({ notify, onRestore }: Options) {
     saveProgress(next).catch((error) => notify(errorMessage(error)))
   })
 
-  async function start(
-    focus: number,
-    rest: number,
-    theme: Theme,
-  ): Promise<boolean> {
+  async function start(data: SessionData): Promise<boolean> {
+    const { focus_minutes: focus, break_minutes: rest } = data
     if (isBusyRef.current || isRestoring) return false
     if (!isSignedIn) {
       updateSession(startSession(GUEST_SESSION_ID, focus, rest))
@@ -133,11 +130,7 @@ export default function useActiveSession({ notify, onRestore }: Options) {
     }
     setBusy(true)
     try {
-      const record = await addSession.mutateAsync({
-        focus_minutes: focus,
-        break_minutes: rest,
-        theme,
-      })
+      const record = await addSession.mutateAsync(data)
       updateSession(startSession(record.id, focus, rest))
       return true
     } catch (error) {
