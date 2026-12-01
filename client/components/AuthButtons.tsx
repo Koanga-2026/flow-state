@@ -7,7 +7,7 @@
 //              -> clicking it signs you out and brings you back home
 
 import { useAuth0 } from '@auth0/auth0-react'
-import type { UserProfile } from '../../models/user'
+import { DEFAULT_PROFILE_PICTURE, type UserProfile } from '../../models/user'
 import { IfAuthenticated, IfNotAuthenticated } from './Authenticated'
 
 interface Props {
@@ -30,7 +30,8 @@ function AuthButtons({ isProfilePage, profile }: Props) {
 
   const name =
     profile?.display_name || user?.given_name || user?.nickname || user?.name
-  const picture = profile?.picture_url || user?.picture
+  const picture =
+    profile?.picture_url || user?.picture || DEFAULT_PROFILE_PICTURE
 
   return (
     <div className="auth">
@@ -41,18 +42,12 @@ function AuthButtons({ isProfilePage, profile }: Props) {
           aria-label="Profile"
           aria-current={isProfilePage ? 'page' : undefined}
         >
-          {picture ? (
-            <img
-              className="auth-avatar"
-              src={picture}
-              alt=""
-              referrerPolicy="no-referrer"
-            />
-          ) : (
-            <span className="auth-avatar" aria-hidden="true">
-              {name?.trim().charAt(0).toUpperCase() || 'P'}
-            </span>
-          )}
+          <img
+            className="auth-avatar"
+            src={picture}
+            alt=""
+            referrerPolicy="no-referrer"
+          />
           <span className="auth-name">{name || 'Profile'}</span>
         </a>
         <button type="button" className="quiet" onClick={handleSignOut}>

@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../client/App'
+import { DEFAULT_PROFILE_PICTURE } from '../../models/user'
 import { SHOW_MS } from '../../client/components/Welcome'
 import { LEAVE_MS } from '../../client/hooks/useWelcome'
 import { SESSION_STORAGE_KEY } from '../../client/lib/activeSessionStorage'
@@ -139,6 +140,21 @@ describe('App', () => {
     expect(profileLink.querySelector('img')).toHaveAttribute(
       'src',
       uploadedPicture,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Edit profile' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Remove profile picture' }),
+    )
+    expect(screen.getByAltText('Profile picture preview')).toHaveAttribute(
+      'src',
+      DEFAULT_PROFILE_PICTURE,
+    )
+    await user.click(screen.getByRole('button', { name: 'Save profile' }))
+    expect(await screen.findByText('Profile saved.')).toBeVisible()
+    expect(profileLink.querySelector('img')).toHaveAttribute(
+      'src',
+      DEFAULT_PROFILE_PICTURE,
     )
   })
 

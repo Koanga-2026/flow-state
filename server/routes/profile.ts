@@ -3,7 +3,7 @@
 //   validate both editable fields before saving
 
 import express from 'express'
-import type { UserProfile } from '../../models/user'
+import { DEFAULT_PROFILE_PICTURE, type UserProfile } from '../../models/user'
 import { checkJwt, userIdOf } from '../auth0'
 import { getProfile, saveProfile } from '../db/users'
 
@@ -13,7 +13,7 @@ const JPEG_PREFIX = 'data:image/jpeg;base64,'
 const MAX_PICTURE_LENGTH = 60_000
 
 function isValidPicture(picture: string): boolean {
-  if (!picture) return true
+  if (!picture || picture === DEFAULT_PROFILE_PICTURE) return true
   if (picture.startsWith(JPEG_PREFIX)) {
     const base64 = picture.slice(JPEG_PREFIX.length)
     if (
