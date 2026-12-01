@@ -1,6 +1,7 @@
 // Pseudocode:
 //   a stand-in for the real checkJwt, so server tests never talk to Auth0
-//   -> no "Authorization: Bearer ..." header -> 401, like the real one
+//   -> no "Authorization: Bearer ..." header -> a 401 error, which server.ts answers,
+//      like the real one
 //   -> otherwise the token itself is the user id: "Bearer auth0|alice"
 //      signs the request in as auth0|alice
 //
@@ -15,7 +16,7 @@ import type { RequestHandler } from 'express'
 export const fakeCheckJwt: RequestHandler = (req, res, next) => {
   const token = req.headers.authorization?.replace(/^Bearer /, '')
   if (!token) {
-    res.status(401).json({ message: 'Please sign in to do that' })
+    next(Object.assign(new Error('No token'), { status: 401 }))
     return
   }
   req.auth = { payload: { sub: token }, header: { alg: 'none' }, token }
