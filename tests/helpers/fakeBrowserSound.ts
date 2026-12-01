@@ -15,7 +15,6 @@
 // The sound clock follows Date.now(), so it moves with fake timers.
 
 import { vi } from 'vitest'
-import { fakeAudioContext } from './fakeAudioContext'
 
 export type SoundRule = 'page' | 'player'
 
@@ -25,15 +24,51 @@ const LONGEST_CUE_SECONDS = 2
 const ACTIVE_AFTER_CLICK_MS = 5000
 const PLAYER_START_MS = 100
 
-interface Calls {
-  mock: { calls: unknown[][] }
+// Plain recorders rather than vi.fn(): a minute of music is thousands of
+// nodes, and Vitest keeps every mock until the file ends
+class FakeParam {
+  constructor(public value = 0) {}
+  setValueAtTime() {}
+  linearRampToValueAtTime() {}
+  exponentialRampToValueAtTime() {}
+  setTargetAtTime() {}
+  cancelScheduledValues() {}
 }
 
-interface Source {
-  connect?: Calls
-  start: Calls
-  stop: Calls
-  loopEnd?: number
+class FakeNode {
+  outputs: unknown[] = []
+  gain = new FakeParam(1)
+  frequency = new FakeParam(440)
+  detune = new FakeParam()
+  Q = new FakeParam(1)
+  pan = new FakeParam()
+  delayTime = new FakeParam()
+  buffer: unknown = null
+  type = ''
+  connect<T>(target: T): T {
+    this.outputs.push(target)
+    return target
+  }
+  disconnect() {}
+}
+
+// A node that makes sound, for as long as it was told to
+class FakeSource extends FakeNode {
+  loop = false
+  loopEnd = 0
+  startsAt = Infinity
+  endsAt = Infinity
+  onended: null | (() => void) = null
+  constructor(private clock: () => number) {
+    super()
+  }
+  start(when?: number) {
+    this.startsAt = when || this.clock()
+  }
+  stop(when?: number) {
+    this.endsAt = when ?? this.clock()
+  }
+  addEventListener() {}
 }
 
 // jsdom's own DOMException is not an Error, as it is in a real browser
@@ -47,7 +82,9 @@ class BrowserException extends Error {
 export function fakeBrowserSound(rule: SoundRule) {
   const startedAt = Date.now()
   const clock = () => (Date.now() - startedAt) / 1000
-  const fake = fakeAudioContext()
+  const speakers = new FakeNode()
+  const oscillators: FakeSource[] = []
+  const recordings: FakeSource[] = []
   const players: FakePlayer[] = []
   const broken = new Set<string>()
   let isInClick = false
@@ -112,21 +149,46 @@ export function fakeBrowserSound(rule: SoundRule) {
     }
   }
 
-  Object.defineProperties(fake.context, {
-    currentTime: { get: clock },
-    state: { get: () => state },
-  })
-  Object.assign(fake.context, {
-    resume: async () => {
+  const source = (list: FakeSource[]) => {
+    const node = new FakeSource(clock)
+    list.push(node)
+    return node
+  }
+  const context = {
+    sampleRate: 100,
+    destination: speakers,
+    get currentTime() {
+      return clock()
+    },
+    get state() {
+      return state
+    },
+    async resume() {
       if (rule === 'page' ? lastClick !== null : isInClick) state = 'running'
     },
-    decodeAudioData: async () => ({}),
-  })
+    async decodeAudioData() {
+      return {}
+    },
+    createOscillator: () => source(oscillators),
+    createBufferSource: () => source(recordings),
+    createGain: () => new FakeNode(),
+    createBiquadFilter: () => new FakeNode(),
+    createStereoPanner: () => new FakeNode(),
+    createDelay: () => new FakeNode(),
+    createConvolver: () => new FakeNode(),
+    createBuffer: (channels: number, length: number) => {
+      const data = Array.from(
+        { length: channels },
+        () => new Float32Array(length),
+      )
+      return { getChannelData: (channel: number) => data[channel] }
+    },
+  }
 
   vi.stubGlobal('DOMException', BrowserException)
   vi.stubGlobal('Audio', FakePlayer)
   vi.stubGlobal('AudioContext', function () {
-    return fake.context
+    return context
   })
   Object.defineProperty(navigator, 'userActivation', {
     configurable: true,
@@ -137,26 +199,17 @@ export function fakeBrowserSound(rule: SoundRule) {
     }),
   })
 
-  const startOf = (node: Source) => {
-    const [when] = node.start.mock.calls[0] ?? [Infinity]
-    return (when as number | undefined) ?? 0
-  }
-  const endOf = (node: Source) => {
-    const last = node.stop.mock.calls.at(-1)
-    return last ? ((last[0] as number | undefined) ?? -Infinity) : Infinity
-  }
-  const lengthOf = (node: Source) => endOf(node) - startOf(node)
-  const isSounding = (node: Source) =>
-    startOf(node) <= clock() && endOf(node) > clock() && reachesSpeakers(node)
+  const lengthOf = (node: FakeSource) => node.endsAt - node.startsAt
+  const isSounding = (node: FakeSource) =>
+    node.startsAt <= clock() && node.endsAt > clock() && reachesSpeakers(node)
 
   // Follows the wiring, so a node that only controls another one (such as
   // the wobble in the volume) does not count as sound
   function reachesSpeakers(node: unknown, seen = new Set()): boolean {
-    if (node === fake.context.destination) return true
-    if (seen.has(node)) return false
+    if (node === speakers) return true
+    if (!(node instanceof FakeNode) || seen.has(node)) return false
     seen.add(node)
-    const { connect } = node as { connect?: Calls }
-    return !!connect?.mock.calls.some(([next]) => reachesSpeakers(next, seen))
+    return node.outputs.some((next) => reachesSpeakers(next, seen))
   }
 
   return {
@@ -176,23 +229,22 @@ export function fakeBrowserSound(rule: SoundRule) {
         .filter((player) => player.volume > 0)
         .map(({ src }) => src)
       if (state !== 'running') return heard
-      const isMusic = fake.oscillators.some(
+      const isMusic = oscillators.some(
         (node) => isSounding(node) && lengthOf(node) > LONGEST_CUE_SECONDS,
       )
       if (isMusic) heard.push('focus music')
-      const isBreathing = fake.noises.some(
-        (node) =>
-          isSounding(node) && (node as Source).loopEnd === BREATH_LOOP_SECONDS,
+      const isBreathing = recordings.some(
+        (node) => isSounding(node) && node.loopEnd === BREATH_LOOP_SECONDS,
       )
       if (isBreathing) heard.push('breathing')
       return heard
     },
 
     notes(frequency?: number) {
-      return fake.oscillators
+      return oscillators
         .filter(
           (node) =>
-            node.start.mock.calls.length > 0 &&
+            node.startsAt < Infinity &&
             lengthOf(node) < LONGEST_CUE_SECONDS &&
             reachesSpeakers(node),
         )
