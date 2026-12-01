@@ -87,7 +87,8 @@ function App() {
   useEffect(() => {
     if (previousPage.current === page) return
     previousPage.current = page
-    if (!active.session) mainRef.current?.focus()
+    // Screen readers start reading the new page, but the view stays still
+    if (!active.session) mainRef.current?.focus({ preventScroll: true })
   }, [page, active.session])
 
   // A session that was still running matters more than a welcome

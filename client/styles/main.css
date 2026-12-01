@@ -57,6 +57,11 @@ summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 5px;
 }
+/* Areas the app focuses for screen readers aren't controls, so a ring around
+   them only looks like a glitch (phones draw it on every tab switch) */
+[tabindex='-1']:focus {
+  outline: none;
+}
 button {
   border: 0;
 }
