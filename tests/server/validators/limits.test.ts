@@ -54,9 +54,22 @@ describe('values that do not fit', () => {
   })
 })
 
-// BUG: "banana 5" is read as a date in May 2001
 describe('an end time', () => {
-  it.fails.each(['banana 5', '1'])('cannot be %j', (ended_at) => {
+  it.each(['2026-11-25T03:00:00.000Z', '2026-11-25T03:00:00Z'])(
+    'can be %j',
+    (ended_at) => {
+      expect(parseSessionUpdate({ ended_at })).toEqual({ ended_at })
+    },
+  )
+
+  it.each([
+    'banana 5',
+    '1',
+    '',
+    '2026-11-25',
+    '2026-13-45T99:00:00.000Z',
+    ' 2026-11-25T03:00:00.000Z',
+  ])('cannot be %j', (ended_at) => {
     expect(parseSessionUpdate({ ended_at })).toBeNull()
   })
 })

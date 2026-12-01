@@ -55,10 +55,18 @@ export function isOptionalUrl(value: unknown) {
   return value === undefined || value === null || isHttpUrl(value)
 }
 
+// What toISOString() gives, e.g. 2026-11-25T03:00:00.000Z. Date.parse alone
+// takes almost anything: it reads "banana 5" as May 2001.
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/
+
+function isRealTime(value: string) {
+  return !Number.isNaN(Date.parse(value))
+}
+
 function isOptionalTimestamp(value: unknown) {
   return (
     value === null ||
-    (typeof value === 'string' && !Number.isNaN(Date.parse(value)))
+    (typeof value === 'string' && ISO_TIME.test(value) && isRealTime(value))
   )
 }
 
