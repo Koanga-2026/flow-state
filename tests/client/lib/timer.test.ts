@@ -5,6 +5,7 @@ import {
   focusSeconds,
   freezeSession,
   remainingSeconds,
+  skipTimeAway,
   startNextFocus,
   startSession,
   toProgressUpdate,
@@ -115,6 +116,35 @@ describe('advanceSession', () => {
   it('never advances a paused interval', () => {
     const paused = { ...session, paused: true }
     expect(advanceSession(paused, 9_000_000)).toBe(paused)
+  })
+})
+
+describe('skipTimeAway', () => {
+  const HOUR = 3_600_000
+
+  it('leaves as much time as when the page was closed', () => {
+    const back = skipTimeAway(session, 60_000, HOUR)
+
+    expect(remainingSeconds(back, HOUR)).toBe(24 * 60)
+    expect(focusSeconds(back, HOUR)).toBe(60)
+  })
+
+  it('changes nothing while paused', () => {
+    const paused = togglePause(session, 60_000)
+
+    expect(skipTimeAway(paused, 60_000, HOUR)).toBe(paused)
+  })
+
+  it('never gives more than a whole phase', () => {
+    const back = skipTimeAway(session, -5 * HOUR, HOUR)
+
+    expect(remainingSeconds(back, HOUR)).toBe(25 * 60)
+  })
+
+  it('takes no time off when the clock was set back', () => {
+    expect(skipTimeAway(session, 60_000, 30_000).deadline).toBe(
+      session.deadline,
+    )
   })
 })
 

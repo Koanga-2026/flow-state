@@ -14,6 +14,7 @@ import {
   advanceSession,
   focusSeconds,
   freezeSession,
+  skipTimeAway,
   startNextFocus,
   startSession,
   togglePause,
@@ -38,6 +39,9 @@ interface Options {
 //                   and if the server says it is still unfinished, restore it
 //   every tick   -> if the current phase has ended, move to the next phase
 //                   and save progress
+//   page closes  -> remember when, so the time away does not count as focus.
+//                   A locked phone or sleeping tab does not close the page,
+//                   so that time does count.
 //   start        -> signed in: POST a new session, then start the countdown
 //                -> guest: start the countdown straight away (nothing saved)
 //   pause        -> pause or resume, and save progress
@@ -117,6 +121,34 @@ export default function useActiveSession({ notify, onRestore }: Options) {
       isCancelled = true
     }
   }, [notify, onRestore, updateSession, getToken, isReady, isSignedIn, userId])
+
+  // The browser may also bring a closed page back as it was ("persisted")
+  useEffect(() => {
+    let closedAt: number | null = null
+    function handlePageHide() {
+      const current = sessionRef.current
+      if (!current) return
+      closedAt = Date.now()
+      if (current.id === GUEST_SESSION_ID) return
+      try {
+        storeActiveSession(current, userId, closedAt)
+      } catch {
+        // Already said when the session started
+      }
+    }
+    function handlePageShow(event: PageTransitionEvent) {
+      const current = sessionRef.current
+      if (!event.persisted || !current || closedAt === null) return
+      updateSession(skipTimeAway(current, closedAt))
+      closedAt = null
+    }
+    window.addEventListener('pagehide', handlePageHide)
+    window.addEventListener('pageshow', handlePageShow)
+    return () => {
+      window.removeEventListener('pagehide', handlePageHide)
+      window.removeEventListener('pageshow', handlePageShow)
+    }
+  }, [updateSession, userId])
 
   const { now, setNow } = useClock((timestamp) => {
     const current = sessionRef.current

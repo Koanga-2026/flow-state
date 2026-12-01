@@ -368,25 +368,88 @@ describe('time', () => {
     expect(saves()).toEqual([])
   })
 
-  // BUG: the whole focus is counted, however little of it was spent here
-  it.fails(
-    'does not count time after the tab was closed as focus',
-    async () => {
-      const { view, saves } = await begin('25')
-      await tick(MINUTE)
-      view.unmount()
-      vi.setSystemTime(Date.now() + 10 * HOUR)
+  // As a browser does when a tab is closed, or its page reloaded
+  function closePage(view: { unmount: () => void }) {
+    window.dispatchEvent(new Event('pagehide'))
+    view.unmount()
+  }
 
-      renderWithQuery(<App />)
-      await tick(2000)
-      const finish = screen.queryByRole('button', { name: 'Finish session' })
-      if (finish) fireEvent.click(finish)
-      await tick(500)
+  it('does not count time after the tab was closed as focus', async () => {
+    const { view, saves } = await begin('25')
+    await tick(MINUTE)
+    closePage(view)
+    vi.setSystemTime(Date.now() + 10 * HOUR)
 
-      const counted = saves().at(-1)?.total_focus_seconds ?? 0
-      expect(counted).toBeLessThan(2 * 60)
-    },
-  )
+    renderWithQuery(<App />)
+    await tick(2000)
+    expect(screen.getByRole('timer')).toHaveTextContent(/^23:5\d$/)
+    fireEvent.click(button('Finish session'))
+    await tick(500)
+
+    const counted = saves().at(-1)!.total_focus_seconds!
+    expect(counted).toBeGreaterThanOrEqual(60)
+    expect(counted).toBeLessThan(70)
+  })
+
+  it('carries on after a quick reload', async () => {
+    const { view } = await begin('25')
+    await tick(MINUTE)
+    closePage(view)
+    vi.setSystemTime(Date.now() + 1500)
+
+    renderWithQuery(<App />)
+    await tick(1000)
+    expect(screen.getByRole('timer')).toHaveTextContent(/^23:5\d$/)
+    expect(button('Pause session')).toBeInTheDocument()
+  })
+
+  it('carries on from the same place when reloaded again and again', async () => {
+    let { view } = await begin('25')
+    for (let reload = 0; reload < 3; reload++) {
+      closePage(view)
+      vi.setSystemTime(Date.now() + HOUR)
+      view = renderWithQuery(<App />)
+      await tick(1000)
+    }
+
+    expect(screen.getByRole('timer')).toHaveTextContent(/^24:5\d$/)
+  })
+
+  it('does not count time away from a break either', async () => {
+    const { view } = await begin('1', '5')
+    await tick(2 * MINUTE)
+    closePage(view)
+    vi.setSystemTime(Date.now() + HOUR)
+
+    renderWithQuery(<App />)
+    await tick(1000)
+    expect(screen.getByText('ROOM TO RESET')).toBeInTheDocument()
+    expect(screen.getByRole('timer')).toHaveTextContent(/^0(4:0|3:5)\d$/)
+  })
+
+  it('still counts focus when the browser discards a sleeping tab', async () => {
+    const { view } = await begin('25')
+    // No "page is going away": the phone was only locked
+    view.unmount()
+    vi.setSystemTime(Date.now() + 25 * MINUTE)
+
+    renderWithQuery(<App />)
+    await tick(1000)
+    expect(screen.getByText('ROOM TO RESET')).toBeInTheDocument()
+  })
+
+  it('skips the time away when the browser brings a page back', async () => {
+    await begin('25')
+    window.dispatchEvent(new Event('pagehide'))
+    vi.setSystemTime(Date.now() + HOUR)
+    const shown = Object.assign(new Event('pageshow'), { persisted: true })
+    act(() => {
+      window.dispatchEvent(shown)
+    })
+    await tick(1000)
+
+    expect(screen.getByRole('timer')).toHaveTextContent(/^24:5\d$/)
+  })
 })
 
 describe('opening the app again', () => {

@@ -1,5 +1,6 @@
 import type { ActiveSession } from '../../models/activeSession'
 import { MAX_BREAK_MINUTES, MAX_FOCUS_MINUTES } from '../../models/session'
+import { skipTimeAway } from './timer'
 
 // Kept the same as before so sessions saved by older versions still restore
 export const SESSION_STORAGE_KEY = 'flowstate-active-v1'
@@ -7,14 +8,17 @@ export const SESSION_STORAGE_KEY = 'flowstate-active-v1'
 // Pseudocode:
 //   loadActiveSession  -> read the saved JSON, return it only if every
 //                         field looks right (old or edited data is ignored)
-//                         and it is this person's
-//   storeActiveSession -> save the session and whose it is, or remove it when
+//                         and it is this person's, carrying on from when
+//                         the page was closed, if it was
+//   storeActiveSession -> save the session, whose it is and, as the page
+//                         closes, when that was; or remove it when
 //                         null, unless it is someone else's.
 //                         Throws if the browser blocks storage.
 //   sessions saved by older versions have no owner, so anyone may have them
 
 interface SavedSession extends ActiveSession {
   owner?: string // the Auth0 id of the person it belongs to
+  closedAt?: number // timestamp (ms) when its page was closed
 }
 
 export function isActiveSession(value: unknown): value is ActiveSession {
@@ -59,19 +63,24 @@ function isSomeoneElses(saved: SavedSession, owner?: string): boolean {
 export function loadActiveSession(owner?: string): ActiveSession | null {
   const saved = readSaved()
   if (!saved || isSomeoneElses(saved, owner)) return null
+  const { closedAt } = saved
   const session = { ...saved }
   delete session.owner
-  return session
+  delete session.closedAt
+  return Number.isFinite(closedAt)
+    ? skipTimeAway(session, Number(closedAt))
+    : session
 }
 
 export function storeActiveSession(
   session: ActiveSession | null,
   owner?: string,
+  closedAt?: number,
 ): void {
   if (session) {
     localStorage.setItem(
       SESSION_STORAGE_KEY,
-      JSON.stringify({ ...session, owner }),
+      JSON.stringify({ ...session, owner, closedAt }),
     )
     return
   }
