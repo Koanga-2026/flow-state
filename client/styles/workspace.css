@@ -151,8 +151,8 @@
       display: grid;
       grid-template-rows: 0fr;
       transition:
-        grid-template-rows 700ms ease,
-        content-visibility 700ms allow-discrete;
+        grid-template-rows 300ms ease,
+        content-visibility 300ms allow-discrete;
     }
     .focus-options[open]::details-content {
       grid-template-rows: 1fr;
