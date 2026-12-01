@@ -8,10 +8,12 @@
 //     focusSecondsSince     -> total focus since a given day
 //     currentStreak         -> days in a row with some focus, up to today
 //     averageSessionMinutes -> average focus per session that had any
+//     averageRating         -> average rating of the rated sessions
+//     rankRatings           -> each flow's (or theme's) average, best first
 //     bestTimeOfDay         -> the part of the day with the most focus
 
 import { THEMES, type Session, type Theme } from '../../models/session'
-import { wholeMinutes } from './format'
+import { capitalise, wholeMinutes } from './format'
 
 interface ThemeRank {
   theme: Theme
@@ -145,6 +147,57 @@ export function averageSessionMinutes(sessions: Session[]): number {
   if (focused.length === 0) return 0
   const total = focused.reduce((sum, s) => sum + s.total_focus_seconds, 0)
   return wholeMinutes(total / focused.length)
+}
+
+interface RatingRank {
+  key: string
+  name: string
+  theme: Theme
+  imageUrl: string | null
+  average: number
+  count: number
+}
+
+function isRated(session: Session): session is Session & { rating: number } {
+  return session.rating !== null
+}
+
+// null when nothing is rated yet
+export function averageRating(sessions: Session[]): number | null {
+  const rated = sessions.filter(isRated)
+  if (rated.length === 0) return null
+  return rated.reduce((sum, { rating }) => sum + rating, 0) / rated.length
+}
+
+// A deleted flow has no id left, so its sessions are matched by name
+function ratingKey(session: Session): string {
+  if (session.flow_id !== null) return `flow-${session.flow_id}`
+  if (session.flow_name !== null) return `name-${session.flow_name}`
+  return `theme-${session.theme}`
+}
+
+// Sessions started without a flow are grouped by theme. The latest session's
+// name and picture stand for its group, as a flow's can change. A tie goes to
+// the one with more ratings.
+export function rankRatings(sessions: Session[]): RatingRank[] {
+  const groups = new Map<string, Session[]>()
+  for (const session of sessions.filter(isRated)) {
+    const key = ratingKey(session)
+    groups.set(key, [...(groups.get(key) ?? []), session])
+  }
+  return Array.from(groups, ([key, group]) => {
+    const latest = group.reduce((a, b) =>
+      Date.parse(b.started_at) > Date.parse(a.started_at) ? b : a,
+    )
+    return {
+      key,
+      name: latest.flow_name ?? `${capitalise(latest.theme)} focus`,
+      theme: latest.theme,
+      imageUrl: latest.image_url,
+      average: averageRating(group) ?? 0,
+      count: group.length,
+    }
+  }).sort((a, b) => b.average - a.average || b.count - a.count)
 }
 
 function timeOfDay(hour: number): TimeOfDay {

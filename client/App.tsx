@@ -14,6 +14,7 @@ import Home from './components/Home'
 import Insights from './components/Insights'
 import Landscape from './components/Landscape'
 import Profile from './components/Profile'
+import RateSession from './components/RateSession'
 import SessionHistory from './components/SessionHistory'
 import SessionTimer from './components/SessionTimer'
 import Toast from './components/Toast'
@@ -32,6 +33,8 @@ import './styles/atmosphere.css'
 //   start of a visit   -> only the welcome screen, then the home page
 //   no running session -> show the home screen with the start form
 //   running session    -> show the timer
+//   just finished      -> ask how it felt, in the same scene, until rated or
+//                         skipped
 //   while idle         -> switch between setup, flows, history, insights, and profile by
 //                         URL hash
 //   use a flow         -> start its session straight away, with its own picture
@@ -99,6 +102,9 @@ function App() {
     if (active.session && welcome === 'showing') skip()
   }, [active.session, welcome, skip])
 
+  // The scene and the hidden menu last until the session is rated or skipped
+  const isInSession = !!active.session || active.finishedId !== null
+
   function handleEnter() {
     enter()
     if (page !== 'home') window.location.hash = 'home'
@@ -141,7 +147,7 @@ function App() {
   }
 
   return (
-    <div className="app-shell" data-session-active={!!active.session}>
+    <div className="app-shell" data-session-active={isInSession}>
       {!isWelcoming && (
         <a
           className="skip-link"
@@ -156,15 +162,11 @@ function App() {
       )}
       <Landscape
         theme={theme}
-        phase={active.session?.phase}
-        imageUrl={active.session && media.image_url}
+        phase={active.session?.phase ?? (isInSession ? 'ready' : undefined)}
+        imageUrl={isInSession ? media.image_url : undefined}
       />
       {!isWelcoming && (
-        <Header
-          isSessionActive={!!active.session}
-          page={page}
-          profile={profile}
-        />
+        <Header isSessionActive={isInSession} page={page} profile={profile} />
       )}
       <main
         id="main-content"
@@ -186,6 +188,12 @@ function App() {
             }}
             onContinue={handleContinue}
             onFinish={() => void active.finish()}
+          />
+        ) : active.finishedId !== null ? (
+          <RateSession
+            sessionId={active.finishedId}
+            notify={notify}
+            onClose={active.closeFinished}
           />
         ) : page === 'home' ? (
           <Home

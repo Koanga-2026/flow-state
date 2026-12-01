@@ -1,11 +1,12 @@
 // Pseudocode:
 //   useAddSession    -> POST a new session, with the user's token
 //   useDeleteSession -> DELETE a session by id, with the user's token
-//   after either succeeds -> mark the session log stale so it reloads
+//   useRateSession   -> PATCH a session with its rating, with the user's token
+//   after any of them succeeds -> mark the session log stale so it reloads
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { SessionData } from '../../models/session'
-import { addSession, deleteSession } from '../apis/sessions'
+import { addSession, deleteSession, updateSession } from '../apis/sessions'
 import useAccessToken from './useAccessToken'
 import { SESSIONS_KEY } from './useSessions'
 
@@ -25,6 +26,16 @@ export function useDeleteSession() {
   const { getToken } = useAccessToken()
   return useMutation({
     mutationFn: async (id: number) => deleteSession(id, await getToken()),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: SESSIONS_KEY }),
+  })
+}
+
+export function useRateSession() {
+  const queryClient = useQueryClient()
+  const { getToken } = useAccessToken()
+  return useMutation({
+    mutationFn: async ({ id, rating }: { id: number; rating: number }) =>
+      updateSession(id, { rating }, await getToken()),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: SESSIONS_KEY }),
   })
 }

@@ -20,6 +20,9 @@ Express, Knex and TypeScript on the server.
 - **Flows** lists your saved flows: a name, theme, focus and break length,
   and optionally your own picture and music in place of the theme's. **Use**
   starts a session straight away. Flows need sign-in.
+- After a signed-in session with some focus, **How did that feel?** asks for
+  a rating from Rough (1) to Great (5), or **Skip**. Insights shows the
+  average and the best rated flows and themes.
 - **History** and **Insights** are separate pages. History displays
   saved sessions directly on the page backdrop. Insights shows the
   focus streak and activity chart.
@@ -76,18 +79,18 @@ restarts.
 
 ## API
 
-| Method | Route                   | Body                                                                                      | Response           |
-| ------ | ----------------------- | ----------------------------------------------------------------------------------------- | ------------------ |
-| GET    | `/api/v1/sessions`      |                                                                                           | 200, newest first  |
-| GET    | `/api/v1/sessions/:id`  |                                                                                           | 200 or 404         |
-| POST   | `/api/v1/sessions`      | `focus_minutes`, `break_minutes`, `theme?`, `image_url?`, `audio_url?`, `flow_id?`        | 201 with session   |
-| PATCH  | `/api/v1/sessions/:id`  | any of `intervals_completed`, `total_focus_seconds`, `ended_at`, `image_url`, `audio_url` | 204 or 404         |
-| DELETE | `/api/v1/sessions/:id`  |                                                                                           | 204 or 404         |
-| GET    | `/api/v1/flows`         |                                                                                           | 200, newest first  |
-| POST   | `/api/v1/flows`         | `name`, `focus_minutes`, `break_minutes`, `theme`, `image_url?`, `audio_url?`             | 201 with flow      |
-| PATCH  | `/api/v1/flows/:id`     | any of `name`, `focus_minutes`, `break_minutes`, `theme`, `image_url?`, `audio_url?`      | 204 or 404         |
-| DELETE | `/api/v1/flows/:id`     |                                                                                           | 204 or 404         |
-| POST   | `/api/v1/uploads/:kind` | the file itself; kind is `picture` (JPEG, 5 MB) or `music` (MP3, M4A, WAV, 20 MB)         | 201 with `{ url }` |
+| Method | Route                   | Body                                                                                                | Response           |
+| ------ | ----------------------- | --------------------------------------------------------------------------------------------------- | ------------------ |
+| GET    | `/api/v1/sessions`      |                                                                                                     | 200, newest first  |
+| GET    | `/api/v1/sessions/:id`  |                                                                                                     | 200 or 404         |
+| POST   | `/api/v1/sessions`      | `focus_minutes`, `break_minutes`, `theme?`, `image_url?`, `audio_url?`, `flow_id?`                  | 201 with session   |
+| PATCH  | `/api/v1/sessions/:id`  | any of `intervals_completed`, `total_focus_seconds`, `ended_at`, `image_url`, `audio_url`, `rating` | 204 or 404         |
+| DELETE | `/api/v1/sessions/:id`  |                                                                                                     | 204 or 404         |
+| GET    | `/api/v1/flows`         |                                                                                                     | 200, newest first  |
+| POST   | `/api/v1/flows`         | `name`, `focus_minutes`, `break_minutes`, `theme`, `image_url?`, `audio_url?`                       | 201 with flow      |
+| PATCH  | `/api/v1/flows/:id`     | any of `name`, `focus_minutes`, `break_minutes`, `theme`, `image_url?`, `audio_url?`                | 204 or 404         |
+| DELETE | `/api/v1/flows/:id`     |                                                                                                     | 204 or 404         |
+| POST   | `/api/v1/uploads/:kind` | the file itself; kind is `picture` (JPEG, 5 MB) or `music` (MP3, M4A, WAV, 20 MB)                   | 201 with `{ url }` |
 
 Every session and flow route needs sign-in (401 without it), and only
 reaches your own. Invalid input gets a 400 and server errors a 500, both with a
