@@ -85,6 +85,44 @@ describe('Insights', () => {
     expect(rows[2]).toHaveTextContent(/#2.*Ocean.*1 session/)
   })
 
+  describe('ratings', () => {
+    const section = () =>
+      screen.findByRole('region', { name: 'How your flows felt' })
+
+    it('shows the average, and the best rated first', async () => {
+      const flow = { flow_id: 1, flow_name: 'My beach' }
+      mockFetch(() => ({
+        body: [
+          makeSession({ id: 5, ...flow, rating: 5 }),
+          makeSession({ id: 4, ...flow, rating: 4 }),
+          makeSession({ id: 3, theme: 'ocean', rating: 2 }),
+          makeSession({ id: 2, theme: 'dusk', rating: null }),
+        ],
+      }))
+      renderWithQuery(<Insights now={NOW} />)
+
+      expect(await section()).toHaveTextContent(
+        'Good 3.7 out of 5 from 3 ratings',
+      )
+      const rows = within(await section()).getAllByRole('listitem')
+      expect(rows).toHaveLength(2)
+      expect(rows[0]).toHaveTextContent(
+        /Great.*My beach.*4\.5 out of 5 · 2 ratings/,
+      )
+      expect(rows[1]).toHaveTextContent(
+        /Restless.*Ocean focus.*2\.0 out of 5 · 1 rating/,
+      )
+    })
+
+    it('says how to start when nothing is rated yet', async () => {
+      mockFetch(() => ({ body: sessions }))
+      renderWithQuery(<Insights now={NOW} />)
+
+      expect(await section()).toHaveTextContent(/Rate a session/)
+      expect(within(await section()).queryByRole('list')).toBeNull()
+    })
+  })
+
   it('shows the streak, weekly total and average session', async () => {
     mockFetch(() => ({ body: sessions }))
     renderWithQuery(<Insights now={NOW} />)

@@ -15,6 +15,7 @@ import {
 } from '../lib/insights'
 import FocusChart from './FocusChart'
 import LockedPanel from './LockedPanel'
+import RatingInsights from './RatingInsights'
 import StatTile from './StatTile'
 import '../styles/insights.css'
 
@@ -182,6 +183,7 @@ function Insights({ now = new Date() }: Props) {
               </p>
             </section>
           </div>
+          <RatingInsights sessions={data} />
         </>
       )}
     </section>

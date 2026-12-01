@@ -1,7 +1,8 @@
 // Pseudocode:
 //   render a static row for one session
-//   show the flow's name and picture (or the theme's), start time, logged focus, planned break, intervals, status
-//               (In progress / Unfinished for open sessions)
+//   show the flow's name and picture (or the theme's), how it felt if it was
+//               rated, start time, logged focus, planned break, intervals,
+//               status (In progress / Unfinished for open sessions)
 //   beside the row -> a labelled delete icon, unless this session is active
 //   clicking delete -> ask "are you sure?" -> if yes call onDelete(id)
 //   while any row is deleting -> disable delete buttons,
@@ -14,7 +15,9 @@ import {
   pluraliseIntervals,
   wholeMinutes,
 } from '../lib/format'
+import { ratingWord } from '../lib/ratings'
 import { thumbnailImage } from '../lib/sceneImage'
+import '../styles/ratings.css'
 
 interface Props {
   session: Session
@@ -41,7 +44,12 @@ function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
           aria-hidden="true"
         />
         <span className="row-main">
-          {name}
+          {name}{' '}
+          {session.rating !== null && (
+            <span className="row-rating">
+              - {ratingWord(session.rating).toLowerCase()}
+            </span>
+          )}
           <small>{formatStartedAt(session.started_at)}</small>
         </span>
         <span className="duration">
