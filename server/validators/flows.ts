@@ -6,7 +6,7 @@ import {
   isOptionalUrl,
   isTheme,
   isWholeNumberBetween,
-} from './sessions'
+} from './common'
 
 // Pseudocode:
 //   parseNewFlow    -> the name, lengths and theme must be given, and
