@@ -5,7 +5,7 @@
 //   signed in  -> link your picture to your profile
 
 import { useAuth0 } from '@auth0/auth0-react'
-import { DEFAULT_PROFILE_PICTURE, type UserProfile } from '../../models/user'
+import { pictureOf, type UserProfile } from '../../models/user'
 import { IfAuthenticated, IfNotAuthenticated } from './Authenticated'
 
 interface Props {
@@ -22,8 +22,7 @@ function AuthButtons({ isProfilePage, profile }: Props) {
     void loginWithRedirect()
   }
 
-  const picture =
-    profile?.picture_url || user?.picture || DEFAULT_PROFILE_PICTURE
+  const picture = pictureOf(profile, user?.picture)
 
   return (
     <div className="auth">
