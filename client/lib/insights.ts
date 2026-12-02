@@ -10,7 +10,6 @@
 //     averageSessionMinutes -> average focus per session that had any
 //     averageRating         -> average rating of the rated sessions
 //     rankRatings           -> each flow's (or theme's) average, best first
-//     bestTimeOfDay         -> the part of the day with the most focus
 
 import { THEMES, type Session, type Theme } from '../../models/session'
 import { wholeMinutes } from './format'
@@ -49,9 +48,6 @@ export interface DayFocus {
   minutes: number
   isFuture: boolean // later this week, so nothing to show yet
 }
-
-export type TimeOfDay = 'morning' | 'afternoon' | 'evening' | 'night'
-const TIMES_OF_DAY: TimeOfDay[] = ['morning', 'afternoon', 'evening', 'night']
 
 // Local midnight `daysAgo` days before `now`. Building the date from its
 // parts keeps daylight-saving changes from shifting the day.
@@ -199,31 +195,4 @@ export function rankRatings(sessions: Session[]): RatingRank[] {
       count: group.length,
     }
   }).sort((a, b) => b.average - a.average || b.count - a.count)
-}
-
-function timeOfDay(hour: number): TimeOfDay {
-  if (hour >= 5 && hour < 12) return 'morning'
-  if (hour >= 12 && hour < 17) return 'afternoon'
-  if (hour >= 17 && hour < 22) return 'evening'
-  return 'night'
-}
-
-// null when there's no focus time yet. A tie goes to the earlier part
-// of the day, so the answer doesn't depend on session order.
-export function bestTimeOfDay(sessions: Session[]): TimeOfDay | null {
-  const totals = new Map<TimeOfDay, number>()
-  for (const session of sessions) {
-    const part = timeOfDay(new Date(session.started_at).getHours())
-    totals.set(part, (totals.get(part) ?? 0) + session.total_focus_seconds)
-  }
-  let best: TimeOfDay | null = null
-  let bestSeconds = 0
-  for (const part of TIMES_OF_DAY) {
-    const seconds = totals.get(part) ?? 0
-    if (seconds > bestSeconds) {
-      best = part
-      bestSeconds = seconds
-    }
-  }
-  return best
 }

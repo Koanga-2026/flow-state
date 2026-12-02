@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import {
   averageRating,
   averageSessionMinutes,
-  bestTimeOfDay,
   currentStreak,
   dailyFocusMinutes,
   focusSecondsSince,
@@ -131,23 +130,6 @@ test('average ignores 0-second sessions, uses whole minutes and is 0 with no dat
 test('average session rounds down, like the other focus totals', () => {
   assert.equal(averageSessionMinutes([sessionAt(0, 9, 44)]), 0)
   assert.equal(averageSessionMinutes([sessionAt(0, 9, 119)]), 1)
-})
-
-test('best time of day picks the part with the most focus', () => {
-  const sessions = [
-    sessionAt(0, 8, 600),
-    sessionAt(1, 19, 1200),
-    sessionAt(2, 20, 600),
-    sessionAt(3, 23, 300),
-  ]
-  assert.equal(bestTimeOfDay(sessions), 'evening')
-})
-
-test('best time of day breaks ties towards the earlier part and is null with no focus', () => {
-  const tie = [sessionAt(0, 14, 600), sessionAt(1, 6, 600)]
-  assert.equal(bestTimeOfDay(tie), 'morning')
-  assert.equal(bestTimeOfDay([]), null)
-  assert.equal(bestTimeOfDay([sessionAt(0, 9, 0)]), null)
 })
 
 test('the average rating ignores skipped sessions, and is null with none', () => {
