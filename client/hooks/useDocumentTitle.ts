@@ -8,6 +8,7 @@
 import { useEffect } from 'react'
 import type { ActiveSession } from '../../models/activeSession'
 import { formatTime } from '../lib/format'
+import { getPhaseName } from '../lib/phaseCopy'
 import { remainingSeconds } from '../lib/timer'
 
 const PAGE_TITLES = {
@@ -28,13 +29,14 @@ export default function useDocumentTitle(
 ) {
   const seconds = session ? Math.ceil(remainingSeconds(session, now)) : 0
   const phase = session?.phase
+  const phaseName = session ? getPhaseName(session) : null
   const paused = session?.paused
   const duration = session
     ? (phase === 'focus' ? session.focus : session.rest) * 60
     : 1
   useEffect(() => {
-    document.title = phase
-      ? `${formatTime(seconds)} · ${phase === 'focus' ? 'Focus' : phase === 'break' ? 'Breathe' : 'Ready'} — Flowstate`
+    document.title = phaseName
+      ? `${formatTime(seconds)} · ${phaseName} — Flowstate`
       : PAGE_TITLES[page]
     const favicon = document.querySelector<HTMLLinkElement>('#favicon')
     if (!favicon) return
@@ -51,5 +53,5 @@ export default function useDocumentTitle(
           : '<circle cx="16" cy="16" r="3" fill="#d6e7ac"/>'
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#101e1d"/><circle cx="16" cy="16" r="11" fill="none" stroke="#52645b" stroke-width="3"/><circle cx="16" cy="16" r="11" fill="none" stroke="#d6e7ac" stroke-width="3" pathLength="100" stroke-dasharray="${fraction * 100} 100" transform="rotate(-90 16 16)"/>${mark}</svg>`
     favicon.href = `data:image/svg+xml,${encodeURIComponent(svg)}`
-  }, [seconds, phase, paused, duration, page])
+  }, [seconds, phase, phaseName, paused, duration, page])
 }
