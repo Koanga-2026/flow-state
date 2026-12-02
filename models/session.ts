@@ -14,6 +14,9 @@ export type Theme = (typeof THEMES)[number]
 // Limits shared by the start form and the API validation
 export const MAX_FOCUS_MINUTES = 180
 export const MAX_BREAK_MINUTES = 60
+// Lengths go in tenths of a minute (6 seconds), so a whole session can be
+// shown in under a minute
+export const MIN_LENGTH_MINUTES = 0.1
 
 // Ratings run from 1 (bad) to this (good)
 export const MAX_RATING = 5

@@ -49,6 +49,12 @@ describe('parseNewSession', () => {
     expect(data).not.toHaveProperty('ended_at')
   })
 
+  it('accepts the shortest allowed lengths, a tenth of a minute', () => {
+    expect(
+      parseNewSession({ focus_minutes: 0.1, break_minutes: 0.1 }),
+    ).toMatchObject({ focus_minutes: 0.1, break_minutes: 0.1 })
+  })
+
   it('accepts the largest allowed lengths', () => {
     expect(
       parseNewSession({ focus_minutes: 180, break_minutes: 60 }),
@@ -60,7 +66,8 @@ describe('parseNewSession', () => {
     [],
     'text',
     { focus_minutes: 0, break_minutes: 5 },
-    { focus_minutes: 25.5, break_minutes: 5 },
+    { focus_minutes: 25.55, break_minutes: 5 },
+    { focus_minutes: 0.05, break_minutes: 5 },
     { focus_minutes: '25', break_minutes: 5 },
     { focus_minutes: 25, break_minutes: 0 },
     { focus_minutes: 25, break_minutes: 5, theme: 'space' },

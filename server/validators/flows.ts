@@ -1,12 +1,11 @@
 import { MAX_FLOW_NAME_LENGTH } from '../../models/flow'
 import type { FlowData, FlowUpdate } from '../../models/flow'
-import { MAX_BREAK_MINUTES, MAX_FOCUS_MINUTES } from '../../models/session'
 import {
-  isObject,
-  isOptionalUrl,
-  isTheme,
-  isWholeNumberBetween,
-} from './common'
+  MAX_BREAK_MINUTES,
+  MAX_FOCUS_MINUTES,
+  MIN_LENGTH_MINUTES,
+} from '../../models/session'
+import { isObject, isOptionalUrl, isTheme, isLengthBetween } from './common'
 
 // Pseudocode:
 //   parseNewFlow    -> the name, lengths and theme must be given, and
@@ -22,8 +21,10 @@ const REQUIRED = ['name', 'focus_minutes', 'break_minutes', 'theme'] as const
 
 const fieldCheckers: Record<keyof FlowData, (value: unknown) => boolean> = {
   name: isFlowName,
-  focus_minutes: (value) => isWholeNumberBetween(value, 1, MAX_FOCUS_MINUTES),
-  break_minutes: (value) => isWholeNumberBetween(value, 1, MAX_BREAK_MINUTES),
+  focus_minutes: (value) =>
+    isLengthBetween(value, MIN_LENGTH_MINUTES, MAX_FOCUS_MINUTES),
+  break_minutes: (value) =>
+    isLengthBetween(value, MIN_LENGTH_MINUTES, MAX_BREAK_MINUTES),
   theme: isTheme,
   image_url: isOptionalUrl,
   audio_url: isOptionalUrl,

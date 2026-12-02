@@ -21,6 +21,11 @@ describe('parseNewFlow', () => {
     expect(parseNewFlow(body)).toEqual(VALID)
   })
 
+  it('accepts lengths in tenths of a minute, down to 0.1', () => {
+    const quick = { ...VALID, focus_minutes: 0.1, break_minutes: 2.5 }
+    expect(parseNewFlow(quick)).toEqual(quick)
+  })
+
   it.each(['name', 'focus_minutes', 'break_minutes', 'theme'])(
     'needs %s',
     (field) => {
@@ -36,7 +41,8 @@ describe('parseNewFlow', () => {
     ['a name that is not text', { name: 5 }],
     ['no focus time', { focus_minutes: 0 }],
     ['too much focus time', { focus_minutes: 181 }],
-    ['part of a minute', { focus_minutes: 1.5 }],
+    ['less than a tenth of a minute', { focus_minutes: 0.05 }],
+    ['a length finer than tenths', { break_minutes: 1.25 }],
     ['a break that is too long', { break_minutes: 61 }],
     ['an unknown theme', { theme: 'space' }],
     ['a picture that is not a link', { image_url: 'javascript:alert(1)' }],
