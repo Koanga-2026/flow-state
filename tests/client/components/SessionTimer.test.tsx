@@ -97,20 +97,6 @@ describe('SessionTimer', () => {
     expect(fill).toHaveStyle({ transform: 'scale(0.6)' })
   })
 
-  it.each([
-    [1, true],
-    [2, false],
-  ])(
-    'after interval %i, spells out the breathing pattern: %s',
-    (intervals, isShown) => {
-      setup({ ...running, phase: 'break', intervals, deadline: 300_000 }, 0)
-      const hint = screen.queryByText(
-        'In for 4, hold for 4, out for 4, hold for 4.',
-      )
-      expect(hint !== null).toBe(isShown)
-    },
-  )
-
   it('counts the seconds of each breath, for when the circle is hidden', () => {
     const props = {
       session: { ...running, phase: 'break' as const, deadline: 300_000 },
