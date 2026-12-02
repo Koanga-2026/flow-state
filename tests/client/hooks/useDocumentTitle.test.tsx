@@ -48,3 +48,18 @@ it('names the page in the tab, unless a session is running', () => {
   rerender({ session: startSession(1, 1, 1, 0), page: 'rhythm' })
   expect(document.title).toBe('00:30 · Focus — Flowstate')
 })
+
+it.each([
+  ['focus', 'Focus'],
+  ['break', 'Breathe'],
+  ['ready', 'Ready'],
+] as const)('names the %s phase in the tab', (phase, name) => {
+  const session: ActiveSession = {
+    ...startSession(1, 1, 1, 0),
+    phase,
+    deadline: 30_000,
+  }
+  renderHook(() => useDocumentTitle(session, 0, 'home'))
+
+  expect(document.title).toMatch(new RegExp(` · ${name} — Flowstate$`))
+})

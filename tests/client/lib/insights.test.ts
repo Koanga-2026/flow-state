@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import {
   averageRating,
   averageSessionMinutes,
-  bestTimeOfDay,
   currentStreak,
   dailyFocusMinutes,
   focusSecondsSince,
   rankRatings,
   startOfWeek,
   weekFocusMinutes,
+  weeklyFocus,
 } from '../../../client/lib/insights'
 import { makeSession } from '../../helpers/fixtures'
 
@@ -133,23 +133,6 @@ test('average session rounds down, like the other focus totals', () => {
   assert.equal(averageSessionMinutes([sessionAt(0, 9, 119)]), 1)
 })
 
-test('best time of day picks the part with the most focus', () => {
-  const sessions = [
-    sessionAt(0, 8, 600),
-    sessionAt(1, 19, 1200),
-    sessionAt(2, 20, 600),
-    sessionAt(3, 23, 300),
-  ]
-  assert.equal(bestTimeOfDay(sessions), 'evening')
-})
-
-test('best time of day breaks ties towards the earlier part and is null with no focus', () => {
-  const tie = [sessionAt(0, 14, 600), sessionAt(1, 6, 600)]
-  assert.equal(bestTimeOfDay(tie), 'morning')
-  assert.equal(bestTimeOfDay([]), null)
-  assert.equal(bestTimeOfDay([sessionAt(0, 9, 0)]), null)
-})
-
 test('the average rating ignores skipped sessions, and is null with none', () => {
   assert.equal(averageRating([makeSession(), makeSession()]), null)
   assert.equal(
@@ -194,4 +177,28 @@ test('ratings are grouped by flow, then best first, then most rated first', () =
     ],
   )
   assert.equal(ranking[0].imageUrl, 'https://cdn.example/new.jpg')
+})
+
+test('weekly focus compares Monday to today with the whole of last week', () => {
+  // NOW is Thursday 26 Nov, so this week began on Monday 23 Nov
+  const week = weeklyFocus(
+    [
+      sessionAt(0, 9, 1800), // today
+      sessionAt(3, 9, 600), // this Monday
+      sessionAt(4, 23, 1200), // last Sunday, late
+      sessionAt(10, 9, 600), // last Monday
+      sessionAt(11, 9, 9999), // the week before
+    ],
+    NOW,
+  )
+
+  assert.deepEqual(week, { thisWeek: 2400, lastWeek: 1800, change: 1 / 3 })
+})
+
+test('weekly focus has no change to show without focus last week', () => {
+  assert.deepEqual(weeklyFocus([sessionAt(0, 9, 600)], NOW), {
+    thisWeek: 600,
+    lastWeek: 0,
+    change: null,
+  })
 })

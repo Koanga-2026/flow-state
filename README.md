@@ -65,9 +65,9 @@ hear music, or to change the API port.
      `npm ci --include=dev && npm run build && npm run knex migrate:latest`
    - Start command: `npm start`
    - Environment: `NODE_ENV=production`, `DATABASE_URL=<the URL above>`,
-     and `VITE_FOCUS_TRACK_URL` / `VITE_BREAK_TRACK_URL` (the public R2
-     URLs of the music tracks). Vite builds the track URLs into the
-     client, so redeploy after changing them.
+     and `VITE_BREAK_TRACK_URL` (the public R2 URL of the break music).
+     Vite builds the track URL into the client, so redeploy after
+     changing it. Focus music is made in the browser and needs no file.
 
 Uploaded pictures and music are kept in Cloudflare R2. Set the five `R2_`
 settings from `.env.example` on Render (no rebuild needed, only a restart).
@@ -92,6 +92,7 @@ restarts.
 | PATCH  | `/api/v1/flows/:id`     | any of `name`, `focus_minutes`, `break_minutes`, `theme`, `image_url?`, `audio_url?`                | 204 or 404         |
 | DELETE | `/api/v1/flows/:id`     |                                                                                                     | 204 or 404         |
 | POST   | `/api/v1/uploads/:kind` | the file itself; kind is `picture` (JPEG, 5 MB) or `music` (MP3, M4A, WAV, 20 MB)                   | 201 with `{ url }` |
+| DELETE | `/api/v1/uploads`       | `url` of an upload no flow uses                                                                     | 204, 404 or 409    |
 
 Every session and flow route needs sign-in (401 without it), and only
 reaches your own. Invalid input gets a 400 and server errors a 500, both with a

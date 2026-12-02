@@ -57,8 +57,10 @@ summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 5px;
 }
-button {
-  border: 0;
+/* Areas the app focuses for screen readers aren't controls, so a ring around
+   them only looks like a glitch (phones draw it on every tab switch) */
+[tabindex='-1']:focus {
+  outline: none;
 }
 a {
   color: inherit;
@@ -68,8 +70,7 @@ a {
   display: none !important;
 }
 header,
-main,
-footer {
+main {
   width: min(1180px, calc(100% - 96px));
   margin: auto;
 }
@@ -79,39 +80,9 @@ header {
   justify-content: flex-end;
   padding: 32px 0;
 }
-.brand {
-  font-family: Manrope, sans-serif;
-  font-weight: 800;
-  font-size: 26px;
-  letter-spacing: -1px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.brand-mark {
-  font-size: 34px;
-  color: var(--accent);
-  margin-right: 4px;
-}
-.brand-dot {
-  color: var(--accent);
-  margin-left: -8px;
-}
-.team {
-  font-size: 11px;
-  letter-spacing: 2px;
-  color: #aabdb6;
-}
 .quiet {
-  color: #d7e1d9;
-  border: 1px solid #ffffff29;
-  background: #ffffff05;
-  border-radius: 30px;
   padding: 12px 20px;
   font-size: 14px;
-}
-.quiet:hover {
-  background: #ffffff10;
 }
 .auth,
 .auth-user {
@@ -225,14 +196,7 @@ legend {
 .scene {
   flex: 1;
   padding: 7px 7px 10px;
-  border-radius: 9px;
-  background: transparent;
-  color: #a9bcb1;
   font-size: 12px;
-}
-.scene.selected {
-  color: var(--accent);
-  background: #d6e7ac09;
 }
 .swatch {
   display: block;
@@ -248,16 +212,9 @@ legend {
   background: linear-gradient(155deg, #c19a8b, #70576e 55%, #39384e 56%);
 }
 .primary {
-  background: var(--accent);
-  color: #233229;
-  border-radius: 8px;
   font-size: 14px;
   font-weight: 700;
   padding: 17px 24px;
-  transition: filter 0.2s;
-}
-.primary:hover {
-  filter: brightness(1.07);
 }
 .setup .primary {
   display: flex;
@@ -270,12 +227,6 @@ legend {
 }
 .primary span {
   display: none;
-}
-.small-note {
-  text-align: center;
-  font-size: 11px;
-  color: #8fa79a;
-  margin-top: 15px;
 }
 .history {
   border-top: 1px solid #ffffff12;
@@ -431,9 +382,6 @@ legend {
   text-align: right;
 }
 .delete {
-  background: transparent;
-  color: #ff9b9b99;
-  border-radius: 6px;
   padding: 10px;
   min-width: 44px;
   min-height: 44px;
@@ -455,14 +403,6 @@ legend {
   .history .delete svg {
     transition: filter 700ms ease;
   }
-}
-footer {
-  display: flex;
-  justify-content: space-between;
-  padding: 0 0 26px;
-  font-size: 10px;
-  letter-spacing: 1px;
-  color: #6f887b;
 }
 .session {
   text-align: center;
@@ -642,16 +582,9 @@ footer {
 .session-action {
   width: 180px;
   min-height: 52px;
-  border-radius: 8px;
-  background: var(--accent);
-  color: #233229;
   font-size: 14px;
   font-weight: 700;
   padding: 16px 20px;
-}
-.session-action:hover {
-  background: var(--accent);
-  filter: brightness(1.07);
 }
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -661,12 +594,8 @@ footer {
 }
 @media (max-width: 850px) {
   header,
-  main,
-  footer {
+  main {
     width: calc(100% - 40px);
-  }
-  .team {
-    display: none;
   }
   #home {
     gap: 30px;
@@ -684,17 +613,10 @@ footer {
   header {
     padding: 22px 0;
   }
-  .brand {
-    font-size: 23px;
-  }
   #home {
     grid-template-columns: 1fr;
     padding-top: 25px;
     gap: 30px;
-  }
-  .intro h1 {
-    font-size: 58px;
-    line-height: 1.05;
   }
   .history-row {
     padding: 0 14px;
@@ -717,10 +639,6 @@ footer {
   .session-controls,
   #break-actions {
     flex-wrap: wrap;
-  }
-  footer {
-    gap: 20px;
-    font-size: 9px;
   }
 }
 /* Too narrow for a flow's name and the details side by side */
@@ -749,16 +667,8 @@ footer {
 }
 @media (max-width: 380px) {
   header,
-  main,
-  footer {
+  main {
     width: calc(100% - 32px);
-  }
-  .brand {
-    font-size: 21px;
-    gap: 5px;
-  }
-  .brand-mark {
-    font-size: 28px;
   }
   .quiet {
     padding: 10px 13px;
@@ -771,9 +681,6 @@ footer {
   }
   .scene {
     padding: 6px;
-  }
-  .intro h1 {
-    font-size: 52px;
   }
   .history-row-content {
     flex-wrap: wrap;
@@ -791,15 +698,7 @@ footer {
   flex: 1;
   min-width: 0;
   padding: 12px 6px;
-  background: #0d151d;
-  border-radius: 8px;
-  color: #b9c9c1;
   font-size: 13px;
-}
-.preset[aria-pressed='true'] {
-  box-shadow: 0 0 0 1px var(--accent);
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 16%, #0d151d);
 }
 .preset small {
   display: block;

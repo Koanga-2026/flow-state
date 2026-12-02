@@ -1,8 +1,6 @@
 import type { Session, SessionData, SessionUpdate } from '../../models/session'
 import request from './request'
 
-export { ApiError } from './request'
-
 const rootUrl = '/api/v1/sessions'
 
 // Each call takes an optional token: guests have none

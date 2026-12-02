@@ -2,13 +2,20 @@ import {
   MAX_BREAK_MINUTES,
   MAX_FOCUS_MINUTES,
   MAX_RATING,
-  THEMES,
+  MIN_LENGTH_MINUTES,
 } from '../../models/session'
-import type { SessionData, SessionUpdate, Theme } from '../../models/session'
+import type { SessionData, SessionUpdate } from '../../models/session'
+import {
+  isObject,
+  isOptionalUrl,
+  isTheme,
+  isLengthBetween,
+  isWholeNumberBetween,
+  LARGEST_INTEGER,
+} from './common'
 
 // Pseudocode:
-//   parseId           -> turn "12" into 12, anything else into null
-//   parseNewSession   -> check focus/break are whole numbers in range,
+//   parseNewSession   -> check focus/break are in range, in tenths of a minute,
 //                        theme is a known theme (default forest),
 //                        image/music links are http(s) URLs or missing,
 //                        the flow's id is a whole number or missing;
@@ -16,49 +23,18 @@ import type { SessionData, SessionUpdate, Theme } from '../../models/session'
 //   parseSessionUpdate -> keep only the fields a PATCH may change,
 //                        check each one, null if none given or any invalid
 
-// The largest id Postgres can look up: a bigger one is an error there
-const MAX_ID = 2_147_483_647
+// What toISOString() gives, e.g. 2026-11-25T03:00:00.000Z. Date.parse alone
+// takes almost anything: it reads "banana 5" as May 2001.
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/
 
-export function parseId(value: string): number | null {
-  const id = Number(value)
-  return Number.isInteger(id) && id > 0 ? id : null
-}
-
-export function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-export function isWholeNumberBetween(value: unknown, min: number, max: number) {
-  return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= min &&
-    value <= max
-  )
-}
-
-export function isTheme(value: unknown): value is Theme {
-  return THEMES.includes(value as Theme)
-}
-
-export function isHttpUrl(value: unknown): value is string {
-  if (typeof value !== 'string') return false
-  try {
-    const url = new URL(value)
-    return url.protocol === 'http:' || url.protocol === 'https:'
-  } catch {
-    return false
-  }
-}
-
-export function isOptionalUrl(value: unknown) {
-  return value === undefined || value === null || isHttpUrl(value)
+function isRealTime(value: string) {
+  return !Number.isNaN(Date.parse(value))
 }
 
 function isOptionalTimestamp(value: unknown) {
   return (
     value === null ||
-    (typeof value === 'string' && !Number.isNaN(Date.parse(value)))
+    (typeof value === 'string' && ISO_TIME.test(value) && isRealTime(value))
   )
 }
 
@@ -67,12 +43,14 @@ export function parseNewSession(body: unknown): SessionData | null {
   const { focus_minutes, break_minutes, image_url, audio_url, flow_id } = body
   const theme = body.theme ?? 'forest'
 
-  if (!isWholeNumberBetween(focus_minutes, 1, MAX_FOCUS_MINUTES)) return null
-  if (!isWholeNumberBetween(break_minutes, 1, MAX_BREAK_MINUTES)) return null
+  if (!isLengthBetween(focus_minutes, MIN_LENGTH_MINUTES, MAX_FOCUS_MINUTES))
+    return null
+  if (!isLengthBetween(break_minutes, MIN_LENGTH_MINUTES, MAX_BREAK_MINUTES))
+    return null
   if (!isTheme(theme)) return null
   if (!isOptionalUrl(image_url) || !isOptionalUrl(audio_url)) return null
   const hasFlow = flow_id !== undefined && flow_id !== null
-  if (hasFlow && !isWholeNumberBetween(flow_id, 1, MAX_ID)) return null
+  if (hasFlow && !isWholeNumberBetween(flow_id, 1, LARGEST_INTEGER)) return null
 
   return {
     focus_minutes: focus_minutes as number,
@@ -87,9 +65,9 @@ export function parseNewSession(body: unknown): SessionData | null {
 const updateCheckers: Record<keyof SessionUpdate, (value: unknown) => boolean> =
   {
     intervals_completed: (value) =>
-      isWholeNumberBetween(value, 0, Number.MAX_SAFE_INTEGER),
+      isWholeNumberBetween(value, 0, LARGEST_INTEGER),
     total_focus_seconds: (value) =>
-      isWholeNumberBetween(value, 0, Number.MAX_SAFE_INTEGER),
+      isWholeNumberBetween(value, 0, LARGEST_INTEGER),
     ended_at: isOptionalTimestamp,
     image_url: isOptionalUrl,
     audio_url: isOptionalUrl,

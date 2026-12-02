@@ -10,11 +10,11 @@
 
 import type { Session } from '../../models/session'
 import {
-  capitalise,
+  formatShortLength,
   formatStartedAt,
   pluraliseIntervals,
-  wholeMinutes,
 } from '../lib/format'
+import { sessionName } from '../lib/history'
 import { ratingWord } from '../lib/ratings'
 import { thumbnailImage } from '../lib/sceneImage'
 import '../styles/ratings.css'
@@ -27,7 +27,7 @@ interface Props {
 }
 
 function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
-  const name = session.flow_name ?? `${capitalise(session.theme)} focus`
+  const name = sessionName(session)
 
   function handleDeleteClick() {
     if (!window.confirm('Delete this session from your history?')) return
@@ -53,10 +53,10 @@ function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
           <small>{formatStartedAt(session.started_at)}</small>
         </span>
         <span className="duration">
-          <span>{wholeMinutes(session.total_focus_seconds)} min focus</span>
+          <span>{formatShortLength(session.total_focus_seconds)} focus</span>
           <span>
             <span aria-hidden="true">· </span>
-            {session.break_minutes} min planned break
+            {formatShortLength(session.break_minutes * 60)} planned break
           </span>
           <span>
             <span aria-hidden="true">· </span>

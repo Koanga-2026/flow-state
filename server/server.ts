@@ -4,9 +4,9 @@
 //   -> send /api/v1/sessions requests to the sessions router
 //   -> send /api/v1/flows requests to the flows router
 //   -> send /api/v1/uploads requests to the uploads router
-//   -> send /api/v1/ambience requests to the ambience router
 //   -> any other /api path -> 404 JSON
-//   -> in production, also serve the built React app from dist/
+//   -> in production, also serve the built React app from dist/, and let
+//      browsers keep its built files, whose names change with each build
 //      (and send index.html for any other page so refreshes work)
 //   -> bad or oversized JSON -> 400/413 JSON instead of an HTML error
 //   -> missing or invalid login token -> 401 JSON
@@ -14,7 +14,6 @@
 import express from 'express'
 import type { ErrorRequestHandler } from 'express'
 import { resolve } from 'node:path'
-import ambienceRoutes from './routes/ambience'
 import flowRoutes from './routes/flows'
 import profileRoutes from './routes/profile'
 import sessionRoutes from './routes/sessions'
@@ -27,7 +26,6 @@ server.use(express.json({ limit: '8kb' }))
 server.use('/api/v1/sessions', sessionRoutes)
 server.use('/api/v1/flows', flowRoutes)
 server.use('/api/v1/uploads', uploadRoutes)
-server.use('/api/v1/ambience', ambienceRoutes)
 
 // Unknown API paths get JSON, not the React app
 server.use('/api', (req, res) => {
@@ -38,6 +36,12 @@ server.use('/api', (req, res) => {
 // In development Vite serves it and proxies /api here.
 if (process.env.NODE_ENV === 'production') {
   const dist = resolve('dist')
+  // Built files have the hash of their content in their name, so a browser
+  // can keep them: a new build gets new names
+  server.use(
+    '/assets',
+    express.static(resolve(dist, 'assets'), { immutable: true, maxAge: '1y' }),
+  )
   server.use(express.static(dist))
   server.get('/{*splat}', (req, res) => {
     res.sendFile(resolve(dist, 'index.html'))

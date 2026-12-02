@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { makeSession } from '../../helpers/fixtures'
-import { isAbandoned, sessionsByDay } from '../../../client/lib/history'
+import {
+  isAbandoned,
+  sessionName,
+  sessionsByDay,
+} from '../../../client/lib/history'
 
 const abandoned = makeSession({
   id: 3,
@@ -56,5 +60,12 @@ describe('sessionsByDay', () => {
       [16, 15, 14, 13, 12, 11, 10],
       [20],
     ])
+  })
+})
+
+describe('sessionName', () => {
+  it("uses the flow's name, or else the theme's", () => {
+    expect(sessionName(makeSession({ flow_name: 'My beach' }))).toBe('My beach')
+    expect(sessionName(makeSession({ theme: 'dusk' }))).toBe('Dusk focus')
   })
 })

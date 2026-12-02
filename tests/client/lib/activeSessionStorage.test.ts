@@ -51,3 +51,29 @@ describe('storeActiveSession and loadActiveSession', () => {
     expect(loadActiveSession()).toBeNull()
   })
 })
+
+describe('a session with an owner', () => {
+  it('is only for them', () => {
+    storeActiveSession(session, 'auth0|alice')
+
+    expect(loadActiveSession('auth0|alice')).toEqual(session)
+    expect(loadActiveSession('auth0|bob')).toBeNull()
+    expect(loadActiveSession()).toBeNull()
+  })
+
+  it('is only removed by them', () => {
+    storeActiveSession(session, 'auth0|alice')
+    storeActiveSession(null, 'auth0|bob')
+    storeActiveSession(null)
+    expect(loadActiveSession('auth0|alice')).toEqual(session)
+
+    storeActiveSession(null, 'auth0|alice')
+    expect(localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull()
+  })
+})
+
+it('gives a session saved before owners were to whoever signs in', () => {
+  storeActiveSession(session)
+
+  expect(loadActiveSession('auth0|alice')).toEqual(session)
+})

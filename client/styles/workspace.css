@@ -68,10 +68,17 @@
 .workspace-nav a[aria-current='page'] {
   color: var(--accent);
 }
+/* Mobile shows icons, while desktop shows labels. */
+.nav-icon {
+  display: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .app-header .quiet {
-  border-radius: 9px;
   padding: 10px 14px;
-  background: #10151ccb;
 }
 
 #home {
@@ -135,9 +142,6 @@
 }
 .focus-options summary {
   padding: 12px;
-  border-radius: 8px;
-  background: #0d151d;
-  color: var(--accent);
   font-size: 14px;
   cursor: pointer;
 }
@@ -151,8 +155,8 @@
       display: grid;
       grid-template-rows: 0fr;
       transition:
-        grid-template-rows 700ms ease,
-        content-visibility 700ms allow-discrete;
+        grid-template-rows 300ms ease,
+        content-visibility 300ms allow-discrete;
     }
     .focus-options[open]::details-content {
       grid-template-rows: 1fr;
@@ -191,19 +195,8 @@
 #setup .scene {
   padding: 0 0 12px;
   overflow: hidden;
-  border-radius: 8px;
-  background: #0d151d;
-  color: var(--secondary-text);
   font-size: 16px;
   font-weight: 600;
-}
-#setup .scene:is(:hover, .selected) {
-  background: color-mix(in srgb, var(--accent) 16%, #0d151d);
-  color: var(--accent);
-}
-/* A tint alone is too faint to show which theme is chosen */
-#setup .scene.selected {
-  box-shadow: 0 0 0 1px var(--accent);
 }
 #setup .swatch {
   height: clamp(78px, 13svh, 136px);
@@ -214,9 +207,11 @@
     var(--sky);
 }
 #setup #start {
-  min-height: 68px;
-  border-radius: 12px;
-  font-size: 19px;
+  width: min(100%, 184px);
+  min-height: 74px;
+  margin-inline: auto;
+  font-size: 20px;
+  font-weight: 600;
 }
 
 .activity-page {
@@ -272,6 +267,11 @@
   border-radius: 14px;
   background: #0b111bd4;
 }
+.session[data-phase='focus'] .session-controls {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
 .session-controls #finish,
 #break-actions #break-finish {
   background: transparent;
@@ -289,30 +289,61 @@
     padding-block: 12px;
   }
   .app-shell[data-session-active='false'] {
-    --bottom-nav-height: calc(62px + env(safe-area-inset-bottom, 0px));
+    --bottom-nav-height: calc(94px + env(safe-area-inset-bottom, 0px));
     padding-bottom: var(--bottom-nav-height);
   }
   .workspace-nav {
     position: fixed;
     z-index: 4;
-    inset: auto 0 0;
+    inset: auto max(12px, env(safe-area-inset-right, 0px))
+      calc(10px + env(safe-area-inset-bottom, 0px))
+      max(12px, env(safe-area-inset-left, 0px));
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
-    min-height: var(--bottom-nav-height);
-    padding: 6px max(12px, env(safe-area-inset-right, 0px))
-      calc(6px + env(safe-area-inset-bottom, 0px))
-      max(12px, env(safe-area-inset-left, 0px));
-    border-top: 1px solid var(--panel-edge);
-    background: #0b111bef;
-    backdrop-filter: blur(12px);
+    max-width: 440px;
+    margin-inline: auto;
+    padding: 6px;
+    border: 1px solid #ffffff26;
+    border-radius: 24px;
+    background: linear-gradient(165deg, #202933ed, #101820dc);
+    box-shadow: 0 8px 22px #080e1640;
+    backdrop-filter: blur(16px);
   }
   .workspace-nav a {
-    justify-items: center;
-    border-radius: 8px;
+    place-items: center;
+    min-height: 60px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: #d8e0e8;
   }
-  .workspace-nav a[aria-current='page'] {
-    background: color-mix(in srgb, var(--accent) 13%, transparent);
+  .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .nav-icon {
+    display: block;
+    width: 36px;
+    height: 36px;
+    padding: 4px;
+  }
+  .workspace-nav a:hover {
+    color: #fff;
+  }
+  .workspace-nav a:is(:active, [aria-current='page']) {
+    border: var(--glass-button-border);
+    background: var(--glass-button-background);
+    box-shadow: var(--glass-button-shadow);
+    backdrop-filter: blur(12px);
+    color: var(--accent);
+  }
+  .workspace-nav a:focus-visible {
+    outline-color: #d8e0e8;
+    outline-offset: -2px;
   }
   .app-shell[data-session-active='false'] #toast {
     bottom: calc(var(--bottom-nav-height) + 12px);

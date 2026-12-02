@@ -1,7 +1,9 @@
 // Pseudocode:
-//   render a labelled number input for minutes (1 to max)
+//   render a labelled number input for minutes (0.1 to max, in tenths)
 //   -> keep the value as text so the box can be empty while typing
 //   -> every change calls onChange with the new text
+
+import { MIN_LENGTH_MINUTES } from '../../models/session'
 
 interface Props {
   id: string
@@ -21,7 +23,8 @@ function LengthInput({ id, label, max, value, isDisabled, onChange }: Props) {
         <input
           id={id}
           type="number"
-          min="1"
+          min={MIN_LENGTH_MINUTES}
+          step={MIN_LENGTH_MINUTES}
           max={max}
           required
           disabled={isDisabled}

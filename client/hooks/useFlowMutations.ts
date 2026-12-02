@@ -2,13 +2,15 @@
 //   useAddFlow    -> upload the flow's files, then POST it
 //   useUpdateFlow -> upload any new files, then PATCH the flow by id
 //   useDeleteFlow -> DELETE a flow by id (the server deletes its files)
+//   if a flow cannot be saved, take back the files uploaded for it
 //   each sends the user's token
 //   after any of them succeeds -> mark the flows stale so they reload
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { FlowData } from '../../models/flow'
+import type { UploadKind } from '../../models/upload'
 import { addFlow, deleteFlow, updateFlow } from '../apis/flows'
-import { uploadFile } from '../apis/uploads'
+import { deleteUpload, uploadFile } from '../apis/uploads'
 import preparePicture from '../lib/preparePicture'
 import useAccessToken from './useAccessToken'
 import { FLOWS_KEY } from './useFlows'
@@ -20,20 +22,40 @@ export interface FlowDraft {
   music?: File | null
 }
 
-// Swap the chosen files for the links they were uploaded to
-async function withUploads(
+// Uploads any chosen files, then saves the flow with the links they were
+// given. If either part fails, no uploaded file is left behind: the server
+// keeps one only if a flow did get saved with it.
+async function saveWithUploads<T>(
   { data, picture, music }: FlowDraft,
+  save: (flow: FlowData) => Promise<T>,
   token?: string,
-): Promise<FlowData> {
-  const [image_url, audio_url] = await Promise.all([
+): Promise<T> {
+  const uploaded: string[] = []
+  async function upload(kind: UploadKind, file: Blob) {
+    const url = await uploadFile(kind, file, token)
+    uploaded.push(url)
+    return url
+  }
+  // Settled, so a slower upload is known about before anything is taken back
+  const [image, audio] = await Promise.allSettled([
     picture
-      ? preparePicture(picture).then((jpeg) =>
-          uploadFile('picture', jpeg, token),
-        )
+      ? preparePicture(picture).then((jpeg) => upload('picture', jpeg))
       : picture,
-    music ? uploadFile('music', music, token) : music,
+    music ? upload('music', music) : music,
   ])
-  return { ...data, image_url, audio_url }
+  try {
+    if (image.status === 'rejected') throw image.reason
+    if (audio.status === 'rejected') throw audio.reason
+    return await save({
+      ...data,
+      image_url: image.value,
+      audio_url: audio.value,
+    })
+  } catch (error) {
+    // The person needs to know why saving failed, not this
+    await Promise.allSettled(uploaded.map((url) => deleteUpload(url, token)))
+    throw error
+  }
 }
 
 export function useAddFlow() {
@@ -42,7 +64,7 @@ export function useAddFlow() {
   return useMutation({
     mutationFn: async (draft: FlowDraft) => {
       const token = await getToken()
-      return addFlow(await withUploads(draft, token), token)
+      return saveWithUploads(draft, (flow) => addFlow(flow, token), token)
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: FLOWS_KEY }),
   })
@@ -54,7 +76,11 @@ export function useUpdateFlow() {
   return useMutation({
     mutationFn: async ({ id, draft }: { id: number; draft: FlowDraft }) => {
       const token = await getToken()
-      return updateFlow(id, await withUploads(draft, token), token)
+      return saveWithUploads(
+        draft,
+        (flow) => updateFlow(id, flow, token),
+        token,
+      )
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: FLOWS_KEY }),
   })

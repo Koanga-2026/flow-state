@@ -1,0 +1,27 @@
+/* Pseudocode:
+   a quiet note above the session's buttons, readable on any picture
+   tall screens -> in the empty space under the timer, so the buttons stay
+                   where they are */
+.sound-note {
+  margin-bottom: 12px;
+}
+.session .sound-note p {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 8px 14px;
+  border-radius: 9px;
+  background: #0b111bd4;
+  color: #f2f6f8;
+}
+@media (min-height: 621px) {
+  .sound-note {
+    position: relative;
+    height: 0;
+    margin: 0;
+  }
+  .session .sound-note p {
+    position: absolute;
+    inset: auto 0 12px;
+  }
+}

@@ -31,6 +31,7 @@ vi.mock('../../client/lib/audio', () => ({
     playBreak = async () => {}
     resetTracks = () => {}
     unlock = () => {}
+    primeBreakMusic = () => {}
     stop = () => {}
     chime = chime
     tick = vi.fn()
@@ -47,7 +48,6 @@ function fakeServer(initial = [makeSession()], flows = [makeFlow()]) {
   let profile = {}
   const fetchMock = mockFetch((url, init) => {
     if (url === '/api/v1/flows') return { body: flows }
-    if (url.startsWith('/api/v1/ambience')) return { body: { url: 'x.mp3' } }
     const id = Number(url.split('/').pop())
     const method = init.method ?? 'GET'
     if (url === '/api/v1/profile') {
@@ -172,7 +172,7 @@ describe('App', () => {
       screen.getByRole('heading', { name: 'Start a focus session: Lofi' }),
     ).toHaveClass('sr-only')
     expect(document.title).toBe('Flowstate — Room to focus')
-    expect(screen.getByRole('button', { name: /Begin focus/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
     expect(
       screen.queryByRole('heading', { name: 'My Flow States' }),
     ).not.toBeInTheDocument()
@@ -181,7 +181,7 @@ describe('App', () => {
     expect(await screen.findByText('Forest focus')).toBeInTheDocument()
     expect(document.title).toBe('History — Flowstate')
     expect(
-      screen.queryByRole('button', { name: /Begin focus/ }),
+      screen.queryByRole('button', { name: 'Start' }),
     ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Insights' }))
@@ -196,9 +196,7 @@ describe('App', () => {
     ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Session' }))
-    expect(
-      await screen.findByRole('button', { name: /Begin focus/ }),
-    ).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Start' })).toBeVisible()
   })
 
   it('opens in the lofi atmosphere, listed first', () => {
@@ -227,7 +225,7 @@ describe('App', () => {
     expect(
       screen.getByRole('heading', { name: 'Start a focus session: Dusk' }),
     ).toHaveClass('sr-only')
-    await user.click(await screen.findByRole('button', { name: /Begin focus/ }))
+    await user.click(await screen.findByRole('button', { name: 'Start' }))
 
     expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
     expect(
@@ -251,7 +249,7 @@ describe('App', () => {
     const user = userEvent.setup()
     renderWithQuery(<App />)
 
-    await user.click(await screen.findByRole('button', { name: /Begin focus/ }))
+    await user.click(await screen.findByRole('button', { name: 'Start' }))
     await user.click(
       await screen.findByRole('button', { name: 'Pause session' }),
     )
@@ -265,7 +263,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Finish session' }))
 
     expect(await screen.findByText(/Session saved/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Begin focus/ })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'History' })).toBeVisible()
     expect(
       screen.queryByRole('link', { name: 'Flowstate home' }),
@@ -283,7 +281,7 @@ describe('App', () => {
     const user = userEvent.setup()
     renderWithQuery(<App />)
 
-    await user.click(await screen.findByRole('button', { name: /Begin focus/ }))
+    await user.click(await screen.findByRole('button', { name: 'Start' }))
 
     expect(
       await screen.findByText('Could not start your session'),
@@ -381,7 +379,7 @@ describe('App', () => {
 
     await user.click(screen.getByRole('button', { name: 'Pause session' }))
     await user.click(screen.getByRole('button', { name: 'Finish session' }))
-    await user.click(await screen.findByRole('button', { name: /Begin focus/ }))
+    await user.click(await screen.findByRole('button', { name: 'Start' }))
     expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
     expect(art.style.getPropertyValue('--scene-image')).toBe('')
     expect(setOwnTrack).toHaveBeenLastCalledWith(undefined)
@@ -417,9 +415,7 @@ describe('App', () => {
 
       await user.click(screen.getByRole('button', { name: 'Good' }))
 
-      expect(
-        await screen.findByRole('button', { name: /Begin focus/ }),
-      ).toHaveFocus()
+      expect(await screen.findByRole('button', { name: 'Start' })).toHaveFocus()
       const [url, init] = callsTo('PATCH').at(-1)!
       expect(url).toBe('/api/v1/sessions/7')
       expect(bodyOf(init)).toEqual({ rating: 4 })
@@ -432,7 +428,7 @@ describe('App', () => {
 
       await user.click(screen.getByRole('button', { name: 'Skip' }))
 
-      expect(screen.getByRole('button', { name: /Begin focus/ })).toHaveFocus()
+      expect(screen.getByRole('button', { name: 'Start' })).toHaveFocus()
       expect(callsTo('PATCH')).toHaveLength(saves)
     })
 
@@ -527,7 +523,7 @@ describe('App for a guest', () => {
     const user = userEvent.setup()
     renderWithQuery(<App />)
 
-    await user.click(screen.getByRole('button', { name: /Begin focus/ }))
+    await user.click(screen.getByRole('button', { name: 'Start' }))
     expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
     expect(localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull()
 
@@ -537,7 +533,7 @@ describe('App for a guest', () => {
     expect(
       await screen.findByText(/Sign in to keep your flows/),
     ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Begin focus/ })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeVisible()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -566,11 +562,11 @@ describe('App at the start of a visit', () => {
     expect(screen.getByRole('heading', { name: 'Flowstate' })).toBeVisible()
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: /Begin focus/ }),
+      screen.queryByRole('button', { name: 'Start' }),
     ).not.toBeInTheDocument()
 
     act(() => vi.advanceTimersByTime(SHOW_MS))
-    expect(screen.getByRole('button', { name: /Begin focus/ })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeVisible()
     act(() => vi.advanceTimersByTime(LEAVE_MS))
     expect(screen.queryByText(/Room to breathe/)).not.toBeInTheDocument()
     unmount()
@@ -585,9 +581,7 @@ describe('App at the start of a visit', () => {
     renderWithQuery(<App />)
 
     fireEvent.click(screen.getByRole('heading', { name: 'Flowstate' }))
-    expect(
-      await screen.findByRole('button', { name: /Begin focus/ }),
-    ).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Start' })).toBeVisible()
   })
 
   it('makes way for a session that is still running', async () => {
@@ -603,9 +597,7 @@ describe('App at the start of a visit', () => {
 
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Finish session' }))
-    expect(
-      await screen.findByRole('button', { name: /Begin focus/ }),
-    ).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Start' })).toBeVisible()
     expect(screen.queryByText(/Room to breathe/)).not.toBeInTheDocument()
   })
 })

@@ -3,7 +3,7 @@ import knex from 'knex'
 import type { Knex } from 'knex'
 import config from '../../../server/db/knexfile.js'
 
-const NEW_MIGRATIONS = 6
+const NEW_MIGRATIONS = 7
 const COLUMNS = ['id', 'user_id', 'focus_minutes', 'total_focus_seconds']
 
 // The app's own connection is shared, so migrate a separate database
@@ -58,4 +58,45 @@ it('can be undone and redone without losing sessions', async () => {
 
   await db.migrate.latest()
   expect(await db('users')).toHaveLength(2)
+})
+
+// Pseudocode:
+//   after the lengths migration -> a 6-second session and flow can be saved,
+//   and the flow keeps its favourite and the session that used it
+//   undoing it -> lengths become whole minutes again, at least 1
+it('stores part-minute lengths without losing linked rows', async () => {
+  await db.migrate.latest()
+  const [user] = await db('users').select('id').limit(1)
+  const [flow] = await db('flows')
+    .insert({
+      user_id: user.id,
+      name: 'Demo',
+      focus_minutes: 0.1,
+      break_minutes: 0.1,
+      theme: 'lofi',
+      created_at: '2026-12-02T09:00:00.000Z',
+      updated_at: '2026-12-02T09:00:00.000Z',
+    })
+    .returning('id')
+  await db('flow_favourites').insert({
+    user_id: user.id,
+    flow_id: flow.id,
+    created_at: '2026-12-02T09:00:00.000Z',
+  })
+  await db('sessions').update({ focus_minutes: 0.1, flow_id: flow.id })
+
+  await db.migrate.down()
+  await db.migrate.latest()
+
+  const flows = await db('flows').select('focus_minutes', 'break_minutes')
+  expect(flows).toEqual([{ focus_minutes: 1, break_minutes: 1 }])
+  expect(await db('flow_favourites')).toHaveLength(1)
+  const sessions = await db('sessions').select('focus_minutes', 'flow_id')
+  expect(sessions.every((row) => row.flow_id === flow.id)).toBe(true)
+  expect(sessions.every((row) => row.focus_minutes === 1)).toBe(true)
+
+  await db('flows').update({ focus_minutes: 0.1 })
+  expect(await db('flows').first('focus_minutes')).toEqual({
+    focus_minutes: 0.1,
+  })
 })

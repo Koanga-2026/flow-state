@@ -2,6 +2,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { ActiveSession } from '../../../models/activeSession'
+import type { Theme } from '../../../models/session'
 import useSessionMusic from '../../../client/hooks/useSessionMusic'
 import { startSession } from '../../../client/lib/timer'
 
@@ -12,6 +13,7 @@ const audio = vi.hoisted(() => ({
   tick: vi.fn(),
   chime: vi.fn(),
   unlock: vi.fn(),
+  primeBreakMusic: vi.fn(),
   resetTracks: vi.fn(),
   setFocusTimeRemaining: vi.fn(),
   setBreathingTime: vi.fn(),
@@ -110,24 +112,21 @@ it('syncs breathing sounds to the guide and silences them on pause and countdown
   expect(audio.stop).toHaveBeenCalled()
 })
 
-it('sets the atmosphere before playing, and plays again when its sound arrives', () => {
+it('sets the atmosphere before playing, and plays again when it changes', () => {
   const notify = vi.fn()
   const session = startSession(25, 5, 1, 0)
   const { rerender } = renderHook(
-    ({ url }: { url?: string }) =>
-      useSessionMusic(session, notify, 1_000, 'ocean', url),
-    { initialProps: { url: undefined as string | undefined } },
+    ({ theme }: { theme: Theme }) =>
+      useSessionMusic(session, notify, 1_000, theme),
+    { initialProps: { theme: 'ocean' as Theme } },
   )
-  expect(audio.setAtmosphere).toHaveBeenLastCalledWith('ocean', undefined)
+  expect(audio.setAtmosphere).toHaveBeenLastCalledWith('ocean')
   expect(audio.setAtmosphere.mock.invocationCallOrder[0]).toBeLessThan(
     audio.playFocus.mock.invocationCallOrder[0],
   )
   const plays = audio.playFocus.mock.calls.length
-  rerender({ url: 'https://cdn.example/waves.mp3' })
-  expect(audio.setAtmosphere).toHaveBeenLastCalledWith(
-    'ocean',
-    'https://cdn.example/waves.mp3',
-  )
+  rerender({ theme: 'dusk' })
+  expect(audio.setAtmosphere).toHaveBeenLastCalledWith('dusk')
   expect(audio.playFocus.mock.calls.length).toBeGreaterThan(plays)
 })
 
@@ -138,19 +137,30 @@ it("sets a flow's sound before its first play, inside the click", () => {
   act(() =>
     result.current.startFresh({
       theme: 'ocean',
-      ambienceUrl: 'https://cdn.example/waves.mp3',
       ownTrackUrl: 'https://cdn.example/mine.mp3',
     }),
   )
 
-  expect(audio.setAtmosphere.mock.calls[0]).toEqual([
-    'ocean',
-    'https://cdn.example/waves.mp3',
-  ])
+  expect(audio.setAtmosphere.mock.calls[0]).toEqual(['ocean'])
   expect(audio.setOwnTrack.mock.calls[0]).toEqual([
     'https://cdn.example/mine.mp3',
   ])
   expect(audio.setOwnTrack.mock.invocationCallOrder[0]).toBeLessThan(
     audio.playFocus.mock.invocationCallOrder[0],
+  )
+})
+
+// Pseudocode:
+//   start a session from a click
+//   verify the same click readies the break player after focus starts
+it('readies the break music inside the click that starts focus', () => {
+  const { result } = renderHook(() => useSessionMusic(null, vi.fn(), 0))
+  vi.clearAllMocks()
+
+  act(() => result.current.startFresh({ theme: 'lofi' }))
+
+  expect(audio.primeBreakMusic).toHaveBeenCalledTimes(1)
+  expect(audio.playFocus.mock.invocationCallOrder[0]).toBeLessThan(
+    audio.primeBreakMusic.mock.invocationCallOrder[0],
   )
 })

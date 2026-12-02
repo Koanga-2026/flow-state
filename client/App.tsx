@@ -1,4 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query'
 import {
   useCallback,
   useEffect,
@@ -20,7 +19,6 @@ import SessionTimer from './components/SessionTimer'
 import Toast from './components/Toast'
 import Welcome from './components/Welcome'
 import useActiveSession from './hooks/useActiveSession'
-import useAmbience, { ambienceQuery } from './hooks/useAmbience'
 import useBodyTheme from './hooks/useBodyTheme'
 import useDocumentTitle from './hooks/useDocumentTitle'
 import useProfile from './hooks/useProfile'
@@ -39,6 +37,7 @@ import './styles/atmosphere.css'
 //                         URL hash
 //   use a flow         -> start its session straight away, with its own picture
 //                         and music if it has them
+//   after a session    -> keyboard focus back on Start
 //   always             -> header and toast
 //   resume click       -> restart permitted audio, then resume the timer
 //   active session     -> fade to the session scene and disable brand navigation
@@ -66,9 +65,9 @@ function App() {
   const page = useSyncExternalStore(subscribeToPage, getPage)
   const previousPage = useRef(page)
   const mainRef = useRef<HTMLElement>(null)
+  const startRef = useRef<HTMLButtonElement>(null)
   const [theme, setTheme] = useState<Theme>('lofi')
   const [media, setMedia] = useState<Media>({})
-  const queryClient = useQueryClient()
   const { data: profile } = useProfile()
   const { toast, notify } = useToast()
   const { welcome, enter, skip } = useWelcome()
@@ -77,13 +76,11 @@ function App() {
     setMedia(record)
   }, [])
   const active = useActiveSession({ notify, onRestore: handleRestore })
-  const ambienceUrl = useAmbience(theme)
   const music = useSessionMusic(
     active.session,
     notify,
     active.now,
     theme,
-    ambienceUrl,
     media.audio_url ?? undefined,
   )
   useBodyTheme(theme)
@@ -92,7 +89,8 @@ function App() {
   useEffect(() => {
     if (previousPage.current === page) return
     previousPage.current = page
-    if (!active.session) mainRef.current?.focus()
+    // Screen readers start reading the new page, but the view stays still
+    if (!active.session) mainRef.current?.focus({ preventScroll: true })
   }, [page, active.session])
 
   // A session that was still running matters more than a welcome
@@ -105,6 +103,13 @@ function App() {
   // The scene and the hidden menu last until the session is rated or skipped
   const isInSession = !!active.session || active.finishedId !== null
 
+  // Back on the Session page after a session, land on its main action
+  const wasInSession = useRef(isInSession)
+  useEffect(() => {
+    if (wasInSession.current && !isInSession) startRef.current?.focus()
+    wasInSession.current = isInSession
+  }, [isInSession])
+
   function handleEnter() {
     enter()
     if (page !== 'home') window.location.hash = 'home'
@@ -116,9 +121,6 @@ function App() {
     // Music must start inside the click, before waiting for the server
     music.startFresh({
       theme: data.theme,
-      ambienceUrl:
-        queryClient.getQueryData(ambienceQuery(data.theme).queryKey) ||
-        undefined,
       ownTrackUrl: data.audio_url ?? undefined,
     })
     const isStarted = await active.start(data)
@@ -182,6 +184,7 @@ function App() {
             session={active.session}
             now={active.now}
             isBusy={active.isBusy}
+            isSoundOn={music.isSoundOn}
             onPause={() => {
               music.resumeFromClick()
               active.pause()
@@ -199,6 +202,7 @@ function App() {
           <Home
             theme={theme}
             isDisabled={active.isBusy || active.isRestoring}
+            startRef={startRef}
             onThemeChange={setTheme}
             onStart={(focus, rest) =>
               void handleStart({

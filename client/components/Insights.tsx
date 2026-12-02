@@ -8,10 +8,9 @@ import {
   averageSessionMinutes,
   currentStreak,
   dailyFocusMinutes,
-  focusSecondsSince,
   rankThemes,
-  startOfWeek,
   weekFocusMinutes,
+  weeklyFocus,
 } from '../lib/insights'
 import FocusChart from './FocusChart'
 import LockedPanel from './LockedPanel'
@@ -46,21 +45,7 @@ function Insights({ now = new Date() }: Props) {
   const [range, setRange] = useState<Range>('week')
   const [ref, isInView] = useInView<HTMLElement>()
   const streak = data ? currentStreak(data, now) : 0
-  const weekStart = startOfWeek(now)
-  const lastWeekStart = new Date(
-    weekStart.getFullYear(),
-    weekStart.getMonth(),
-    weekStart.getDate() - 7,
-  )
-  const tomorrow = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() + 1,
-  )
-  const thisWeekFocus = focusSecondsSince(data ?? [], weekStart, tomorrow)
-  const lastWeekFocus = focusSecondsSince(data ?? [], lastWeekStart, weekStart)
-  const weeklyChange =
-    lastWeekFocus > 0 ? (thisWeekFocus - lastWeekFocus) / lastWeekFocus : null
+  const { thisWeek, change: weeklyChange } = weeklyFocus(data ?? [], now)
   const ringFill = Math.min(1, Math.abs(weeklyChange ?? 0)) * 100
 
   const days =
@@ -100,7 +85,7 @@ function Insights({ now = new Date() }: Props) {
               isFeatured
             />
             <StatTile
-              value={formatDuration(thisWeekFocus)}
+              value={formatDuration(thisWeek)}
               label="Focus this week"
             />
             <StatTile

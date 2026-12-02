@@ -144,16 +144,8 @@
 .insights-range button {
   font: inherit;
   font-size: 12px;
-  color: #96ac9e;
-  background: none;
-  border: 0;
-  border-radius: 30px;
   padding: 6px 12px;
   cursor: pointer;
-}
-.insights-range button[aria-pressed='true'] {
-  background: #ffffff12;
-  color: #f2f4e9;
 }
 
 /* Bars */
@@ -256,11 +248,6 @@
   padding: 0;
   font: inherit;
   font-size: 12px;
-  color: #96ac9e;
-  background: none;
-  border: 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
   cursor: pointer;
 }
 

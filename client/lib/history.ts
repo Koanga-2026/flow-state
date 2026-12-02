@@ -1,5 +1,12 @@
-// Group saved flows by the viewer's local start date, newest first.
+// Group saved flows by the viewer's local start date, newest first, and name
+// each one: its flow's name, or its theme's.
 import type { Session } from '../../models/session'
+import { capitalise } from './format'
+
+// 'My beach' for a flow's session, 'Forest focus' for the rest
+export function sessionName(session: Session): string {
+  return session.flow_name ?? `${capitalise(session.theme)} focus`
+}
 
 // A session is created as soon as Begin is pressed. If the tab is closed
 // before any focus time is saved, it would sit in the log as a 0-minute

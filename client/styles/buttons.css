@@ -1,0 +1,64 @@
+/* Give buttons and button-like controls a theme-tinted glass surface. */
+body {
+  --glass-button-border: 1px solid
+    color-mix(in srgb, var(--accent) 24%, #101820);
+  --glass-button-background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 20%, #101820d9),
+    color-mix(in srgb, var(--accent) 12%, #101820e6) 45%,
+    color-mix(in srgb, var(--accent) 42%, #101820cc)
+  );
+  --glass-button-shadow:
+    inset 0 0 12px color-mix(in srgb, var(--accent) 14%, transparent),
+    0 8px 20px #081b2640, 0 0 18px transparent;
+  --glass-button-hover-shadow:
+    inset 0 0 12px color-mix(in srgb, var(--accent) 24%, transparent),
+    0 8px 20px #081b2640,
+    0 0 18px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+button,
+.focus-options summary,
+.setup .media-choose,
+.profile-editor input::file-selector-button {
+  border: var(--glass-button-border);
+  border-radius: 999px;
+  background: var(--glass-button-background);
+  box-shadow: var(--glass-button-shadow);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  text-shadow: 0 1px 3px #081b26;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  .focus-options summary,
+  .setup .media-choose,
+  .profile-editor input::file-selector-button {
+    transition: box-shadow 0.2s ease;
+  }
+}
+@media (hover: hover) {
+  button:enabled:hover,
+  .focus-options summary:hover,
+  .setup .media-choose:not(:has(:disabled)):hover,
+  .profile-editor input:enabled::file-selector-button:hover {
+    box-shadow: var(--glass-button-hover-shadow);
+  }
+}
+button.scene {
+  border-radius: 12px;
+}
+button[aria-pressed='true'] {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+  color: var(--accent);
+}
+button[aria-pressed='true']:focus-visible {
+  outline-width: 2px;
+}
+button.delete {
+  color: #ffb5b5;
+}
+.focus-table-toggle,
+.profile-editor input::file-selector-button {
+  padding: 6px 12px;
+}
