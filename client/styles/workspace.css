@@ -266,15 +266,12 @@
   width: fit-content;
   max-width: 100%;
   margin: 0 auto;
+}
+#break-actions {
   padding: 8px;
   border: 1px solid #ffffff30;
   border-radius: 14px;
   background: #0b111bd4;
-}
-.session[data-phase='focus'] .session-controls {
-  padding: 0;
-  border: 0;
-  background: transparent;
 }
 .session-controls #finish,
 #break-actions #break-finish {
