@@ -101,7 +101,7 @@ describe('SessionHistory', () => {
     const flow = { flow_id: 1, flow_name: 'My beach' }
     mockFetch(() => ({
       body: [
-        makeSession({ id: 3, rating: 5 }),
+        makeSession({ id: 3, rating: 5, reflection: 'Finished chapter one.' }),
         makeSession({ id: 2, ...flow, rating: 1 }),
         makeSession({ id: 1, theme: 'ocean', rating: null }),
       ],
@@ -109,6 +109,7 @@ describe('SessionHistory', () => {
     const { container } = renderWithQuery(<SessionHistory notify={vi.fn()} />)
 
     await screen.findByText('Ocean focus')
+    expect(screen.getByText('Finished chapter one.')).toBeVisible()
     const names = Array.from(
       container.querySelectorAll('.row-main'),
       (row) => row.textContent,
