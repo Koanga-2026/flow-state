@@ -121,11 +121,9 @@ describe('SessionTimer', () => {
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
 
     expect(
-      screen.getByRole('button', { name: 'Continue to next interval #2' }),
+      screen.getByRole('button', { name: 'Start interval 2' }),
     ).toHaveFocus()
-    await user.click(
-      screen.getByRole('button', { name: 'Continue to next interval #2' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Start interval 2' }))
     await user.click(screen.getByRole('button', { name: 'Finish session' }))
     expect(props.onContinue).toHaveBeenCalled()
     expect(props.onFinish).toHaveBeenCalled()

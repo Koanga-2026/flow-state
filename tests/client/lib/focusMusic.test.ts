@@ -129,3 +129,22 @@ test('each theme has its own tone, darker for dusk and brighter for ocean', () =
 
   assert.ok(dusk < ocean)
 })
+
+test('raindrops are queued only a few seconds ahead, to save CPU', () => {
+  const { context, music, noises } = setUp()
+  const latestDrop = () =>
+    Math.max(
+      ...noises
+        .filter((noise) => !noise.loop)
+        .map((noise) => noise.start.mock.calls[0][0] as number),
+    )
+
+  music.setTheme('forest')
+  music.start()
+  assert.ok(latestDrop() < 3.5, 'no further ahead than about 3 seconds')
+
+  context.currentTime = 2
+  vi.advanceTimersByTime(1000)
+  assert.ok(latestDrop() > 4.5, 'more are queued as the clock moves on')
+  assert.ok(latestDrop() < 5.5)
+})

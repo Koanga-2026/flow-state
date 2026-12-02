@@ -76,7 +76,7 @@ describe('Insights', () => {
     renderWithQuery(<Insights now={NOW} />)
 
     const ranking = await screen.findByRole('region', {
-      name: "Your Favourte Theme's",
+      name: 'Your favourite themes',
     })
     const rows = within(ranking).getAllByRole('listitem')
     expect(rows).toHaveLength(3)

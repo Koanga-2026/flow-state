@@ -9,7 +9,9 @@
 //   - Each theme has its own four chords and tone (Dusk darker, Ocean
 //     brighter). A chord lasts 8 seconds, then the next one starts.
 //   - Chords are scheduled a little ahead on the audio clock so a busy page
-//     never makes the music stutter.
+//     never makes the music stutter. Sound effect events (raindrops, chirps,
+//     clinks) are queued only a few seconds ahead: each queued one costs CPU
+//     even before it plays, and rain has about 11 a second.
 //   - Under the music, quietly and without the pulse, the theme's sound
 //     effect plays (café, rain, waves, crickets; see FocusEffects).
 //   - setLevel scales the whole mix, for the fade at the end of focus.
@@ -68,6 +70,9 @@ const CHORD_SECONDS = 8
 const RELEASE_SECONDS = 3
 // Two chords ahead, so a slowed-down background tab still has music queued
 const SCHEDULE_AHEAD_SECONDS = CHORD_SECONDS * 2
+// Queuing 16 seconds of raindrops tripled Forest's CPU use; 3 seconds still
+// covers a background tab whose timer only runs once a second
+const EFFECTS_AHEAD_SECONDS = 3
 const PULSE_HZ = 16
 const PULSE_STRENGTH = 0.6
 const MASTER_VOLUME = 0.8
@@ -235,8 +240,9 @@ export class FocusMusic {
   }
 
   private schedule(): void {
-    const until = this.context.currentTime + SCHEDULE_AHEAD_SECONDS
-    this.mix?.effects.schedule(until)
+    const now = this.context.currentTime
+    this.mix?.effects.schedule(now + EFFECTS_AHEAD_SECONDS)
+    const until = now + SCHEDULE_AHEAD_SECONDS
     const chords = THEME_SOUNDS[this.theme].chords
     while (this.nextChordAt < until) {
       this.playChord(chords[this.chordIndex % chords.length], this.nextChordAt)
