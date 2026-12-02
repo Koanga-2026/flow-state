@@ -625,6 +625,22 @@ describe('when the browser blocks storage', () => {
 })
 
 describe('a session that was just started', () => {
+  it('loads the history once for the pages that share it', async () => {
+    const { fetchMock } = fakeServer([makeSession()])
+    const user = userEvent.setup()
+    renderWithQuery(<App />)
+    for (const page of ['History', 'Insights', 'History', 'Profile']) {
+      await user.click(screen.getByRole('link', { name: page }))
+      await screen.findByRole('heading', { level: 1 })
+    }
+    await waitFor(() => expect(screen.getByText('Your stats')).toBeVisible())
+
+    const loads = fetchMock.mock.calls.filter(
+      ([url, init]) => url === '/api/v1/sessions' && init?.method === 'GET',
+    )
+    expect(loads.length).toBeLessThanOrEqual(1)
+  })
+
   it('appears in History after it is finished, without a reload', async () => {
     fakeServer()
     const user = userEvent.setup()
