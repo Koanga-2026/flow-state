@@ -13,7 +13,7 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from 'react'
-import { DEFAULT_PROFILE_PICTURE } from '../../models/user'
+import { DEFAULT_PROFILE_PICTURE, pictureOf } from '../../models/user'
 import useProfile from '../hooks/useProfile'
 import useSaveProfile from '../hooks/useSaveProfile'
 import useSessions from '../hooks/useSessions'
@@ -54,8 +54,7 @@ function Profile({ now = new Date() }: Props) {
     user?.name ||
     user?.given_name ||
     user?.nickname
-  const picture =
-    profile.data?.picture_url || user?.picture || DEFAULT_PROFILE_PICTURE
+  const picture = pictureOf(profile.data, user?.picture)
   const previewPicture = isEditing ? draftPicture || picture : picture
   const completedSessions = sessions.data?.filter(
     (session) => session.ended_at && session.total_focus_seconds > 0,

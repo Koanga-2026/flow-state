@@ -8,6 +8,9 @@
 //   otherwise -> return the parsed JSON
 //   request -> the same, with a JSON body
 
+// When the server gives no reason
+export const UNKNOWN_ERROR = 'Something went wrong. Please try again.'
+
 export class ApiError extends Error {
   status: number
 
@@ -30,10 +33,7 @@ export async function send<T>(
   const response = await fetch(url, { method, headers, body })
   if (!response.ok) {
     const error = await response.json().catch(() => ({}))
-    throw new ApiError(
-      error.message || 'Something went wrong. Please try again.',
-      response.status,
-    )
+    throw new ApiError(error.message || UNKNOWN_ERROR, response.status)
   }
   return response.status === 204 ? (undefined as T) : response.json()
 }

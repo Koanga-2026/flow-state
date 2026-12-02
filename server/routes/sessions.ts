@@ -1,11 +1,8 @@
 import express from 'express'
 import { checkJwt, userIdOf } from '../auth0'
 import * as db from '../db/sessions'
-import {
-  parseId,
-  parseNewSession,
-  parseSessionUpdate,
-} from '../validators/sessions'
+import { parseId } from '../validators/common'
+import { parseNewSession, parseSessionUpdate } from '../validators/sessions'
 
 const router = express.Router()
 

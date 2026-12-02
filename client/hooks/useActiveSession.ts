@@ -4,7 +4,8 @@ import {
   type ActiveSession,
 } from '../../models/activeSession'
 import type { Session, SessionData } from '../../models/session'
-import { ApiError, getSessionById } from '../apis/sessions'
+import { ApiError } from '../apis/request'
+import { getSessionById } from '../apis/sessions'
 import {
   loadActiveSession,
   storeActiveSession,
@@ -66,7 +67,6 @@ export default function useActiveSession({ notify, onRestore }: Options) {
   // Refs give the latest values to timers and async code without re-renders
   const sessionRef = useRef<ActiveSession | null>(null)
   const isBusyRef = useRef(false)
-  const shouldFocusStart = useRef(false)
   const addSession = useAddSession()
   const saveProgress = useSaveProgress()
   const { getToken, isReady, isSignedIn, userId } = useAccessToken()
@@ -167,14 +167,6 @@ export default function useActiveSession({ notify, onRestore }: Options) {
     session ? TIMER_TICK_MS : IDLE_TICK_MS,
   )
 
-  // Back on the Session page, land on its main action. An effect, so it runs
-  // once the page has really changed.
-  useEffect(() => {
-    if (session || finishedId !== null || !shouldFocusStart.current) return
-    shouldFocusStart.current = false
-    document.getElementById('start')?.focus()
-  }, [session, finishedId])
-
   async function start(data: SessionData): Promise<boolean> {
     const { focus_minutes: focus, break_minutes: rest } = data
     if (isBusyRef.current || isRestoring) return false
@@ -232,12 +224,10 @@ export default function useActiveSession({ notify, onRestore }: Options) {
       } else {
         notify('A little progress. A little more space. Session saved.')
       }
-      shouldFocusStart.current = true
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
         // Deleted somewhere else, so there is nothing left to finish
         updateSession(null)
-        shouldFocusStart.current = true
         notify('That session was deleted, so it could not be saved.')
       } else {
         notify(errorMessage(error))
@@ -249,7 +239,6 @@ export default function useActiveSession({ notify, onRestore }: Options) {
 
   function closeFinished() {
     setFinishedId(null)
-    shouldFocusStart.current = true
   }
 
   return {

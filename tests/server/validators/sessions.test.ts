@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { isHttpUrl, parseId } from '../../../server/validators/common'
 import {
-  isHttpUrl,
-  parseId,
   parseNewSession,
   parseSessionUpdate,
 } from '../../../server/validators/sessions'

@@ -70,8 +70,7 @@ a {
   display: none !important;
 }
 header,
-main,
-footer {
+main {
   width: min(1180px, calc(100% - 96px));
   margin: auto;
 }
@@ -80,29 +79,6 @@ header {
   align-items: center;
   justify-content: flex-end;
   padding: 32px 0;
-}
-.brand {
-  font-family: Manrope, sans-serif;
-  font-weight: 800;
-  font-size: 26px;
-  letter-spacing: -1px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.brand-mark {
-  font-size: 34px;
-  color: var(--accent);
-  margin-right: 4px;
-}
-.brand-dot {
-  color: var(--accent);
-  margin-left: -8px;
-}
-.team {
-  font-size: 11px;
-  letter-spacing: 2px;
-  color: #aabdb6;
 }
 .quiet {
   padding: 12px 20px;
@@ -251,12 +227,6 @@ legend {
 }
 .primary span {
   display: none;
-}
-.small-note {
-  text-align: center;
-  font-size: 11px;
-  color: #8fa79a;
-  margin-top: 15px;
 }
 .history {
   border-top: 1px solid #ffffff12;
@@ -433,14 +403,6 @@ legend {
   .history .delete svg {
     transition: filter 700ms ease;
   }
-}
-footer {
-  display: flex;
-  justify-content: space-between;
-  padding: 0 0 26px;
-  font-size: 10px;
-  letter-spacing: 1px;
-  color: #6f887b;
 }
 .session {
   text-align: center;
@@ -632,12 +594,8 @@ footer {
 }
 @media (max-width: 850px) {
   header,
-  main,
-  footer {
+  main {
     width: calc(100% - 40px);
-  }
-  .team {
-    display: none;
   }
   #home {
     gap: 30px;
@@ -655,17 +613,10 @@ footer {
   header {
     padding: 22px 0;
   }
-  .brand {
-    font-size: 23px;
-  }
   #home {
     grid-template-columns: 1fr;
     padding-top: 25px;
     gap: 30px;
-  }
-  .intro h1 {
-    font-size: 58px;
-    line-height: 1.05;
   }
   .history-row {
     padding: 0 14px;
@@ -688,10 +639,6 @@ footer {
   .session-controls,
   #break-actions {
     flex-wrap: wrap;
-  }
-  footer {
-    gap: 20px;
-    font-size: 9px;
   }
 }
 /* Too narrow for a flow's name and the details side by side */
@@ -720,16 +667,8 @@ footer {
 }
 @media (max-width: 380px) {
   header,
-  main,
-  footer {
+  main {
     width: calc(100% - 32px);
-  }
-  .brand {
-    font-size: 21px;
-    gap: 5px;
-  }
-  .brand-mark {
-    font-size: 28px;
   }
   .quiet {
     padding: 10px 13px;
@@ -742,9 +681,6 @@ footer {
   }
   .scene {
     padding: 6px;
-  }
-  .intro h1 {
-    font-size: 52px;
   }
   .history-row-content {
     flex-wrap: wrap;

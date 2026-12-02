@@ -2,8 +2,8 @@
 // and tests use, stores anything.
 
 import { describe, expect, it } from 'vitest'
+import { parseId } from '../../../server/validators/common'
 import {
-  parseId,
   parseNewSession,
   parseSessionUpdate,
 } from '../../../server/validators/sessions'

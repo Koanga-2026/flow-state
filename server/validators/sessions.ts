@@ -2,13 +2,17 @@ import {
   MAX_BREAK_MINUTES,
   MAX_FOCUS_MINUTES,
   MAX_RATING,
-  THEMES,
 } from '../../models/session'
-import type { SessionData, SessionUpdate, Theme } from '../../models/session'
+import type { SessionData, SessionUpdate } from '../../models/session'
+import {
+  isObject,
+  isOptionalUrl,
+  isTheme,
+  isWholeNumberBetween,
+  LARGEST_INTEGER,
+} from './common'
 
 // Pseudocode:
-//   parseId           -> turn "12" into 12, anything else into null
-//   numbers and links the database cannot store are refused
 //   parseNewSession   -> check focus/break are whole numbers in range,
 //                        theme is a known theme (default forest),
 //                        image/music links are http(s) URLs or missing,
@@ -16,48 +20,6 @@ import type { SessionData, SessionUpdate, Theme } from '../../models/session'
 //                        return clean data, or null if anything is wrong
 //   parseSessionUpdate -> keep only the fields a PATCH may change,
 //                        check each one, null if none given or any invalid
-
-// What Postgres can store: anything bigger is an error there, not just a
-// "not found"
-const LARGEST_INTEGER = 2_147_483_647
-const LONGEST_LINK = 255
-
-export function parseId(value: string): number | null {
-  const id = Number(value)
-  return isWholeNumberBetween(id, 1, LARGEST_INTEGER) ? id : null
-}
-
-export function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-export function isWholeNumberBetween(value: unknown, min: number, max: number) {
-  return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= min &&
-    value <= max
-  )
-}
-
-export function isTheme(value: unknown): value is Theme {
-  return THEMES.includes(value as Theme)
-}
-
-export function isHttpUrl(value: unknown): value is string {
-  if (typeof value !== 'string') return false
-  try {
-    const url = new URL(value)
-    return url.protocol === 'http:' || url.protocol === 'https:'
-  } catch {
-    return false
-  }
-}
-
-export function isOptionalUrl(value: unknown) {
-  if (value === undefined || value === null) return true
-  return isHttpUrl(value) && value.length <= LONGEST_LINK
-}
 
 // What toISOString() gives, e.g. 2026-11-25T03:00:00.000Z. Date.parse alone
 // takes almost anything: it reads "banana 5" as May 2001.

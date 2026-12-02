@@ -10,11 +10,11 @@
 
 import type { Session } from '../../models/session'
 import {
-  capitalise,
   formatStartedAt,
   pluraliseIntervals,
   wholeMinutes,
 } from '../lib/format'
+import { sessionName } from '../lib/history'
 import { ratingWord } from '../lib/ratings'
 import { thumbnailImage } from '../lib/sceneImage'
 import '../styles/ratings.css'
@@ -27,7 +27,7 @@ interface Props {
 }
 
 function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
-  const name = session.flow_name ?? `${capitalise(session.theme)} focus`
+  const name = sessionName(session)
 
   function handleDeleteClick() {
     if (!window.confirm('Delete this session from your history?')) return
