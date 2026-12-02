@@ -10,10 +10,10 @@
 
 import type { Session } from '../../models/session'
 import {
+  formatShortLength,
   formatStartedAt,
   formatStartTime,
   pluraliseIntervals,
-  wholeMinutes,
 } from '../lib/format'
 import { sessionName } from '../lib/history'
 import { ratingWord } from '../lib/ratings'
@@ -57,10 +57,10 @@ function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
           )}
         </span>
         <span className="duration">
-          <span>{wholeMinutes(session.total_focus_seconds)} min focus</span>
+          <span>{formatShortLength(session.total_focus_seconds)} focus</span>
           <span>
             <span aria-hidden="true">· </span>
-            {session.break_minutes} min planned break
+            {formatShortLength(session.break_minutes * 60)} planned break
           </span>
           <span>
             <span aria-hidden="true">· </span>

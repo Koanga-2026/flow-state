@@ -78,6 +78,18 @@ describe('SessionHistory', () => {
     expect(screen.queryByText('Saved')).not.toBeInTheDocument()
   })
 
+  it('shows seconds for a quick session, not "0 min"', async () => {
+    const quick = { total_focus_seconds: 6, break_minutes: 0.1 }
+    mockFetch(() => ({ body: [makeSession({ theme: 'dusk', ...quick })] }))
+    renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    const row = (await screen.findByText('Dusk focus')).closest(
+      '.history-row-content',
+    )
+    expect(row).toHaveTextContent('6 sec focus')
+    expect(row).toHaveTextContent('6 sec planned break')
+  })
+
   it("shows a flow's name and picture instead of its theme's", async () => {
     const image_url = 'https://cdn.example/beach.jpg'
     const flow = { theme: 'lofi' as const, flow_id: 1, flow_name: 'My beach' }

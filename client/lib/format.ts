@@ -7,6 +7,7 @@
 //     formatStartTime   ISO date -> '4:00 PM', for rows under a day heading
 //     pluraliseIntervals 1 -> '1 completed interval', 2 -> '2 ... intervals'
 //     formatDuration    seconds -> '45 min' or '6.5 h'
+//     formatShortLength seconds -> '6 sec' under a minute, else '25 min'
 //     pluraliseDays     1 -> '1 day', 5 -> '5 days'
 //     pluraliseRatings  1 -> '1 rating', 5 -> '5 ratings'
 
@@ -67,6 +68,13 @@ export function formatDuration(seconds: number): string {
   if (seconds < 3600) return `${wholeMinutes(seconds)} min`
   const hours = Math.round(seconds / 360) / 10
   return `${hours} h`
+}
+
+// 6 -> '6 sec', 1530 -> '25 min'. Seconds under a minute, so a quick
+// demo session does not read as '0 min'
+export function formatShortLength(seconds: number): string {
+  if (seconds > 0 && seconds < 60) return `${Math.round(seconds)} sec`
+  return `${wholeMinutes(seconds)} min`
 }
 
 // 1 -> '1 day', 5 -> '5 days'

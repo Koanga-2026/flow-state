@@ -6,6 +6,7 @@ import type { Theme } from '../../models/session'
 //   parseId              -> turn "12" into 12, anything else into null
 //   isObject             -> a plain object, not null or a list
 //   isWholeNumberBetween -> a whole number from min to max
+//   isLengthBetween      -> minutes in tenths (0.1, 2.5, 25) from min to max
 //   isTheme              -> one of the app's themes
 //   isHttpUrl            -> an http or https link
 //   isOptionalUrl        -> missing, or a link short enough to store
@@ -32,6 +33,14 @@ export function isWholeNumberBetween(value: unknown, min: number, max: number) {
     value >= min &&
     value <= max
   )
+}
+
+// Timer lengths may be part of a minute, but only in tenths, so a typo
+// like 0.123 is refused rather than saved
+export function isLengthBetween(value: unknown, min: number, max: number) {
+  if (typeof value !== 'number' || value < min || value > max) return false
+  const tenths = value * 10
+  return Math.abs(tenths - Math.round(tenths)) < 1e-9
 }
 
 export function isTheme(value: unknown): value is Theme {

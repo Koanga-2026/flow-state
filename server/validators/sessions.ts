@@ -3,18 +3,20 @@ import {
   MAX_FOCUS_MINUTES,
   MAX_RATING,
   MAX_REFLECTION_LENGTH,
+  MIN_LENGTH_MINUTES,
 } from '../../models/session'
 import type { SessionData, SessionUpdate } from '../../models/session'
 import {
   isObject,
   isOptionalUrl,
   isTheme,
+  isLengthBetween,
   isWholeNumberBetween,
   LARGEST_INTEGER,
 } from './common'
 
 // Pseudocode:
-//   parseNewSession   -> check focus/break are whole numbers in range,
+//   parseNewSession   -> check focus/break are in range, in tenths of a minute,
 //                        theme is a known theme (default forest),
 //                        image/music links are http(s) URLs or missing,
 //                        the flow's id is a whole number or missing;
@@ -42,8 +44,10 @@ export function parseNewSession(body: unknown): SessionData | null {
   const { focus_minutes, break_minutes, image_url, audio_url, flow_id } = body
   const theme = body.theme ?? 'forest'
 
-  if (!isWholeNumberBetween(focus_minutes, 1, MAX_FOCUS_MINUTES)) return null
-  if (!isWholeNumberBetween(break_minutes, 1, MAX_BREAK_MINUTES)) return null
+  if (!isLengthBetween(focus_minutes, MIN_LENGTH_MINUTES, MAX_FOCUS_MINUTES))
+    return null
+  if (!isLengthBetween(break_minutes, MIN_LENGTH_MINUTES, MAX_BREAK_MINUTES))
+    return null
   if (!isTheme(theme)) return null
   if (!isOptionalUrl(image_url) || !isOptionalUrl(audio_url)) return null
   const hasFlow = flow_id !== undefined && flow_id !== null
