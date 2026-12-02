@@ -156,7 +156,7 @@ export default function useSessionMusic(
     playFromClick('focus')
   }
 
-  // Called from the numbered "Continue to next interval" click
+  // Called from the numbered "Start interval" click
   function playNextFocus() {
     audio.setFocusTimeRemaining((session?.focus ?? 25) * 60)
     playFromClick('focus')

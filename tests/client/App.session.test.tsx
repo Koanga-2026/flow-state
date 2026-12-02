@@ -310,7 +310,7 @@ describe('time', () => {
   it('carries on to the next interval and adds both up', async () => {
     const { saves } = await begin()
     await tick(2 * MINUTE)
-    fireEvent.click(button('Continue to next interval #2'))
+    fireEvent.click(button('Start interval 2'))
     await tick(500)
     expect(screen.getByText('Flow 02')).toBeInTheDocument()
     expect(screen.getByRole('timer')).toHaveTextContent(/^(01:00|00:59)$/)
