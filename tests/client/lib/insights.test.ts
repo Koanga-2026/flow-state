@@ -9,6 +9,7 @@ import {
   rankRatings,
   startOfWeek,
   weekFocusMinutes,
+  weeklyFocus,
 } from '../../../client/lib/insights'
 import { makeSession } from '../../helpers/fixtures'
 
@@ -176,4 +177,28 @@ test('ratings are grouped by flow, then best first, then most rated first', () =
     ],
   )
   assert.equal(ranking[0].imageUrl, 'https://cdn.example/new.jpg')
+})
+
+test('weekly focus compares Monday to today with the whole of last week', () => {
+  // NOW is Thursday 26 Nov, so this week began on Monday 23 Nov
+  const week = weeklyFocus(
+    [
+      sessionAt(0, 9, 1800), // today
+      sessionAt(3, 9, 600), // this Monday
+      sessionAt(4, 23, 1200), // last Sunday, late
+      sessionAt(10, 9, 600), // last Monday
+      sessionAt(11, 9, 9999), // the week before
+    ],
+    NOW,
+  )
+
+  assert.deepEqual(week, { thisWeek: 2400, lastWeek: 1800, change: 1 / 3 })
+})
+
+test('weekly focus has no change to show without focus last week', () => {
+  assert.deepEqual(weeklyFocus([sessionAt(0, 9, 600)], NOW), {
+    thisWeek: 600,
+    lastWeek: 0,
+    change: null,
+  })
 })

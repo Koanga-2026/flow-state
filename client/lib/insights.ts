@@ -6,6 +6,8 @@
 //     weekFocusMinutes      -> focus minutes for Monday to Sunday this week
 //     startOfWeek           -> this week's Monday
 //     focusSecondsSince     -> total focus since a given day
+//     weeklyFocus           -> focus this week and last, and the change
+//                              between them (null with none last week)
 //     currentStreak         -> days in a row with some focus, up to today
 //     averageSessionMinutes -> average focus per session that had any
 //     averageRating         -> average rating of the rated sessions
@@ -109,6 +111,24 @@ export function dailyFocusMinutes(
 // Monday to Sunday of this week, including days still to come
 export function weekFocusMinutes(sessions: Session[], now: Date): DayFocus[] {
   return focusByDay(sessions, startOfWeek(now), 7, now)
+}
+
+interface WeeklyFocus {
+  thisWeek: number // seconds, Monday to today
+  lastWeek: number // seconds, the whole of last week
+  change: number | null // e.g. 0.25 for a quarter more than last week
+}
+
+export function weeklyFocus(sessions: Session[], now: Date): WeeklyFocus {
+  const weekStart = startOfWeek(now)
+  const thisWeek = focusSecondsSince(sessions, weekStart, startOfDay(now, -1))
+  const lastWeek = focusSecondsSince(
+    sessions,
+    startOfDay(weekStart, 7),
+    weekStart,
+  )
+  const change = lastWeek > 0 ? (thisWeek - lastWeek) / lastWeek : null
+  return { thisWeek, lastWeek, change }
 }
 
 export function currentStreak(sessions: Session[], now: Date): number {
