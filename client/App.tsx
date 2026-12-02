@@ -185,6 +185,8 @@ function App() {
             now={active.now}
             isBusy={active.isBusy}
             isSoundOn={music.isSoundOn}
+            isMuted={music.isMuted}
+            onToggleSound={music.toggleMute}
             onPause={() => {
               music.resumeFromClick()
               active.pause()
@@ -195,6 +197,7 @@ function App() {
         ) : active.finishedId !== null ? (
           <RateSession
             sessionId={active.finishedId}
+            focusSeconds={active.finishedFocusSeconds}
             notify={notify}
             onClose={active.closeFinished}
           />

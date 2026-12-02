@@ -315,24 +315,25 @@
     backdrop-filter: blur(16px);
   }
   .workspace-nav a {
+    display: grid;
     place-items: center;
+    align-content: center;
+    gap: 2px;
     min-height: 60px;
     border: 1px solid transparent;
     border-radius: 999px;
     color: #d8e0e8;
   }
+  /* A small word under each icon, so nobody has to guess what it means */
   .nav-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    font-size: 12px;
+    line-height: 1;
     white-space: nowrap;
   }
   .nav-icon {
     display: block;
-    width: 36px;
-    height: 36px;
+    width: 30px;
+    height: 30px;
     padding: 4px;
   }
   .workspace-nav a:hover {

@@ -479,7 +479,7 @@ describe('App', () => {
     expect(
       await screen.findByText('Could not start your session'),
     ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'My Flows' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Flows' })).toBeVisible()
   })
 
   it("brings back a flow's picture and music after a reload", async () => {
@@ -519,7 +519,7 @@ describe('App for a guest', () => {
 
     await user.click(screen.getByRole('link', { name: 'History' }))
     expect(
-      await screen.findByText('Sign in to see your past flows'),
+      await screen.findByText('Sign in to see your history'),
     ).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Insights' }))
     expect(
@@ -545,7 +545,7 @@ describe('App for a guest', () => {
     await user.click(screen.getByRole('button', { name: 'Finish session' }))
 
     expect(
-      await screen.findByText(/Sign in to keep your flows/),
+      await screen.findByText(/Sign in to keep your sessions/),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Start' })).toBeVisible()
     expect(fetchMock).not.toHaveBeenCalled()

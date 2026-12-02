@@ -9,25 +9,28 @@ describe('getPhaseCopy', () => {
     expect(getPhaseCopy(focus)).toMatchObject({
       label: 'TIME TO FOCUS',
       title: 'Just this moment.',
-      caption: 'Flow 01',
+      caption: 'Interval 01',
     })
   })
 
   it('changes the words while paused', () => {
     expect(
       getPhaseCopy({ ...focus, paused: true, intervals: 1 }),
-    ).toMatchObject({ label: 'TAKE YOUR TIME', caption: 'Flow 02' })
+    ).toMatchObject({
+      label: 'TAKE YOUR TIME',
+      caption: 'Interval 02 · Paused',
+    })
   })
 
   it('shows break words during a break', () => {
     const copy = getPhaseCopy({ ...focus, phase: 'break', intervals: 1 })
     expect(copy.label).toBe('ROOM TO RESET')
-    expect(copy.caption).toBe('BREAK / INTERVAL 01')
+    expect(copy.caption).toBe('Break · Interval 01')
   })
 
   it('invites the next interval when ready', () => {
     const copy = getPhaseCopy({ ...focus, phase: 'ready' })
-    expect(copy.title).toBe('Well Done!')
+    expect(copy.title).toBe('Well done.')
     expect(copy.label).toBeUndefined()
   })
 })

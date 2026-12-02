@@ -30,6 +30,9 @@ const TIMER_TICK_MS = 250
 // Every tick redraws the whole page. With no timer to show, once a minute is
 // enough to keep up with the date, for a page left open past midnight.
 const IDLE_TICK_MS = 60_000
+// A session ended within a minute was most likely started by mistake, so
+// asking how it felt would only get in the way
+const MIN_RATED_FOCUS_SECONDS = 60
 
 interface Options {
   notify: Notify
@@ -54,15 +57,19 @@ interface Options {
 //   next focus   -> start another focus interval after a break
 //   finish       -> stop the clock, save with an end time, clear the session
 //                -> deleted somewhere else: clear the session and say so
-//                -> signed in, with some focus: remember it as just finished,
-//                   so it can be rated, until closeFinished
+//                -> signed in, with a minute or more of focus: remember it
+//                   as just finished, so it can be rated, until closeFinished
 //
 // A signed-in user's session is mirrored to localStorage so a reload can
 // pick it back up. A guest's session is never saved anywhere.
 export default function useActiveSession({ notify, onRestore }: Options) {
   const [session, setSession] = useState<ActiveSession | null>(null)
   const [isRestoring, setIsRestoring] = useState(true)
-  const [finishedId, setFinishedId] = useState<number | null>(null)
+  // The session just finished, with its focus time for the recap
+  const [finished, setFinished] = useState<{
+    id: number
+    focusSeconds: number
+  } | null>(null)
   const [isBusy, setIsBusy] = useState(false)
   // Refs give the latest values to timers and async code without re-renders
   const sessionRef = useRef<ActiveSession | null>(null)
@@ -216,11 +223,11 @@ export default function useActiveSession({ notify, onRestore }: Options) {
       updateSession(null)
       if (frozen.id === GUEST_SESSION_ID) {
         notify(
-          'A little progress. A little more space. Sign in to keep your flows.',
+          'A little progress. A little more space. Sign in to keep your sessions.',
         )
-      } else if (focusSeconds(frozen) > 0) {
+      } else if (focusSeconds(frozen) >= MIN_RATED_FOCUS_SECONDS) {
         // The question that follows says it was saved
-        setFinishedId(frozen.id)
+        setFinished({ id: frozen.id, focusSeconds: focusSeconds(frozen) })
       } else {
         notify('A little progress. A little more space. Session saved.')
       }
@@ -238,12 +245,13 @@ export default function useActiveSession({ notify, onRestore }: Options) {
   }
 
   function closeFinished() {
-    setFinishedId(null)
+    setFinished(null)
   }
 
   return {
     session,
-    finishedId,
+    finishedId: finished?.id ?? null,
+    finishedFocusSeconds: finished?.focusSeconds ?? 0,
     now,
     isRestoring,
     isBusy,

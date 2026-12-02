@@ -1,8 +1,8 @@
 // Pseudocode:
 //   center the Flowstate symbol and wordmark
 //   link to setup, flows, history and insights while no session is running
-//   -> wide screens: the words; phones: an icon per tab (the word stays for
-//      screen readers)
+//   -> wide screens: the words; phones: an icon per tab with its word in
+//      small type underneath
 //   show account actions while there is no session in progress
 
 import type { ReactNode } from 'react'

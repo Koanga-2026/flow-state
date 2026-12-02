@@ -97,7 +97,7 @@ describe('Flows', () => {
       theme: 'dusk',
     })
     expect(notify).toHaveBeenCalledWith('Flow saved.')
-    expect(screen.getByRole('heading', { name: 'My Flows' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Flows' })).toHaveFocus()
   })
 
   it('does not save a name made only of spaces', async () => {
@@ -143,7 +143,7 @@ describe('Flows', () => {
 
     expect(screen.getByText('Morning writing')).toBeVisible()
     expect(callsTo('PATCH')).toHaveLength(0)
-    expect(screen.getByRole('heading', { name: 'My Flows' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Flows' })).toHaveFocus()
   })
 
   it('deletes a flow only after you confirm', async () => {
@@ -267,7 +267,10 @@ describe('Flows', () => {
     mockFetch(() => ({ status: 500, body: { message: 'Down' } }))
     renderWithQuery(<Flows notify={vi.fn()} onUse={vi.fn()} />)
 
-    expect(await screen.findByText(/Flows unavailable/)).toBeVisible()
+    expect(
+      await screen.findByText('We couldn’t load your flows just now.'),
+    ).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible()
   })
 
   it('asks a guest to sign in, without loading anything', () => {

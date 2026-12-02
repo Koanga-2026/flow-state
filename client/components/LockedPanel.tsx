@@ -1,5 +1,5 @@
 // Pseudocode:
-//   cover a section a guest can't use yet (Past flows, Your rhythm)
+//   cover a section a guest can't use yet (Flows, History, Insights, Profile)
 //   -> behind: a few blurred placeholder bars, a hint of what's inside
 //   -> on top: a lock, a short "sign in to see..." message and a Sign in
 //      button that goes to the Auth0 sign-in page

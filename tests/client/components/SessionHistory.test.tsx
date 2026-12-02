@@ -26,9 +26,7 @@ describe('SessionHistory', () => {
     const user = userEvent.setup()
     const { container } = renderWithQuery(<SessionHistory notify={vi.fn()} />)
 
-    expect(
-      screen.getByText('Sign in to see your past flows'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Sign in to see your history')).toBeInTheDocument()
     expect(screen.queryByText('Ocean focus')).not.toBeInTheDocument()
     expect(screen.queryByText(/Loading/)).not.toBeInTheDocument()
     expect(container.querySelector('#history-list')).not.toBeInTheDocument()
@@ -129,25 +127,55 @@ describe('SessionHistory', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('shows a week of days at a time, then earlier days on request', async () => {
+    const days = Array.from({ length: 9 }, (_, index) =>
+      makeSession({
+        id: index + 1,
+        started_at: new Date(2026, 10, 20 - index, 9).toISOString(),
+      }),
+    )
+    mockFetch(() => ({ body: days }))
+    const user = userEvent.setup()
+    renderWithQuery(<SessionHistory notify={vi.fn()} />)
+
+    await screen.findAllByRole('heading', { level: 2 })
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(7)
+    await user.click(screen.getByRole('button', { name: 'Show earlier days' }))
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(9)
+    expect(
+      screen.queryByRole('button', { name: 'Show earlier days' }),
+    ).not.toBeInTheDocument()
+  })
+
   it('shows the empty message when there are no sessions', async () => {
     mockFetch(() => ({ body: [] }))
     renderWithQuery(<SessionHistory notify={vi.fn()} />)
 
     expect(
-      await screen.findByText('No completed sessions yet.'),
+      await screen.findByText(/No completed sessions yet/),
     ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Start a session' }),
+    ).toHaveAttribute('href', '#home')
   })
 
-  it('shows an error when the log cannot load', async () => {
-    mockFetch(() => ({ status: 500, body: { message: 'Down' } }))
+  it('shows an error when the log cannot load, and tries again', async () => {
+    let isDown = true
+    mockFetch(() =>
+      isDown ? { status: 500, body: { message: 'Down' } } : { body: [] },
+    )
+    const user = userEvent.setup()
     renderWithQuery(<SessionHistory notify={vi.fn()} />)
 
-    expect(
-      await screen.findByText(/Session history unavailable/),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Session history unavailable',
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'We couldn’t load your history just now.',
     )
+    isDown = false
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(
+      await screen.findByText(/No completed sessions yet/),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('announces a delete while it is running', async () => {

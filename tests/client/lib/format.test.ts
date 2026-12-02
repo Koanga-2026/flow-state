@@ -3,6 +3,7 @@ import {
   capitalise,
   formatDuration,
   formatStartedAt,
+  formatStartTime,
   formatTime,
   pluraliseDays,
   pluraliseIntervals,
@@ -93,5 +94,17 @@ describe('formatStartedAt', () => {
 
   it('does not stop the page over a broken date', () => {
     expect(formatStartedAt('not a date')).toBe('Invalid Date')
+  })
+})
+
+describe('formatStartTime', () => {
+  it('shows only the time, as the browser writes it', () => {
+    for (let hour = 0; hour < 24; hour += 5) {
+      const started = new Date(2026, 0, 31, hour, 7)
+      expect(formatStartTime(started.toISOString())).toBe(
+        started.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+      )
+    }
+    expect(formatStartTime('not a date')).toBe('Invalid Date')
   })
 })
