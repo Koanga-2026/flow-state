@@ -40,6 +40,14 @@ const PERCENT_CHANGE = new Intl.NumberFormat(undefined, {
   signDisplay: 'exceptZero',
 })
 
+// '+25%', '-8%', or 'Level' when it rounds to no change, since '0%' in a
+// full ring reads as no focus at all
+function weeklyChangeLabel(change: number | null): string {
+  if (change === null) return '—'
+  if (Math.round(change * 100) === 0) return 'Level'
+  return PERCENT_CHANGE.format(change)
+}
+
 function Insights({ now = new Date() }: Props) {
   const { isReady, isSignedIn } = useAccessToken()
   const { data, isError, refetch } = useSessions()
@@ -162,11 +170,7 @@ function Insights({ now = new Date() }: Props) {
                     backgroundImage: `conic-gradient(var(--accent) ${ringFill}%, #ffffff1f 0)`,
                   }}
                 />
-                <span>
-                  {weeklyChange === null
-                    ? '—'
-                    : PERCENT_CHANGE.format(weeklyChange)}
-                </span>
+                <span>{weeklyChangeLabel(weeklyChange)}</span>
               </div>
               <p className="insights-weekly-caption">
                 {weeklyChange === null

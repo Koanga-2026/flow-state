@@ -188,12 +188,15 @@ describe('finishing a session', () => {
   })
 
   it.each([
-    [59, false],
-    [60, true],
+    [25, 59, false],
+    [25, 60, true],
+    // A quick demo length only has to run once
+    [0.1, 3, false],
+    [0.1, 7, true],
   ])(
-    'after %i seconds of focus, asks how it felt: %s',
-    async (seconds, isAsked) => {
-      saveForReload(7, 25, seconds * 1000)
+    'with %s min focus, after %i seconds asks how it felt: %s',
+    async (focus, seconds, isAsked) => {
+      saveForReload(7, focus, seconds * 1000)
       fakeServer([running()])
       const user = userEvent.setup()
       renderWithQuery(<App />)
@@ -205,7 +208,6 @@ describe('finishing a session', () => {
         expect(
           await screen.findByRole('heading', { name: 'How did that feel?' }),
         ).toBeInTheDocument()
-        expect(screen.getByText(/You focused for 1 min\./)).toBeVisible()
       } else {
         expect(await screen.findByText(/Session saved/)).toBeInTheDocument()
         expect(

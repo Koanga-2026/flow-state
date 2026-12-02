@@ -2,8 +2,7 @@
 //   fill the screen with soft grey, the logo and a short line
 //   the logo's waves drift into place, then the words fade in (welcome.css)
 //   once that has played -> onEnter, by itself (sooner with reduced motion)
-//   to skip it: click anywhere, swipe up, or press Enter, Space or Escape,
-//   as a quiet line near the bottom says
+//   to skip it: click anywhere, swipe up, or press Enter, Space or Escape
 //   while leaving -> the logo zooms in and the screen fades, hidden from
 //   screen readers, with the home page already usable underneath
 
@@ -84,7 +83,6 @@ function Welcome({ isLeaving, onEnter }: Props) {
       <div className="welcome-words">
         <h1 id="welcome-title">Flowstate</h1>
         <p>Room to focus. Room to breathe.</p>
-        <p className="welcome-skip">Tap or press Enter to skip</p>
       </div>
     </section>
   )

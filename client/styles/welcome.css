@@ -31,12 +31,6 @@
   color: #e6ebee;
   font-size: 17px;
 }
-.welcome .welcome-skip {
-  position: absolute;
-  inset: auto 0 calc(28px + env(safe-area-inset-bottom, 0px));
-  color: #c9d0d6;
-  font-size: 13px;
-}
 
 @media (min-width: 851px) {
   .welcome .logo-mark {
@@ -76,9 +70,6 @@
   }
   .welcome p {
     animation-delay: 1.5s;
-  }
-  .welcome .welcome-skip {
-    animation-delay: 1.8s;
   }
 
   /* Leaving: the logo zooms in as everything fades into the home page.

@@ -48,7 +48,8 @@ describe('Insights', () => {
 
   it.each([
     [3600, '+83%'],
-    [6600, '0%'],
+    [6600, 'Level'],
+    [6630, 'Level'],
     [7200, '-8%'],
     [0, 'Nothing to compare with last week yet'],
   ])(
