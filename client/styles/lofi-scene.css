@@ -1,0 +1,175 @@
+/* Keep the lamp, rain, and steam aligned as the Lofi artwork crops. */
+.lofi-motion {
+  display: none;
+}
+
+@media (max-width: 850px) {
+  .session-art[data-scene='lofi']:not([data-own-image]) {
+    background-position:
+      center,
+      right center,
+      center;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .session-art[data-scene='lofi']:not([data-own-image]) {
+    container-type: size;
+    overflow: hidden;
+  }
+  .lofi-motion {
+    position: absolute;
+    display: block;
+    top: 50%;
+    left: 50%;
+    /* Match the centered cover crop of the 3:2 artwork. */
+    width: max(100cqw, 150cqh);
+    aspect-ratio: 3 / 2;
+    transform: translate(-50%, -50%);
+  }
+  .lofi-motion::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 20% 19% at 20% 39%, #140b02 24%, transparent 86%),
+      radial-gradient(ellipse 39% 23% at 19% 76%, #180c02b3, transparent 84%);
+    animation: lofi-lamp-flicker 4.5s linear infinite;
+  }
+  @media (max-width: 850px) {
+    .lofi-motion {
+      left: auto;
+      right: 0;
+      transform: translateY(-50%);
+    }
+  }
+  .lofi-rain {
+    position: absolute;
+    inset: 0;
+  }
+  .lofi-rain > span {
+    --drop-duration: 2.5s;
+    position: absolute;
+    width: 11px;
+    overflow: hidden;
+    transform: translateX(-50%);
+  }
+  .lofi-rain > span > span {
+    position: absolute;
+    inset: 0;
+    animation: lofi-fall var(--drop-duration) ease-in infinite;
+    animation-delay: inherit;
+  }
+  .lofi-rain > span:nth-child(3n) {
+    --drop-duration: 3.2s;
+  }
+  .lofi-rain > span:nth-child(3n + 1) {
+    --drop-duration: 1.9s;
+  }
+  .lofi-rain > span::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 8px;
+    background:
+      radial-gradient(circle at 50% 30%, #d6efffd9 1px, transparent 1.7px),
+      radial-gradient(circle at 20% 45%, #bde4ff99 0.5px, transparent 1.2px),
+      radial-gradient(circle at 82% 60%, #bde4ff99 0.5px, transparent 1.2px);
+    animation: lofi-splash var(--drop-duration) ease-out infinite;
+    animation-delay: inherit;
+  }
+  .lofi-rain > span > span::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 5px;
+    width: 1px;
+    height: clamp(8px, 21%, 30px);
+    border-radius: 50%;
+    background: linear-gradient(transparent, #bde4ffc9);
+    box-shadow: 0 1px 2px #bde4ff52;
+  }
+  .lofi-steam {
+    position: absolute;
+    left: 84%;
+    top: 59%;
+    width: 5%;
+    height: 10%;
+  }
+  .lofi-steam::before,
+  .lofi-steam::after {
+    content: '';
+    position: absolute;
+    inset: -100% 0 100%;
+    background: radial-gradient(ellipse, #e8ecf978, transparent 69%);
+    filter: blur(3px);
+    animation: lofi-drift 5s ease-out infinite;
+  }
+  .lofi-steam::after {
+    animation-delay: -2.5s;
+  }
+}
+
+@keyframes lofi-lamp-flicker {
+  0%,
+  86.7%,
+  93.8%,
+  100% {
+    opacity: 0;
+  }
+  87.8%,
+  91.8% {
+    opacity: 0.95;
+  }
+  95.6%,
+  97.8% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes lofi-splash {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  3% {
+    opacity: 0.8;
+  }
+  11%,
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes lofi-fall {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20%,
+  80% {
+    opacity: 0.9;
+  }
+  80%,
+  100% {
+    transform: translateY(100%);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes lofi-drift {
+  0% {
+    transform: translate(0, 50%) scale(0.35);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate(-35%, -125%) rotate(-18deg) scale(1.45);
+    opacity: 0;
+  }
+}
