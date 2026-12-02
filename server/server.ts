@@ -5,7 +5,8 @@
 //   -> send /api/v1/flows requests to the flows router
 //   -> send /api/v1/uploads requests to the uploads router
 //   -> any other /api path -> 404 JSON
-//   -> in production, also serve the built React app from dist/
+//   -> in production, also serve the built React app from dist/, and let
+//      browsers keep its built files, whose names change with each build
 //      (and send index.html for any other page so refreshes work)
 //   -> bad or oversized JSON -> 400/413 JSON instead of an HTML error
 //   -> missing or invalid login token -> 401 JSON
@@ -35,6 +36,12 @@ server.use('/api', (req, res) => {
 // In development Vite serves it and proxies /api here.
 if (process.env.NODE_ENV === 'production') {
   const dist = resolve('dist')
+  // Built files have the hash of their content in their name, so a browser
+  // can keep them: a new build gets new names
+  server.use(
+    '/assets',
+    express.static(resolve(dist, 'assets'), { immutable: true, maxAge: '1y' }),
+  )
   server.use(express.static(dist))
   server.get('/{*splat}', (req, res) => {
     res.sendFile(resolve(dist, 'index.html'))
