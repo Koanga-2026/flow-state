@@ -51,6 +51,9 @@ function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
             </span>
           )}
           <small>{formatStartedAt(session.started_at)}</small>
+          {session.reflection && (
+            <span className="row-reflection">{session.reflection}</span>
+          )}
         </span>
         <span className="duration">
           <span>{wholeMinutes(session.total_focus_seconds)} min focus</span>

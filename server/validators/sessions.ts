@@ -2,6 +2,7 @@ import {
   MAX_BREAK_MINUTES,
   MAX_FOCUS_MINUTES,
   MAX_RATING,
+  MAX_REFLECTION_LENGTH,
 } from '../../models/session'
 import type { SessionData, SessionUpdate } from '../../models/session'
 import {
@@ -68,6 +69,11 @@ const updateCheckers: Record<keyof SessionUpdate, (value: unknown) => boolean> =
     image_url: isOptionalUrl,
     audio_url: isOptionalUrl,
     rating: (value) => isWholeNumberBetween(value, 1, MAX_RATING),
+    reflection: (value) =>
+      value === null ||
+      (typeof value === 'string' &&
+        value.trim().length > 0 &&
+        value.length <= MAX_REFLECTION_LENGTH),
   }
 
 export function parseSessionUpdate(body: unknown): SessionUpdate | null {

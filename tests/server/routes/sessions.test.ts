@@ -286,4 +286,16 @@ describe('rating a session', () => {
     const session = await connection('sessions').where({ id: 1 }).first()
     expect(session.rating).toBeNull()
   })
+
+  it('saves a reflection and returns it with the session', async () => {
+    const reflection = 'Studied biology. Finished chapter one.'
+    const res = await request(server)
+      .patch('/api/v1/sessions/1')
+      .set(ALICE)
+      .send({ reflection })
+
+    expect(res.status).toBe(204)
+    const saved = await request(server).get('/api/v1/sessions/1').set(ALICE)
+    expect(saved.body).toMatchObject({ reflection, rating: null })
+  })
 })

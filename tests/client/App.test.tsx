@@ -432,6 +432,20 @@ describe('App', () => {
       expect(callsTo('PATCH')).toHaveLength(saves)
     })
 
+    it('saves a reflection without requiring a rating', async () => {
+      const { callsTo, user } = await finishSession()
+      await user.type(
+        screen.getByRole('textbox', { name: /what did you use this session/i }),
+        'Study session. Finished the first chapter.',
+      )
+      await user.click(screen.getByRole('button', { name: 'Save note' }))
+
+      expect(await screen.findByRole('button', { name: 'Start' })).toHaveFocus()
+      expect(bodyOf(callsTo('PATCH').at(-1)![1])).toEqual({
+        reflection: 'Study session. Finished the first chapter.',
+      })
+    })
+
     it('stays, so you can try again, when saving fails', async () => {
       const { user } = await finishSession()
       mockFetch(() => ({

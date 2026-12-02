@@ -8,6 +8,7 @@ export function makeSession(overrides: Partial<Session> = {}): Session {
     flow_id: null,
     flow_name: null,
     rating: null,
+    reflection: null,
     focus_minutes: 25,
     break_minutes: 5,
     theme: 'forest',

@@ -3,7 +3,7 @@
 //   highest rating
 //   SessionData   -> what the client sends to start a session
 //   Session       -> a saved row from the database (adds id, owner, flow name,
-//                    rating, progress, times)
+//                    rating, reflection, progress, times)
 //   SessionUpdate -> the fields a PATCH is allowed to change
 //   both the client and the server import these, so they always agree
 
@@ -17,6 +17,7 @@ export const MAX_BREAK_MINUTES = 60
 
 // Ratings run from 1 (bad) to this (good)
 export const MAX_RATING = 5
+export const MAX_REFLECTION_LENGTH = 1000
 
 // What the client sends to start a session
 export interface SessionData {
@@ -35,6 +36,7 @@ export interface Session extends SessionData {
   flow_id: number | null // null once the flow is deleted
   flow_name: string | null // the flow's name when the session started
   rating: number | null // 1 to 5, given once it is finished
+  reflection: string | null
   image_url: string | null
   audio_url: string | null
   intervals_completed: number
@@ -54,5 +56,6 @@ export type SessionUpdate = Partial<
     | 'image_url'
     | 'audio_url'
     | 'rating'
+    | 'reflection'
   >
 >
