@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   capitalise,
   formatDuration,
+  formatShortLength,
   formatStartedAt,
   formatTime,
   pluraliseDays,
@@ -20,6 +21,19 @@ describe('formatDuration', () => {
     expect(formatDuration(3600)).toBe('1 h')
     expect(formatDuration(6600)).toBe('1.8 h')
     expect(formatDuration(23400)).toBe('6.5 h')
+  })
+})
+
+describe('formatShortLength', () => {
+  it('shows seconds under a minute, so a quick session is not "0 min"', () => {
+    expect(formatShortLength(6)).toBe('6 sec')
+    expect(formatShortLength(59.6)).toBe('60 sec')
+  })
+
+  it('shows whole minutes from a minute up, and for nothing at all', () => {
+    expect(formatShortLength(0)).toBe('0 min')
+    expect(formatShortLength(60)).toBe('1 min')
+    expect(formatShortLength(1530)).toBe('25 min')
   })
 })
 
