@@ -3,7 +3,8 @@
 //   signed in
 //   -> fetch the log with their token, cached under ['sessions', their id]
 //      (a new key per person, so nobody sees the last person's log)
-//   -> React Query caches it, and refetches when a mutation marks it stale
+//   -> React Query caches it for a minute, and refetches sooner when a
+//      mutation marks it stale
 //   -> components get { data, isPending, isError } back
 
 import { useQuery } from '@tanstack/react-query'
@@ -20,5 +21,8 @@ export default function useSessions() {
     queryKey: [...SESSIONS_KEY, userId],
     queryFn: async () => getSessions(await getToken()),
     enabled: isSignedIn,
+    // Saves mark it stale straight away, so this only spares the pages that
+    // share it (History, Insights, Profile) from loading it again in turn
+    staleTime: 60_000,
   })
 }

@@ -3,12 +3,10 @@
 //   run the real app through the life of a session, including the parts that
 //   go wrong: failed saves, reloads, sleeping tabs, blocked storage
 //   -> check what the person sees, and what is saved for them
-//
-// it.fails marks a bug: the test says what should happen, and turns red once
-// the bug is fixed, so the ".fails" can be removed.
 
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Profiler } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../client/App'
 import { SESSION_STORAGE_KEY } from '../../client/lib/activeSessionStorage'
@@ -229,9 +227,7 @@ describe('finishing a session', () => {
     expect(saves().slice(before)).toEqual([{ rating: 5 }])
   })
 
-  // BUG: every Finish is answered "Session not found", with no way out but a
-  // reload
-  it.fails('leaves the timer when it was deleted somewhere else', async () => {
+  it('leaves the timer when it was deleted somewhere else', async () => {
     const { user, remove, fail } = await restoreSession()
     remove(7)
     fail('PATCH', { status: 404, body: { message: 'Session not found' } })
@@ -241,6 +237,9 @@ describe('finishing a session', () => {
     await waitFor(() =>
       expect(screen.queryByRole('timer')).not.toBeInTheDocument(),
     )
+    expect(screen.getByText(/That session was deleted/)).toBeInTheDocument()
+    expect(button(START_BUTTON)).toHaveFocus()
+    expect(isSavedForReload()).toBe(false)
   })
 })
 
@@ -307,6 +306,51 @@ describe('time', () => {
     return { ...server, view }
   }
 
+  it('shows the whole focus, however long the page was open first', async () => {
+    vi.useFakeTimers()
+    fakeServer()
+    renderWithQuery(<App />)
+    await act(() => vi.advanceTimersByTimeAsync(90_000))
+    fireEvent.click(button(START_BUTTON))
+    await act(() => vi.advanceTimersByTimeAsync(20))
+
+    expect(screen.getByRole('timer')).toHaveTextContent('25:00')
+    expect(document.title).toMatch(/^25:00/)
+  })
+
+  it('does not keep redrawing a page with no timer', async () => {
+    vi.useFakeTimers()
+    fakeServer()
+    let redraws = 0
+    renderWithQuery(
+      <Profiler id="app" onRender={() => redraws++}>
+        <App />
+      </Profiler>,
+    )
+    await tick(2000)
+    const before = redraws
+    await tick(30_000)
+
+    expect(redraws - before).toBeLessThanOrEqual(1)
+  })
+
+  it('moves on to a new week while Insights is left open', async () => {
+    vi.useFakeTimers()
+    const sundayNight = new Date(2026, 10, 29, 23, 58)
+    vi.setSystemTime(sundayNight)
+    const started_at = new Date(2026, 10, 29, 10).toISOString()
+    fakeServer([makeSession({ started_at, total_focus_seconds: 1500 })])
+    window.history.replaceState(null, '', '/#rhythm')
+    renderWithQuery(<App />)
+    await tick(2000)
+    const thisWeek = () =>
+      screen.getByText('Focus this week').closest('.stat-tile')
+    expect(thisWeek()).toHaveTextContent('25 min')
+
+    await act(() => vi.advanceTimersByTimeAsync(3 * MINUTE))
+    expect(thisWeek()).toHaveTextContent('0 min')
+  })
+
   it('carries on to the next interval and adds both up', async () => {
     const { saves } = await begin()
     await tick(2 * MINUTE)
@@ -367,25 +411,88 @@ describe('time', () => {
     expect(saves()).toEqual([])
   })
 
-  // BUG: the whole focus is counted, however little of it was spent here
-  it.fails(
-    'does not count time after the tab was closed as focus',
-    async () => {
-      const { view, saves } = await begin('25')
-      await tick(MINUTE)
-      view.unmount()
-      vi.setSystemTime(Date.now() + 10 * HOUR)
+  // As a browser does when a tab is closed, or its page reloaded
+  function closePage(view: { unmount: () => void }) {
+    window.dispatchEvent(new Event('pagehide'))
+    view.unmount()
+  }
 
-      renderWithQuery(<App />)
-      await tick(2000)
-      const finish = screen.queryByRole('button', { name: 'Finish session' })
-      if (finish) fireEvent.click(finish)
-      await tick(500)
+  it('does not count time after the tab was closed as focus', async () => {
+    const { view, saves } = await begin('25')
+    await tick(MINUTE)
+    closePage(view)
+    vi.setSystemTime(Date.now() + 10 * HOUR)
 
-      const counted = saves().at(-1)?.total_focus_seconds ?? 0
-      expect(counted).toBeLessThan(2 * 60)
-    },
-  )
+    renderWithQuery(<App />)
+    await tick(2000)
+    expect(screen.getByRole('timer')).toHaveTextContent(/^23:5\d$/)
+    fireEvent.click(button('Finish session'))
+    await tick(500)
+
+    const counted = saves().at(-1)!.total_focus_seconds!
+    expect(counted).toBeGreaterThanOrEqual(60)
+    expect(counted).toBeLessThan(70)
+  })
+
+  it('carries on after a quick reload', async () => {
+    const { view } = await begin('25')
+    await tick(MINUTE)
+    closePage(view)
+    vi.setSystemTime(Date.now() + 1500)
+
+    renderWithQuery(<App />)
+    await tick(1000)
+    expect(screen.getByRole('timer')).toHaveTextContent(/^23:5\d$/)
+    expect(button('Pause session')).toBeInTheDocument()
+  })
+
+  it('carries on from the same place when reloaded again and again', async () => {
+    let { view } = await begin('25')
+    for (let reload = 0; reload < 3; reload++) {
+      closePage(view)
+      vi.setSystemTime(Date.now() + HOUR)
+      view = renderWithQuery(<App />)
+      await tick(1000)
+    }
+
+    expect(screen.getByRole('timer')).toHaveTextContent(/^24:5\d$/)
+  })
+
+  it('does not count time away from a break either', async () => {
+    const { view } = await begin('1', '5')
+    await tick(2 * MINUTE)
+    closePage(view)
+    vi.setSystemTime(Date.now() + HOUR)
+
+    renderWithQuery(<App />)
+    await tick(1000)
+    expect(screen.getByText('ROOM TO RESET')).toBeInTheDocument()
+    expect(screen.getByRole('timer')).toHaveTextContent(/^0(4:0|3:5)\d$/)
+  })
+
+  it('still counts focus when the browser discards a sleeping tab', async () => {
+    const { view } = await begin('25')
+    // No "page is going away": the phone was only locked
+    view.unmount()
+    vi.setSystemTime(Date.now() + 25 * MINUTE)
+
+    renderWithQuery(<App />)
+    await tick(1000)
+    expect(screen.getByText('ROOM TO RESET')).toBeInTheDocument()
+  })
+
+  it('skips the time away when the browser brings a page back', async () => {
+    await begin('25')
+    window.dispatchEvent(new Event('pagehide'))
+    vi.setSystemTime(Date.now() + HOUR)
+    const shown = Object.assign(new Event('pageshow'), { persisted: true })
+    act(() => {
+      window.dispatchEvent(shown)
+    })
+    await tick(1000)
+
+    expect(screen.getByRole('timer')).toHaveTextContent(/^24:5\d$/)
+  })
 })
 
 describe('opening the app again', () => {
@@ -458,17 +565,44 @@ describe('opening the app again', () => {
     expect(button('Resume session')).toBeInTheDocument()
   })
 
-  // BUG: the server answers "not found", as it is not theirs, which is taken
-  // to mean it was deleted
-  it.fails("keeps one person's session when another signs in", async () => {
-    saveForReload()
-    const { fail } = fakeServer()
-    fail('GET', { status: 404, body: { message: 'Session not found' } })
-    signIn('bob-token', 'auth0|bob')
-    renderWithQuery(<App />)
+  // Alice starts a session, and leaves without finishing it
+  async function leaveRunning() {
+    const server = fakeServer()
+    const user = userEvent.setup()
+    const { unmount } = renderWithQuery(<App />)
+    await user.click(await screen.findByRole('button', { name: START_BUTTON }))
+    await screen.findByRole('timer')
+    unmount()
+    return { ...server, user }
+  }
 
+  it("keeps one person's session when another signs in", async () => {
+    const { fetchMock } = await leaveRunning()
+    const calls = fetchMock.mock.calls.length
+    signIn('bob-token', 'auth0|bob')
+    const { unmount } = renderWithQuery(<App />)
     await waitFor(() => expect(button(START_BUTTON)).toBeEnabled())
-    expect(isSavedForReload()).toBe(true)
+    expect(fetchMock.mock.calls.slice(calls).map(([url]) => url)).not.toContain(
+      '/api/v1/sessions/99',
+    )
+    unmount()
+
+    signIn()
+    renderWithQuery(<App />)
+    expect(await screen.findByRole('timer')).toBeInTheDocument()
+  })
+
+  it("keeps one person's session through a guest's", async () => {
+    const { user } = await leaveRunning()
+    resetAuth()
+    const { unmount } = renderWithQuery(<App />)
+    await user.click(button(START_BUTTON))
+    await user.click(button('Finish session'))
+    unmount()
+
+    signIn()
+    renderWithQuery(<App />)
+    expect(await screen.findByRole('timer')).toBeInTheDocument()
   })
 })
 
@@ -491,6 +625,22 @@ describe('when the browser blocks storage', () => {
 })
 
 describe('a session that was just started', () => {
+  it('loads the history once for the pages that share it', async () => {
+    const { fetchMock } = fakeServer([makeSession()])
+    const user = userEvent.setup()
+    renderWithQuery(<App />)
+    for (const page of ['History', 'Insights', 'History', 'Profile']) {
+      await user.click(screen.getByRole('link', { name: page }))
+      await screen.findByRole('heading', { level: 1 })
+    }
+    await waitFor(() => expect(screen.getByText('Your stats')).toBeVisible())
+
+    const loads = fetchMock.mock.calls.filter(
+      ([url, init]) => url === '/api/v1/sessions' && init?.method === 'GET',
+    )
+    expect(loads.length).toBeLessThanOrEqual(1)
+  })
+
   it('appears in History after it is finished, without a reload', async () => {
     fakeServer()
     const user = userEvent.setup()

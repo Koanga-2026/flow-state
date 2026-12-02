@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, RefObject } from 'react'
 import { MAX_BREAK_MINUTES, MAX_FOCUS_MINUTES } from '../../models/session'
 import type { Theme } from '../../models/session'
 import LengthInput from './LengthInput'
@@ -11,6 +11,7 @@ interface Props {
   isDisabled: boolean
   onThemeChange: (theme: Theme) => void
   onStart: (focus: number, rest: number) => void
+  startRef?: RefObject<HTMLButtonElement>
 }
 
 // Pseudocode:
@@ -20,7 +21,13 @@ interface Props {
 //   group presets and both durations inside an expandable menu
 //   presets fill in both lengths at once
 //   on submit -> turn the text into numbers and call onStart
-function SetupForm({ theme, isDisabled, onThemeChange, onStart }: Props) {
+function SetupForm({
+  theme,
+  isDisabled,
+  onThemeChange,
+  onStart,
+  startRef,
+}: Props) {
   const [focus, setFocus] = useState('25')
   const [rest, setRest] = useState('5')
 
@@ -84,6 +91,7 @@ function SetupForm({ theme, isDisabled, onThemeChange, onStart }: Props) {
         type="submit"
         className="primary"
         id="start"
+        ref={startRef}
         disabled={isDisabled}
       >
         Start

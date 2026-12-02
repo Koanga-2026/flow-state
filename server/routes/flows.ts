@@ -4,7 +4,7 @@ import * as db from '../db/flows'
 import type { Flow, FlowUpdate } from '../../models/flow'
 import { deleteFile, isOwnFile } from '../storage'
 import { parseFlowUpdate, parseNewFlow } from '../validators/flows'
-import { parseId } from '../validators/sessions'
+import { parseId } from '../validators/common'
 
 const router = express.Router()
 

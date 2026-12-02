@@ -37,6 +37,7 @@ import './styles/atmosphere.css'
 //                         URL hash
 //   use a flow         -> start its session straight away, with its own picture
 //                         and music if it has them
+//   after a session    -> keyboard focus back on Start
 //   always             -> header and toast
 //   resume click       -> restart permitted audio, then resume the timer
 //   active session     -> fade to the session scene and disable brand navigation
@@ -64,6 +65,7 @@ function App() {
   const page = useSyncExternalStore(subscribeToPage, getPage)
   const previousPage = useRef(page)
   const mainRef = useRef<HTMLElement>(null)
+  const startRef = useRef<HTMLButtonElement>(null)
   const [theme, setTheme] = useState<Theme>('lofi')
   const [media, setMedia] = useState<Media>({})
   const { data: profile } = useProfile()
@@ -100,6 +102,13 @@ function App() {
 
   // The scene and the hidden menu last until the session is rated or skipped
   const isInSession = !!active.session || active.finishedId !== null
+
+  // Back on the Session page after a session, land on its main action
+  const wasInSession = useRef(isInSession)
+  useEffect(() => {
+    if (wasInSession.current && !isInSession) startRef.current?.focus()
+    wasInSession.current = isInSession
+  }, [isInSession])
 
   function handleEnter() {
     enter()
@@ -175,6 +184,7 @@ function App() {
             session={active.session}
             now={active.now}
             isBusy={active.isBusy}
+            isSoundOn={music.isSoundOn}
             onPause={() => {
               music.resumeFromClick()
               active.pause()
@@ -192,6 +202,7 @@ function App() {
           <Home
             theme={theme}
             isDisabled={active.isBusy || active.isRestoring}
+            startRef={startRef}
             onThemeChange={setTheme}
             onStart={(focus, rest) =>
               void handleStart({

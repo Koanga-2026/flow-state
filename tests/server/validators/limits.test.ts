@@ -1,12 +1,9 @@
 // What the live database, Postgres, cannot store. SQLite, which development
 // and tests use, stores anything.
-//
-// it.fails marks a bug: the test says what should happen, and turns red once
-// the bug is fixed, so the ".fails" can be removed.
 
 import { describe, expect, it } from 'vitest'
+import { parseId } from '../../../server/validators/common'
 import {
-  parseId,
   parseNewSession,
   parseSessionUpdate,
 } from '../../../server/validators/sessions'
@@ -34,29 +31,41 @@ describe('the largest values that fit', () => {
   })
 })
 
-// BUG: these should be answered with a 400 or 404, but reach the database
 describe('values that do not fit', () => {
-  it.fails('are refused as an id', () => {
+  it('are refused as an id', () => {
     expect(parseId(String(LARGEST_INTEGER + 1))).toBeNull()
   })
 
-  it.fails.each(['total_focus_seconds', 'intervals_completed'])(
+  it.each(['total_focus_seconds', 'intervals_completed'])(
     'are refused as %s',
     (field) => {
       expect(parseSessionUpdate({ [field]: LARGEST_INTEGER + 1 })).toBeNull()
     },
   )
 
-  it.fails.each(['image_url', 'audio_url'])('are refused as %s', (field) => {
+  it.each(['image_url', 'audio_url'])('are refused as %s', (field) => {
     const body = { ...session, [field]: linkOf(LONGEST_LINK + 1) }
 
     expect(parseNewSession(body)).toBeNull()
   })
 })
 
-// BUG: "banana 5" is read as a date in May 2001
 describe('an end time', () => {
-  it.fails.each(['banana 5', '1'])('cannot be %j', (ended_at) => {
+  it.each(['2026-11-25T03:00:00.000Z', '2026-11-25T03:00:00Z'])(
+    'can be %j',
+    (ended_at) => {
+      expect(parseSessionUpdate({ ended_at })).toEqual({ ended_at })
+    },
+  )
+
+  it.each([
+    'banana 5',
+    '1',
+    '',
+    '2026-11-25',
+    '2026-13-45T99:00:00.000Z',
+    ' 2026-11-25T03:00:00.000Z',
+  ])('cannot be %j', (ended_at) => {
     expect(parseSessionUpdate({ ended_at })).toBeNull()
   })
 })

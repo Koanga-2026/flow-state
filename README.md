@@ -92,6 +92,7 @@ restarts.
 | PATCH  | `/api/v1/flows/:id`     | any of `name`, `focus_minutes`, `break_minutes`, `theme`, `image_url?`, `audio_url?`                | 204 or 404         |
 | DELETE | `/api/v1/flows/:id`     |                                                                                                     | 204 or 404         |
 | POST   | `/api/v1/uploads/:kind` | the file itself; kind is `picture` (JPEG, 5 MB) or `music` (MP3, M4A, WAV, 20 MB)                   | 201 with `{ url }` |
+| DELETE | `/api/v1/uploads`       | `url` of an upload no flow uses                                                                     | 204, 404 or 409    |
 
 Every session and flow route needs sign-in (401 without it), and only
 reaches your own. Invalid input gets a 400 and server errors a 500, both with a

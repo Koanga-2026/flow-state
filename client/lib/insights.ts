@@ -6,14 +6,16 @@
 //     weekFocusMinutes      -> focus minutes for Monday to Sunday this week
 //     startOfWeek           -> this week's Monday
 //     focusSecondsSince     -> total focus since a given day
+//     weeklyFocus           -> focus this week and last, and the change
+//                              between them (null with none last week)
 //     currentStreak         -> days in a row with some focus, up to today
 //     averageSessionMinutes -> average focus per session that had any
 //     averageRating         -> average rating of the rated sessions
 //     rankRatings           -> each flow's (or theme's) average, best first
-//     bestTimeOfDay         -> the part of the day with the most focus
 
 import { THEMES, type Session, type Theme } from '../../models/session'
-import { capitalise, wholeMinutes } from './format'
+import { wholeMinutes } from './format'
+import { sessionName } from './history'
 
 interface ThemeRank {
   theme: Theme
@@ -48,9 +50,6 @@ export interface DayFocus {
   minutes: number
   isFuture: boolean // later this week, so nothing to show yet
 }
-
-export type TimeOfDay = 'morning' | 'afternoon' | 'evening' | 'night'
-const TIMES_OF_DAY: TimeOfDay[] = ['morning', 'afternoon', 'evening', 'night']
 
 // Local midnight `daysAgo` days before `now`. Building the date from its
 // parts keeps daylight-saving changes from shifting the day.
@@ -112,6 +111,24 @@ export function dailyFocusMinutes(
 // Monday to Sunday of this week, including days still to come
 export function weekFocusMinutes(sessions: Session[], now: Date): DayFocus[] {
   return focusByDay(sessions, startOfWeek(now), 7, now)
+}
+
+interface WeeklyFocus {
+  thisWeek: number // seconds, Monday to today
+  lastWeek: number // seconds, the whole of last week
+  change: number | null // e.g. 0.25 for a quarter more than last week
+}
+
+export function weeklyFocus(sessions: Session[], now: Date): WeeklyFocus {
+  const weekStart = startOfWeek(now)
+  const thisWeek = focusSecondsSince(sessions, weekStart, startOfDay(now, -1))
+  const lastWeek = focusSecondsSince(
+    sessions,
+    startOfDay(weekStart, 7),
+    weekStart,
+  )
+  const change = lastWeek > 0 ? (thisWeek - lastWeek) / lastWeek : null
+  return { thisWeek, lastWeek, change }
 }
 
 export function currentStreak(sessions: Session[], now: Date): number {
@@ -191,38 +208,11 @@ export function rankRatings(sessions: Session[]): RatingRank[] {
     )
     return {
       key,
-      name: latest.flow_name ?? `${capitalise(latest.theme)} focus`,
+      name: sessionName(latest),
       theme: latest.theme,
       imageUrl: latest.image_url,
       average: averageRating(group) ?? 0,
       count: group.length,
     }
   }).sort((a, b) => b.average - a.average || b.count - a.count)
-}
-
-function timeOfDay(hour: number): TimeOfDay {
-  if (hour >= 5 && hour < 12) return 'morning'
-  if (hour >= 12 && hour < 17) return 'afternoon'
-  if (hour >= 17 && hour < 22) return 'evening'
-  return 'night'
-}
-
-// null when there's no focus time yet. A tie goes to the earlier part
-// of the day, so the answer doesn't depend on session order.
-export function bestTimeOfDay(sessions: Session[]): TimeOfDay | null {
-  const totals = new Map<TimeOfDay, number>()
-  for (const session of sessions) {
-    const part = timeOfDay(new Date(session.started_at).getHours())
-    totals.set(part, (totals.get(part) ?? 0) + session.total_focus_seconds)
-  }
-  let best: TimeOfDay | null = null
-  let bestSeconds = 0
-  for (const part of TIMES_OF_DAY) {
-    const seconds = totals.get(part) ?? 0
-    if (seconds > bestSeconds) {
-      best = part
-      bestSeconds = seconds
-    }
-  }
-  return best
 }

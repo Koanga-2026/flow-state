@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Flows from '../../../client/components/Flows'
 import { resetAuth, signIn } from '../../helpers/fakeAuth0'
 import { makeFlow } from '../../helpers/fixtures'
-import { mockFetch } from '../../helpers/mockFetch'
+import { bodyOf, mockFetch } from '../../helpers/mockFetch'
 import { renderWithQuery } from '../../helpers/renderWithQuery'
 
 vi.mock('@auth0/auth0-react', () => import('../../helpers/fakeAuth0'))
@@ -29,7 +29,8 @@ function setup(isDisabled = false) {
     const failure = failures.get(route)
     if (failure) return failure
     if (url.includes('/uploads/')) {
-      return { status: 201, body: { url: 'https://cdn.example/1' } }
+      const kind = url.split('/').pop()
+      return { status: 201, body: { url: `https://cdn.example/${kind}` } }
     }
     if (init.method === 'POST') return { status: 201, body: makeFlow() }
     if (init.method) return init.method === 'GET' ? list() : { status: 204 }
@@ -47,13 +48,15 @@ function setup(isDisabled = false) {
     fetchMock.mock.calls.filter(
       ([url, init]) => `${init?.method ?? 'GET'} ${url}` === route,
     )
+  const takenBack = () =>
+    callsTo('DELETE /api/v1/uploads').map(([, init]) => bodyOf(init))
   function hold(route: string) {
     let letGo = () => {}
     held.set(route, new Promise((resolve) => (letGo = resolve)))
     return () => letGo()
   }
   const user = userEvent.setup({ applyAccept: false })
-  return { ...props, failures, callsTo, hold, user }
+  return { ...props, failures, callsTo, takenBack, hold, user }
 }
 
 async function startNewFlow(user: ReturnType<typeof userEvent.setup>) {
@@ -86,10 +89,11 @@ describe('saving a flow', () => {
   })
 
   it.each([
-    ['music', '/api/v1/uploads/music'],
-    ['picture', '/api/v1/uploads/picture'],
-  ])('saves nothing when its %s cannot be uploaded', async (_, route) => {
-    const { user, failures, callsTo, notify } = setup()
+    ['music', 'picture'],
+    ['picture', 'music'],
+  ])('saves nothing when its %s cannot be uploaded', async (kind, other) => {
+    const { user, failures, callsTo, notify, takenBack } = setup()
+    const route = `/api/v1/uploads/${kind}`
     failures.set(`POST ${route}`, DOWN)
     await startNewFlow(user)
     await user.upload(screen.getByLabelText('Choose picture'), PICTURE)
@@ -100,9 +104,57 @@ describe('saving a flow', () => {
       expect(notify).toHaveBeenCalledWith('Could not do that'),
     )
     expect(callsTo(`POST ${FLOWS}`)).toHaveLength(0)
+    expect(takenBack()).toEqual([{ url: `https://cdn.example/${other}` }])
     expect(screen.getByLabelText('Name')).toHaveValue('Beach')
     expect(screen.getByText('beach.png')).toBeVisible()
     expect(screen.getByText('song.mp3')).toBeVisible()
+  })
+
+  async function saveWithFiles(
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<void> {
+    await startNewFlow(user)
+    await user.upload(screen.getByLabelText('Choose picture'), PICTURE)
+    await user.upload(screen.getByLabelText('Choose music'), SONG)
+    await user.click(screen.getByRole('button', { name: 'Save flow' }))
+  }
+
+  it('takes both files back when the flow itself cannot be saved', async () => {
+    const { user, failures, notify, takenBack } = setup()
+    failures.set(`POST ${FLOWS}`, DOWN)
+    await saveWithFiles(user)
+
+    await waitFor(() =>
+      expect(notify).toHaveBeenCalledWith('Could not do that'),
+    )
+    expect(takenBack()).toHaveLength(2)
+    expect(takenBack()).toEqual(
+      expect.arrayContaining([
+        { url: 'https://cdn.example/music' },
+        { url: 'https://cdn.example/picture' },
+      ]),
+    )
+  })
+
+  it('says why saving failed, even if a file cannot be taken back', async () => {
+    const { user, failures, notify } = setup()
+    failures.set(`POST ${FLOWS}`, DOWN)
+    failures.set('DELETE /api/v1/uploads', {
+      status: 500,
+      body: { message: 'Could not delete your file' },
+    })
+    await saveWithFiles(user)
+
+    await waitFor(() => expect(notify).toHaveBeenCalledTimes(1))
+    expect(notify).toHaveBeenCalledWith('Could not do that')
+  })
+
+  it('takes nothing back when it works', async () => {
+    const { user, notify, takenBack } = setup()
+    await saveWithFiles(user)
+
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('Flow saved.'))
+    expect(takenBack()).toEqual([])
   })
 
   it('keeps the changes when an edit cannot be saved', async () => {
