@@ -222,6 +222,9 @@
 .activity-page > section {
   min-width: 0;
   padding: clamp(18px, 2.5vw, 30px);
+  /* No top padding, so the title lines up with the top of the Session
+     page's photo and setup panel and nothing jumps when switching tabs */
+  padding-top: 0;
   border: 0;
 }
 .activity-page > section > h1 {
