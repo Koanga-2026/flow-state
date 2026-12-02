@@ -25,6 +25,11 @@ import { useAddSession } from './useSessionMutations'
 import useSaveProgress from './useSaveProgress'
 import type { Notify } from './useToast'
 
+const TIMER_TICK_MS = 250
+// Every tick redraws the whole page. With no timer to show, once a minute is
+// enough to keep up with the date, for a page left open past midnight.
+const IDLE_TICK_MS = 60_000
+
 interface Options {
   notify: Notify
   onRestore: (record: Session) => void
@@ -150,14 +155,17 @@ export default function useActiveSession({ notify, onRestore }: Options) {
     }
   }, [updateSession, userId])
 
-  const { now, setNow } = useClock((timestamp) => {
-    const current = sessionRef.current
-    if (!current || isBusyRef.current) return
-    const next = advanceSession(current, timestamp)
-    if (next === current) return
-    updateSession(next)
-    saveProgress(next).catch((error) => notify(errorMessage(error)))
-  })
+  const { now, setNow } = useClock(
+    (timestamp) => {
+      const current = sessionRef.current
+      if (!current || isBusyRef.current) return
+      const next = advanceSession(current, timestamp)
+      if (next === current) return
+      updateSession(next)
+      saveProgress(next).catch((error) => notify(errorMessage(error)))
+    },
+    session ? TIMER_TICK_MS : IDLE_TICK_MS,
+  )
 
   // Back on the Session page, land on its main action. An effect, so it runs
   // once the page has really changed.

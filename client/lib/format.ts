@@ -28,14 +28,20 @@ export function wholeMinutes(seconds: number): number {
   return Math.floor(seconds / 60)
 }
 
+// Made once: it is slow to make, and History formats hundreds of dates
+const STARTED_AT = new Intl.DateTimeFormat([], {
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+})
+
 // '2026-11-25T03:00:00.000Z' -> 'Nov 25, 4:00 PM' in the viewer's time zone
 export function formatStartedAt(isoDate: string): string {
-  return new Date(isoDate).toLocaleString([], {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+  const date = new Date(isoDate)
+  // As toLocaleString did, rather than throwing
+  if (Number.isNaN(date.getTime())) return 'Invalid Date'
+  return STARTED_AT.format(date)
 }
 
 // 1 -> '1 completed interval', 2 -> '2 completed intervals'

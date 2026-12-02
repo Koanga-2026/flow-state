@@ -75,4 +75,23 @@ describe('formatStartedAt', () => {
     expect(formatStartedAt(started)).toMatch(/20/)
     expect(formatStartedAt(started)).toMatch(/9:05/)
   })
+
+  it('matches how the browser writes the same date and time', () => {
+    const options = {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    } as const
+    for (let hour = 0; hour < 48; hour += 5) {
+      const started = new Date(2026, 0, 31, hour, 7)
+      expect(formatStartedAt(started.toISOString())).toBe(
+        started.toLocaleString([], options),
+      )
+    }
+  })
+
+  it('does not stop the page over a broken date', () => {
+    expect(formatStartedAt('not a date')).toBe('Invalid Date')
+  })
 })
