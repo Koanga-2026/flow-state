@@ -4,7 +4,8 @@ import {
   type ActiveSession,
 } from '../../models/activeSession'
 import type { Session, SessionData } from '../../models/session'
-import { ApiError, getSessionById } from '../apis/sessions'
+import { ApiError } from '../apis/request'
+import { getSessionById } from '../apis/sessions'
 import {
   loadActiveSession,
   storeActiveSession,
