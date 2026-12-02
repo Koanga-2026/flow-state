@@ -13,7 +13,8 @@
 //     bestTimeOfDay         -> the part of the day with the most focus
 
 import { THEMES, type Session, type Theme } from '../../models/session'
-import { capitalise, wholeMinutes } from './format'
+import { wholeMinutes } from './format'
+import { sessionName } from './history'
 
 interface ThemeRank {
   theme: Theme
@@ -191,7 +192,7 @@ export function rankRatings(sessions: Session[]): RatingRank[] {
     )
     return {
       key,
-      name: latest.flow_name ?? `${capitalise(latest.theme)} focus`,
+      name: sessionName(latest),
       theme: latest.theme,
       imageUrl: latest.image_url,
       average: averageRating(group) ?? 0,
