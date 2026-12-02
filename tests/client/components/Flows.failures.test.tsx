@@ -147,6 +147,9 @@ describe('saving a flow', () => {
 
     await waitFor(() => expect(notify).toHaveBeenCalledTimes(1))
     expect(notify).toHaveBeenCalledWith('Could not do that')
+    expect(
+      screen.getByText('Could not do that', { selector: '.flow-form p' }),
+    ).toBeVisible()
   })
 
   it('takes nothing back when it works', async () => {

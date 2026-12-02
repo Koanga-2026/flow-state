@@ -57,7 +57,7 @@ function SetupForm({
         <summary>
           Timer settings
           <span className="focus-summary-time">
-            {focus || '–'} / {rest || '–'} min
+            Focus {focus || '–'} · Break {rest || '–'} min
           </span>
         </summary>
         <div className="focus-options-body">

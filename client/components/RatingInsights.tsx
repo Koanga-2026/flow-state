@@ -26,7 +26,7 @@ function RatingInsights({ sessions }: Props) {
 
   return (
     <section className="insights-ratings" aria-labelledby="ratings-heading">
-      <h2 id="ratings-heading">How your flows felt</h2>
+      <h2 id="ratings-heading">How your sessions felt</h2>
       {average === null ? (
         <p className="insights-empty">
           Rate a session when you finish, and it will show up here.

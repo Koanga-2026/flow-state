@@ -2,6 +2,7 @@
 //   whenever the session or the time changes
 //     no session -> tab title for the page, e.g. "History — Flowstate"
 //     session    -> tab title "<time left> · <phase> — Flowstate"
+//     break over -> no countdown left, so "Ready when you are — Flowstate"
 //   update an SVG favicon progress ring once per remaining second
 //   show a pause mark while paused; restore the brand favicon on the home screen
 
@@ -39,9 +40,12 @@ export default function useDocumentTitle(
     ? Math.ceil(Math.min(duration, remainingSeconds(session, now)))
     : 0
   useEffect(() => {
-    document.title = phaseName
-      ? `${formatTime(seconds)} · ${phaseName} — Flowstate`
-      : PAGE_TITLES[page]
+    document.title =
+      phase === 'ready'
+        ? 'Ready when you are — Flowstate'
+        : phaseName
+          ? `${formatTime(seconds)} · ${phaseName} — Flowstate`
+          : PAGE_TITLES[page]
     const favicon = document.querySelector<HTMLLinkElement>('#favicon')
     if (!favicon) return
     if (!phase) {

@@ -23,7 +23,7 @@ describe('SetupForm', () => {
     expect(screen.getByLabelText(/Focus time/)).not.toBeVisible()
     expect(screen.getByLabelText(/Break time/)).not.toBeVisible()
     expect(
-      screen.getByText('25 / 5 min', { selector: 'summary span' }),
+      screen.getByText('Focus 25 · Break 5 min', { selector: 'summary span' }),
     ).toBeVisible()
     await user.click(screen.getByText('Timer settings'))
 

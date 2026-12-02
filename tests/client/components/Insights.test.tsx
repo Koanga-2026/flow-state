@@ -50,17 +50,32 @@ describe('Insights', () => {
     [3600, '+83%'],
     [6600, '0%'],
     [7200, '-8%'],
-    [0, 'No focus logged last week'],
+    [0, 'Nothing to compare with last week yet'],
   ])(
     'compares weekly focus against %i seconds last week',
     async (seconds, label) => {
       mockFetch(() => ({
-        body: [...sessions, sessionAt(4, 23, seconds), sessionAt(11, 23, 3600)],
+        body: [...sessions, sessionAt(7, 9, seconds), sessionAt(11, 23, 3600)],
       }))
       renderWithQuery(<Insights now={NOW} />)
 
       const weekly = await screen.findByRole('region', { name: 'Weekly focus' })
       expect(weekly).toHaveTextContent(label)
+    },
+  )
+
+  it.each([
+    [13200, '50%'],
+    [3300, '100%'],
+  ])(
+    'fills the weekly ring to match last week at %i seconds',
+    async (seconds, fill) => {
+      mockFetch(() => ({ body: [...sessions, sessionAt(7, 9, seconds)] }))
+      const { container } = renderWithQuery(<Insights now={NOW} />)
+
+      await screen.findByRole('region', { name: 'Weekly focus' })
+      const ring = container.querySelector<HTMLElement>('.insights-ring-track')
+      expect(ring?.style.backgroundImage).toContain(`var(--accent) ${fill}`)
     },
   )
 
@@ -87,7 +102,7 @@ describe('Insights', () => {
 
   describe('ratings', () => {
     const section = () =>
-      screen.findByRole('region', { name: 'How your flows felt' })
+      screen.findByRole('region', { name: 'How your sessions felt' })
 
     it('shows the average, and the best rated first', async () => {
       const flow = { flow_id: 1, flow_name: 'My beach' }
@@ -139,10 +154,11 @@ describe('Insights', () => {
     renderWithQuery(<Insights now={NOW} />)
 
     expect(
-      await screen.findByText(
-        'Your rhythm will take shape after your first session.',
-      ),
+      await screen.findByText(/Your rhythm will take shape/),
     ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Start a session' }),
+    ).toHaveAttribute('href', '#home')
     expect(screen.queryByText('days in a row')).not.toBeInTheDocument()
   })
 

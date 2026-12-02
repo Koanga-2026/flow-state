@@ -1,0 +1,13 @@
+/* Small helpers: the breathing pattern on the first break, and the way to
+   older History. Quiet, so they guide without adding weight. */
+.breath-hint {
+  margin: 0;
+  color: #c4d5c7;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.history-more {
+  justify-self: center;
+  margin-top: 8px;
+}

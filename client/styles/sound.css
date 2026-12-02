@@ -25,3 +25,19 @@
     inset: auto 0 12px;
   }
 }
+/* A square speaker button beside the two session actions, the same glass
+   style, so it doesn't compete with Pause and Finish */
+.session-controls .session-action.sound-toggle {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  min-width: 52px;
+  padding: 0;
+}
+.sound-toggle svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

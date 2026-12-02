@@ -2,12 +2,14 @@
 //   show a circular timer during focus and the final ten seconds
 //   during the rest of a break, place the breathing guide around the timer
 //   freeze the display when the interval is paused
+//   on the first break, spell out the breathing pattern under the circle
 
 import type { CSSProperties } from 'react'
 import type { ActiveSession } from '../../models/activeSession'
 import { formatTime } from '../lib/format'
 import { remainingSeconds } from '../lib/timer'
 import BreathingGuide from './BreathingGuide'
+import '../styles/guidance.css'
 
 interface Props {
   session: ActiveSession
@@ -57,6 +59,12 @@ function SessionStage({ session, now, caption }: Props) {
           {formatTime(seconds)}
         </span>
       </div>
+      {isBreathing && session.intervals === 1 && (
+        // Screen readers hear the pattern as the break starts
+        <p className="breath-hint" aria-hidden="true">
+          In for 4, hold for 4, out for 4, hold for 4.
+        </p>
+      )}
     </div>
   )
 }

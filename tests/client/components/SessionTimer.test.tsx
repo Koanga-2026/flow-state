@@ -27,7 +27,7 @@ describe('SessionTimer', () => {
 
     expect(screen.getByRole('timer')).toHaveTextContent('24:00')
     expect(screen.getByText('TIME TO FOCUS')).toBeInTheDocument()
-    expect(screen.getByText('Flow 01')).toBeInTheDocument()
+    expect(screen.getByText('Interval 01')).toBeInTheDocument()
     expect(
       screen.getByRole('progressbar', { name: 'Interval time remaining' }),
     ).toHaveAttribute('aria-valuenow', '96')
@@ -95,6 +95,38 @@ describe('SessionTimer', () => {
     expect(screen.getByText('Breathe in')).toBeVisible()
     rerender(<SessionTimer {...props} now={18000} />)
     expect(fill).toHaveStyle({ transform: 'scale(0.6)' })
+  })
+
+  it.each([
+    [1, true],
+    [2, false],
+  ])(
+    'after interval %i, spells out the breathing pattern: %s',
+    (intervals, isShown) => {
+      setup({ ...running, phase: 'break', intervals, deadline: 300_000 }, 0)
+      const hint = screen.queryByText(
+        'In for 4, hold for 4, out for 4, hold for 4.',
+      )
+      expect(hint !== null).toBe(isShown)
+    },
+  )
+
+  it('counts the seconds of each breath, for when the circle is hidden', () => {
+    const props = {
+      session: { ...running, phase: 'break' as const, deadline: 300_000 },
+      now: 0,
+      isBusy: false,
+      onPause: vi.fn(),
+      onContinue: vi.fn(),
+      onFinish: vi.fn(),
+    }
+    const { container, rerender } = render(<SessionTimer {...props} />)
+    const breath = () => container.querySelector('#breath')
+    expect(breath()).toHaveTextContent('Breathe in · 1')
+    rerender(<SessionTimer {...props} now={3500} />)
+    expect(breath()).toHaveTextContent('Breathe in · 4')
+    rerender(<SessionTimer {...props} now={5000} />)
+    expect(breath()).toHaveTextContent('Hold · 2')
   })
 
   it('replaces breathing with the final countdown', () => {

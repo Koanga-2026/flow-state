@@ -187,6 +187,34 @@ describe('finishing a session', () => {
     expect(saves()).toHaveLength(1)
   })
 
+  it.each([
+    [59, false],
+    [60, true],
+  ])(
+    'after %i seconds of focus, asks how it felt: %s',
+    async (seconds, isAsked) => {
+      saveForReload(7, 25, seconds * 1000)
+      fakeServer([running()])
+      const user = userEvent.setup()
+      renderWithQuery(<App />)
+      await user.click(
+        await screen.findByRole('button', { name: 'Finish session' }),
+      )
+
+      if (isAsked) {
+        expect(
+          await screen.findByRole('heading', { name: 'How did that feel?' }),
+        ).toBeInTheDocument()
+        expect(screen.getByText(/You focused for 1 min\./)).toBeVisible()
+      } else {
+        expect(await screen.findByText(/Session saved/)).toBeInTheDocument()
+        expect(
+          screen.queryByRole('heading', { name: 'How did that feel?' }),
+        ).not.toBeInTheDocument()
+      }
+    },
+  )
+
   it('appears in History, without a reload', async () => {
     const { user } = await restoreSession()
     await user.click(button('Finish session'))
@@ -204,7 +232,7 @@ describe('finishing a session', () => {
 
     await user.click(await screen.findByRole('link', { name: 'Insights' }))
     expect(
-      await screen.findByRole('region', { name: 'How your flows felt' }),
+      await screen.findByRole('region', { name: 'How your sessions felt' }),
     ).toHaveTextContent('5.0 out of 5 from 1 rating')
   })
 
@@ -356,7 +384,7 @@ describe('time', () => {
     await tick(2 * MINUTE)
     fireEvent.click(button('Start interval 2'))
     await tick(500)
-    expect(screen.getByText('Flow 02')).toBeInTheDocument()
+    expect(screen.getByText('Interval 02')).toBeInTheDocument()
     expect(screen.getByRole('timer')).toHaveTextContent(/^(01:00|00:59)$/)
 
     await tick(MINUTE)
@@ -647,7 +675,7 @@ describe('a session that was just started', () => {
     renderWithQuery(<App />)
     await user.click(screen.getByRole('link', { name: 'History' }))
     expect(
-      await screen.findByText('No completed sessions yet.'),
+      await screen.findByText(/No completed sessions yet/),
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Session' }))

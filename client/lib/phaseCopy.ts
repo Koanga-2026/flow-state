@@ -1,10 +1,10 @@
 // Pseudocode:
 //   getPhaseCopy(session)
-//     ready  -> "Well Done!" words + BREAK caption
-//     break  -> "Room to reset" words + BREAK caption
+//     ready  -> "Well done." words + break caption
+//     break  -> "Room to reset" words + break caption
 //     focus  -> "Time to focus" words (or "Take your time" when paused)
-//               + numbered Flow caption
-//     break caption also shows the interval number, e.g. INTERVAL 02
+//               + numbered interval caption, marked when paused
+//     every caption names the interval, e.g. "Break · Interval 02"
 //     break belongs to the interval just completed
 //   getPhaseName(session) -> 'Focus', 'Breathe' or 'Ready' for the tab title
 
@@ -25,9 +25,9 @@ export function getPhaseCopy(session: ActiveSession): PhaseCopy {
 
   if (session.phase === 'ready') {
     return {
-      title: 'Well Done!',
+      title: 'Well done.',
       subtitle: 'Begin another interval, or carry this calm into your day.',
-      caption: `BREAK / INTERVAL ${interval}`,
+      caption: `Break · Interval ${interval}`,
     }
   }
   if (session.phase === 'break') {
@@ -35,14 +35,16 @@ export function getPhaseCopy(session: ActiveSession): PhaseCopy {
       label: 'ROOM TO RESET',
       title: 'Let your mind wander.',
       subtitle: 'Soften your shoulders. Unclench your jaw. Breathe.',
-      caption: `BREAK / INTERVAL ${interval}`,
+      caption: `Break · Interval ${interval}`,
     }
   }
   return {
     label: session.paused ? 'TAKE YOUR TIME' : 'TIME TO FOCUS',
     title: session.paused ? 'A moment of stillness.' : 'Just this moment.',
     subtitle: 'You don’t have to do everything. Just the next thing.',
-    caption: `Flow ${interval}`,
+    caption: session.paused
+      ? `Interval ${interval} · Paused`
+      : `Interval ${interval}`,
   }
 }
 

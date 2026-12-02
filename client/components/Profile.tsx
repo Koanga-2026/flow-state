@@ -4,6 +4,8 @@
 //   keyboard focus goes to the name when editing starts, and to the heading
 //   when it ends
 //   summarize completed sessions using the same session log as Insights
+//   Sign out steps aside while editing, so it can't be pressed by mistake
+//   guest -> the same locked panel as History and Insights
 
 import { useAuth0 } from '@auth0/auth0-react'
 import {
@@ -20,6 +22,7 @@ import useSessions from '../hooks/useSessions'
 import { formatDuration, pluraliseDays } from '../lib/format'
 import { currentStreak } from '../lib/insights'
 import { prepareProfilePicture } from '../lib/profilePicture'
+import LockedPanel from './LockedPanel'
 import StatTile from './StatTile'
 import '../styles/insights.css'
 import '../styles/profile.css'
@@ -140,13 +143,15 @@ function Profile({ now = new Date() }: Props) {
                 Edit profile
               </button>
             )}
-            <button
-              type="button"
-              className="quiet profile-sign-out"
-              onClick={handleSignOut}
-            >
-              Sign out
-            </button>
+            {!isEditing && (
+              <button
+                type="button"
+                className="quiet profile-sign-out"
+                onClick={handleSignOut}
+              >
+                Sign out
+              </button>
+            )}
           </div>
           {profile.isError && !profile.data && (
             <p role="status">Could not load your profile.</p>
@@ -229,13 +234,20 @@ function Profile({ now = new Date() }: Props) {
               </div>
             ) : (
               <p role="status">
-                {sessions.isError ? 'Stats are unavailable.' : 'Loading stats…'}
+                {sessions.isError
+                  ? 'We couldn’t load your stats just now.'
+                  : 'Loading stats…'}
               </p>
             )}
           </div>
         </>
       )}
-      {!isLoading && !isAuthenticated && <p>Sign in to view your profile.</p>}
+      {!isLoading && !isAuthenticated && (
+        <LockedPanel
+          title="Sign in to see your profile"
+          description="Choose a display name and picture, and see your totals at a glance."
+        />
+      )}
     </section>
   )
 }

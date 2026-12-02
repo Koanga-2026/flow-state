@@ -111,7 +111,7 @@ header {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 2.4px;
   color: #b9ccbd;
@@ -233,13 +233,24 @@ legend {
   padding: 32px 0 64px;
 }
 .history .eyebrow {
-  font-size: 10px;
+  font-size: 12px;
   color: #849c90;
 }
 .empty {
   padding: 18px 0;
   color: #b7c9be;
   font-size: 15px;
+}
+/* Links inside messages point to the next step, so they need to look like
+   links */
+.empty a,
+.insights-empty a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.load-error {
+  text-align: center;
 }
 .history-days {
   display: grid;
@@ -364,7 +375,7 @@ legend {
   display: block;
   margin-top: 2px;
   color: #829d8a;
-  font-size: 11px;
+  font-size: 12px;
 }
 .duration {
   display: flex;
@@ -372,12 +383,12 @@ legend {
   justify-content: flex-end;
   gap: 2px 8px;
   color: #c4d5c7;
-  font-size: 11px;
+  font-size: 12px;
   text-align: right;
 }
 .status {
   color: #91ac99;
-  font-size: 11px;
+  font-size: 12px;
   width: 75px;
   text-align: right;
 }
@@ -528,9 +539,16 @@ legend {
 .session[data-phase='ready'] #break-actions {
   margin-top: 48px;
 }
+/* The count stands in for the circle when motion is reduced */
+.breath-count {
+  display: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .breathing-track {
     display: none;
+  }
+  .breath-count {
+    display: inline;
   }
 }
 #toast {
@@ -652,8 +670,13 @@ legend {
   }
   .duration {
     justify-content: flex-start;
+    gap: 2px 12px;
     margin-left: 42px;
     text-align: left;
+  }
+  /* The details wrap here, and a dot at the start of a line looks stray */
+  .duration [aria-hidden='true'] {
+    display: none;
   }
 }
 /* Keep the controls usable in narrow preview panes as well as phones. */
@@ -703,5 +726,5 @@ legend {
 .preset small {
   display: block;
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 12px;
 }
