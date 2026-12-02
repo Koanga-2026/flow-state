@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // Pseudocode:
-//   Space and M call their handlers while enabled
-//   nothing happens while disabled, with a modifier key, or when a button
-//   has focus (the button handles Space itself)
+//   Space and M call their handlers while enabled, even on a focused button
+//   nothing happens while disabled, in a text box, or with a modifier or
+//   held key
 
 import { fireEvent, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -45,11 +45,23 @@ describe('useSessionShortcuts', () => {
     expect(onToggleSound).not.toHaveBeenCalled()
   })
 
-  it('leaves focused buttons and modifier keys alone', () => {
-    const { onPause, onToggleSound } = setup()
+  it('pauses with Space on a focused button, without pressing it', () => {
+    const { onPause } = setup()
     const button = document.createElement('button')
     document.body.append(button)
     fireEvent.keyDown(button, { key: ' ' })
+
+    expect(onPause).toHaveBeenCalledTimes(1)
+    // false means the browser's own press on key-up was cancelled
+    expect(fireEvent.keyUp(button, { key: ' ' })).toBe(false)
+  })
+
+  it('leaves text boxes, held keys and modifier keys alone', () => {
+    const { onPause, onToggleSound } = setup()
+    const input = document.createElement('input')
+    document.body.append(input)
+    fireEvent.keyDown(input, { key: ' ' })
+    fireEvent.keyDown(input, { key: 'm' })
     fireEvent.keyDown(document.body, { key: 'm', ctrlKey: true })
     fireEvent.keyDown(document.body, { key: ' ', repeat: true })
 

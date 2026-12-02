@@ -361,6 +361,24 @@ describe('the mute button', () => {
     expect(screen.getByRole('button', { name: 'Resume session' })).toBeVisible()
     expect(browser.heard()).toEqual([])
   })
+
+  it('works while a session button has focus, as it does from the start', async () => {
+    await startMinute('page')
+    expect(screen.getByRole('button', { name: 'Pause session' })).toHaveFocus()
+    browser.click(() =>
+      fireEvent.keyDown(document.activeElement!, { key: 'm' }),
+    )
+    await pass(0.5)
+    expect(browser.heard()).toEqual([])
+
+    // Space on a focused Finish pauses, rather than ending the session
+    const finish = screen.getByRole('button', { name: 'Finish session' })
+    finish.focus()
+    browser.click(() => fireEvent.keyDown(finish, { key: ' ' }))
+    expect(fireEvent.keyUp(finish, { key: ' ' })).toBe(false)
+    await pass(0.5)
+    expect(screen.getByRole('button', { name: 'Resume session' })).toBeVisible()
+  })
 })
 
 it('still guides breathing when there is no break music', async () => {
