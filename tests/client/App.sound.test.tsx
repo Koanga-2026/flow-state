@@ -175,7 +175,7 @@ describe.each<SoundRule>(['page', 'player'])(
       await pass(123)
       expect(browser.heard()).toEqual([])
 
-      await press(/Continue to next interval/)
+      await press(/Start interval/)
       expect(browser.heard()).toEqual([FOCUS])
     })
 
@@ -270,7 +270,7 @@ describe.each<SoundRule>(['page', 'player'])(
     it('plays again in the break after the next focus', async () => {
       await startMinute(rule)
       await pass(123)
-      await press(/Continue to next interval/)
+      await press(/Start interval/)
       await pass(63)
 
       expect(browser.heard()).toEqual([BREAK_MUSIC, BREATHING])
@@ -297,7 +297,7 @@ describe('when the browser refuses break music', () => {
     browser.block(true)
     await pass(123)
     browser.block(false)
-    await press(/Continue to next interval/)
+    await press(/Start interval/)
     expect(browser.heard()).toEqual([FOCUS])
 
     await pass(63)

@@ -60,7 +60,7 @@ function Insights({ now = new Date() }: Props) {
       className={isInView ? 'insights is-visible' : 'insights'}
       aria-labelledby="insights-heading"
     >
-      <h1 id="insights-heading">My Flow Charts</h1>
+      <h1 id="insights-heading">Insights</h1>
       {isReady && !isSignedIn ? (
         <LockedPanel
           title="Sign in to see your rhythm"
@@ -125,7 +125,7 @@ function Insights({ now = new Date() }: Props) {
               className="insights-themes"
               aria-labelledby="favourite-themes"
             >
-              <h2 id="favourite-themes">Your Favourte Theme's</h2>
+              <h2 id="favourite-themes">Your favourite themes</h2>
               <ul className="theme-ranking" role="list">
                 {rankThemes(data).map(({ theme, count, rank }) => (
                   <li key={theme}>

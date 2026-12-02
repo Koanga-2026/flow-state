@@ -174,7 +174,7 @@ describe('App', () => {
     expect(document.title).toBe('Flowstate — Room to focus')
     expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
     expect(
-      screen.queryByRole('heading', { name: 'My Flow States' }),
+      screen.queryByRole('heading', { name: 'History' }),
     ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'History' }))
@@ -187,12 +187,12 @@ describe('App', () => {
     await user.click(screen.getByRole('link', { name: 'Insights' }))
     expect(
       await screen.findByRole('heading', {
-        name: 'My Flow Charts',
+        name: 'Insights',
       }),
     ).toBeVisible()
     expect(document.title).toBe('Insights — Flowstate')
     expect(
-      screen.queryByRole('heading', { name: 'My Flow States' }),
+      screen.queryByRole('heading', { name: 'History' }),
     ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Session' }))
@@ -229,7 +229,7 @@ describe('App', () => {
 
     expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
     expect(
-      screen.queryByRole('heading', { name: 'My Flow States' }),
+      screen.queryByRole('heading', { name: 'History' }),
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('link', { name: 'Flowstate home' }),

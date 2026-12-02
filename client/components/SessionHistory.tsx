@@ -45,7 +45,7 @@ function SessionHistory({ activeId, notify }: Props) {
   return (
     <section className="history" aria-labelledby="history-heading">
       <h1 id="history-heading" ref={headingRef} tabIndex={-1}>
-        My Flow States
+        History
       </h1>
       <div role="status">
         {!isGuest && isPending && <p>Loading your sessions...</p>}

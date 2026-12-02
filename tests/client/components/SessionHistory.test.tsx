@@ -232,9 +232,7 @@ describe('SessionHistory', () => {
       '/api/v1/sessions/2',
       expect.objectContaining({ method: 'DELETE' }),
     )
-    expect(
-      screen.getByRole('heading', { name: 'My Flow States' }),
-    ).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'History' })).toHaveFocus()
   })
 
   it('keeps the session when the delete is cancelled', async () => {

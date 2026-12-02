@@ -27,13 +27,17 @@ export default function useDocumentTitle(
   now: number,
   page: Page,
 ) {
-  const seconds = session ? Math.ceil(remainingSeconds(session, now)) : 0
   const phase = session?.phase
   const phaseName = session ? getPhaseName(session) : null
   const paused = session?.paused
   const duration = session
     ? (phase === 'focus' ? session.focus : session.rest) * 60
     : 1
+  // Capped like the timer screen: a clock tick from just before the
+  // session started would otherwise show e.g. 01:01 for a 1-minute session
+  const seconds = session
+    ? Math.ceil(Math.min(duration, remainingSeconds(session, now)))
+    : 0
   useEffect(() => {
     document.title = phaseName
       ? `${formatTime(seconds)} · ${phaseName} — Flowstate`

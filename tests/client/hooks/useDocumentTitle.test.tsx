@@ -63,3 +63,10 @@ it.each([
 
   expect(document.title).toMatch(new RegExp(` · ${name} — Flowstate$`))
 })
+
+// The clock can tick just before a session starts, so the time left
+// briefly reads longer than the session itself
+it('never shows more time than the session is long', () => {
+  renderHook(() => useDocumentTitle(startSession(1, 1, 1, 500), 0, 'home'))
+  expect(document.title).toBe('01:00 · Focus — Flowstate')
+})
