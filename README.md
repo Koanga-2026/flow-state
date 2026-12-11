@@ -143,8 +143,8 @@ See `CONVENTIONS.md` in the team docs for code style and commit rules.
 FlowState was created by:
 
 - **Brandon Bisson** ([@brandon-bisson](https://github.com/brandon-bisson))
-- **Chris Barclay** ([@Chris-Barclay](https://github.com/Chris-Barclay))
-- **Josh Davis** ([@josh-davis](https://github.com/josh-davis))
+- **Chris Barclay** ([@Chris-Barclay-git](https://github.com/Chris-Barclay-git))
+- **Josh Davis** ([@joshdavis1771](https://github.com/joshdavis1771))
 
 The name, concept and original vision came from **Brandon Bisson**, who
 leads the project as product owner. The app was designed and built
