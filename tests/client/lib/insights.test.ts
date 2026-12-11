@@ -179,20 +179,22 @@ test('ratings are grouped by flow, then best first, then most rated first', () =
   assert.equal(ranking[0].imageUrl, 'https://cdn.example/new.jpg')
 })
 
-test('weekly focus compares Monday to today with the whole of last week', () => {
-  // NOW is Thursday 26 Nov, so this week began on Monday 23 Nov
+test('weekly focus compares this week so far with last week up to the same time', () => {
+  // NOW is Thursday 26 Nov at 3pm, so this week began on Monday 23 Nov
   const week = weeklyFocus(
     [
       sessionAt(0, 9, 1800), // today
       sessionAt(3, 9, 600), // this Monday
-      sessionAt(4, 23, 1200), // last Sunday, late
+      sessionAt(4, 23, 1200), // last Sunday, late: after this point last week
+      sessionAt(7, 16, 1200), // last Thursday at 4pm: still to come then
+      sessionAt(7, 9, 900), // last Thursday at 9am
       sessionAt(10, 9, 600), // last Monday
       sessionAt(11, 9, 9999), // the week before
     ],
     NOW,
   )
 
-  assert.deepEqual(week, { thisWeek: 2400, lastWeek: 1800, change: 1 / 3 })
+  assert.deepEqual(week, { thisWeek: 2400, lastWeek: 1500, change: 0.6 })
 })
 
 test('weekly focus has no change to show without focus last week', () => {

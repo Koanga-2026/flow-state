@@ -3,7 +3,7 @@ import knex from 'knex'
 import type { Knex } from 'knex'
 import config from '../../../server/db/knexfile.js'
 
-const NEW_MIGRATIONS = 7
+const NEW_MIGRATIONS = 8
 const COLUMNS = ['id', 'user_id', 'focus_minutes', 'total_focus_seconds']
 
 // The app's own connection is shared, so migrate a separate database
@@ -51,6 +51,7 @@ it('keeps every session and adds a user for each owner', async () => {
 it('can be undone and redone without losing sessions', async () => {
   const before = await db('sessions').select('*')
   await db.migrate.latest()
+  expect(await db.schema.hasColumn('sessions', 'reflection')).toBe(true)
   for (let step = 0; step < NEW_MIGRATIONS; step++) await db.migrate.down()
 
   expect(await db('sessions').select('*')).toEqual(before)

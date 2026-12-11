@@ -1,9 +1,76 @@
-# Flowstate
+<p align="center">
+  <img src="brand/app-icon-1024.png" alt="Flowstate logo" width="96" />
+</p>
 
-Flowstate is a focus timer with guided breathing during breaks.
+<h1 align="center">Flowstate</h1>
 
-Built with React, TypeScript, React Query and Vite on the client, and
-Express, Knex and TypeScript on the server.
+<p align="center"><em>Room to focus. Room to breathe.</em></p>
+
+<p align="center">
+  <a href="https://flow-state-uo3k.onrender.com/"><strong>Try it live</strong></a>
+</p>
+
+Flowstate is a calm focus timer. Pick a scene, start a focus session, and
+when it's time for a break, a guided breathing circle helps you reset before
+the next round. Sign in to save your sessions, build your own flows and see
+how your focus is going over time.
+
+We built it as our final group project at
+[Dev Academy Aotearoa](https://devacademy.co.nz) in late 2026.
+
+<p align="center">
+  <img src="docs/screenshots/home.jpg" alt="Choosing a theme and timer length on the Flowstate home screen" width="100%" />
+</p>
+
+| Focus                                                                                      | Breathing break                                                                                         | Mobile                                                                                 |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| <img src="docs/screenshots/focus.jpg" alt="A focus session timer over the Forest theme" /> | <img src="docs/screenshots/break.jpg" alt="The breathing guide during a break, over the Ocean theme" /> | <img src="docs/screenshots/mobile.jpg" alt="The home screen on a phone" width="220" /> |
+
+## What it does
+
+- **Four themes**: Lofi, Forest, Ocean and Dusk, each with its own artwork
+  and colours that fill the whole screen.
+- **Focus timer** with Quick, Classic and Deep presets, or your own lengths,
+  and music that plays during focus and breaks.
+- **Guided breathing** during breaks: inhale, hold, exhale and hold, four
+  seconds each.
+- **Flows**: save your favourite setups, including your own picture and
+  music, and start them in one click.
+- **History**: every session you finish, with a quick "How did that feel?"
+  rating and an optional reflection.
+- **Insights**: your focus streak, a weekly activity chart and your best
+  rated flows and themes.
+- **Try it without an account**: guests get the full timer; signing in
+  (with Auth0) unlocks saving, flows and insights.
+- Works on phones and desktops, with keyboard shortcuts for the timer.
+
+## Built with
+
+- **Client:** React, TypeScript, React Query, Vite
+- **Server:** Node.js, Express, Knex, PostgreSQL (SQLite in development)
+- **Services:** Auth0 for sign-in, Cloudflare R2 for uploaded pictures and
+  music, Render for hosting
+- **Testing:** Vitest and React Testing Library
+
+## Team
+
+FlowState was created by:
+
+- **Brandon Bisson** ([@brandon-bisson](https://github.com/brandon-bisson))
+- **Chris Barclay** ([@Chris-Barclay-git](https://github.com/Chris-Barclay-git))
+- **Josh Davis** ([@joshdavis1771](https://github.com/joshdavis1771))
+
+The name, concept and original vision came from **Brandon Bisson**, who
+leads the project as product owner. The app was designed and built
+together by all three of us in live collaborative sessions, with everyone
+shaping the UI and adding features as we went.
+
+FlowState is a shared team project. Any public release, sale or use beyond
+personal portfolios needs the agreement of all three creators.
+
+---
+
+# For developers
 
 ## Design
 
@@ -137,19 +204,3 @@ tests/
 Each test file mirrors the path of the code it tests, e.g.
 `client/lib/timer.ts` is tested by `tests/client/lib/timer.test.ts`.
 See `CONVENTIONS.md` in the team docs for code style and commit rules.
-
-## Team
-
-FlowState was created by:
-
-- **Brandon Bisson** ([@brandon-bisson](https://github.com/brandon-bisson))
-- **Chris Barclay** ([@Chris-Barclay](https://github.com/Chris-Barclay))
-- **Josh Davis** ([@josh-davis](https://github.com/josh-davis))
-
-The name, concept and original vision came from **Brandon Bisson**, who
-leads the project as product owner. The app was designed and built
-together by all three of us in live collaborative sessions, with everyone
-shaping the UI and adding features as we went.
-
-FlowState is a shared team project. Any public release, sale or use beyond
-personal portfolios needs the agreement of all three creators.

@@ -1,7 +1,7 @@
 // Pseudocode:
 //   render a static row for one session
 //   show the flow's name and picture (or the theme's), how it felt if it was
-//               rated, start time, logged focus, planned break, intervals,
+//               rated, start time (the day heading above has the date), logged focus, planned break, intervals,
 //               status (In progress / Unfinished for open sessions)
 //   beside the row -> a labelled delete icon, unless this session is active
 //   clicking delete -> ask "are you sure?" -> if yes call onDelete(id)
@@ -12,6 +12,7 @@ import type { Session } from '../../models/session'
 import {
   formatShortLength,
   formatStartedAt,
+  formatStartTime,
   pluraliseIntervals,
 } from '../lib/format'
 import { sessionName } from '../lib/history'
@@ -50,7 +51,10 @@ function SessionRow({ session, isActive, deletingId, onDelete }: Props) {
               - {ratingWord(session.rating).toLowerCase()}
             </span>
           )}
-          <small>{formatStartedAt(session.started_at)}</small>
+          <small>{formatStartTime(session.started_at)}</small>
+          {session.reflection && (
+            <span className="row-reflection">{session.reflection}</span>
+          )}
         </span>
         <span className="duration">
           <span>{formatShortLength(session.total_focus_seconds)} focus</span>

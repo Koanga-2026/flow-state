@@ -174,7 +174,7 @@ describe('App', () => {
     expect(document.title).toBe('Flowstate — Room to focus')
     expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
     expect(
-      screen.queryByRole('heading', { name: 'My Flow States' }),
+      screen.queryByRole('heading', { name: 'History' }),
     ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'History' }))
@@ -187,12 +187,12 @@ describe('App', () => {
     await user.click(screen.getByRole('link', { name: 'Insights' }))
     expect(
       await screen.findByRole('heading', {
-        name: 'My Flow Charts',
+        name: 'Insights',
       }),
     ).toBeVisible()
     expect(document.title).toBe('Insights — Flowstate')
     expect(
-      screen.queryByRole('heading', { name: 'My Flow States' }),
+      screen.queryByRole('heading', { name: 'History' }),
     ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Session' }))
@@ -229,7 +229,7 @@ describe('App', () => {
 
     expect(await screen.findByRole('timer')).toHaveTextContent('25:00')
     expect(
-      screen.queryByRole('heading', { name: 'My Flow States' }),
+      screen.queryByRole('heading', { name: 'History' }),
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('link', { name: 'Flowstate home' }),
@@ -432,6 +432,20 @@ describe('App', () => {
       expect(callsTo('PATCH')).toHaveLength(saves)
     })
 
+    it('saves a reflection without requiring a rating', async () => {
+      const { callsTo, user } = await finishSession()
+      await user.type(
+        screen.getByRole('textbox', { name: /what did you use this session/i }),
+        'Study session. Finished the first chapter.',
+      )
+      await user.click(screen.getByRole('button', { name: 'Save note' }))
+
+      expect(await screen.findByRole('button', { name: 'Start' })).toHaveFocus()
+      expect(bodyOf(callsTo('PATCH').at(-1)![1])).toEqual({
+        reflection: 'Study session. Finished the first chapter.',
+      })
+    })
+
     it('stays, so you can try again, when saving fails', async () => {
       const { user } = await finishSession()
       mockFetch(() => ({
@@ -465,7 +479,7 @@ describe('App', () => {
     expect(
       await screen.findByText('Could not start your session'),
     ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'My Flows' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Flows' })).toBeVisible()
   })
 
   it("brings back a flow's picture and music after a reload", async () => {
@@ -505,7 +519,7 @@ describe('App for a guest', () => {
 
     await user.click(screen.getByRole('link', { name: 'History' }))
     expect(
-      await screen.findByText('Sign in to see your past flows'),
+      await screen.findByText('Sign in to see your history'),
     ).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Insights' }))
     expect(
@@ -531,7 +545,7 @@ describe('App for a guest', () => {
     await user.click(screen.getByRole('button', { name: 'Finish session' }))
 
     expect(
-      await screen.findByText(/Sign in to keep your flows/),
+      await screen.findByText(/Sign in to keep your sessions/),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Start' })).toBeVisible()
     expect(fetchMock).not.toHaveBeenCalled()

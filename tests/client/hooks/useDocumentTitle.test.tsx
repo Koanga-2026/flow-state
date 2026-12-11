@@ -52,7 +52,6 @@ it('names the page in the tab, unless a session is running', () => {
 it.each([
   ['focus', 'Focus'],
   ['break', 'Breathe'],
-  ['ready', 'Ready'],
 ] as const)('names the %s phase in the tab', (phase, name) => {
   const session: ActiveSession = {
     ...startSession(1, 1, 1, 0),
@@ -62,4 +61,22 @@ it.each([
   renderHook(() => useDocumentTitle(session, 0, 'home'))
 
   expect(document.title).toMatch(new RegExp(` · ${name} — Flowstate$`))
+})
+
+// The clock can tick just before a session starts, so the time left
+// briefly reads longer than the session itself
+it('never shows more time than the session is long', () => {
+  renderHook(() => useDocumentTitle(startSession(1, 1, 1, 500), 0, 'home'))
+  expect(document.title).toBe('01:00 · Focus — Flowstate')
+})
+
+it('invites the next interval instead of showing 00:00 once the break ends', () => {
+  const session: ActiveSession = {
+    ...startSession(1, 1, 1, 0),
+    phase: 'ready',
+    deadline: 0,
+  }
+  renderHook(() => useDocumentTitle(session, 1_000, 'home'))
+
+  expect(document.title).toBe('Ready when you are — Flowstate')
 })

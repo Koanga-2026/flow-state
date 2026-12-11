@@ -222,6 +222,9 @@
 .activity-page > section {
   min-width: 0;
   padding: clamp(18px, 2.5vw, 30px);
+  /* No top padding, so the title lines up with the top of the Session
+     page's photo and setup panel and nothing jumps when switching tabs */
+  padding-top: 0;
   border: 0;
 }
 .activity-page > section > h1 {
@@ -236,22 +239,23 @@
   isolation: isolate;
 }
 .session-art {
+  --scene-shade: radial-gradient(ellipse at center, #080e1638, #080e16bd);
   position: fixed;
   z-index: -1;
   inset: 0;
   background:
-    radial-gradient(ellipse at center, #080e1638, #080e16bd),
+    var(--scene-shade),
     var(--scene-image) center / cover no-repeat,
     var(--sky);
   pointer-events: none;
 }
 .session-art:not([data-phase]) {
+  --scene-shade: linear-gradient(#080e1699, #080e16db);
   inset: -20px;
-  background-image: linear-gradient(#080e1699, #080e16db), var(--scene-image);
   filter: blur(16px);
 }
 .session-art:is([data-phase='break'], [data-phase='ready']) {
-  background-image: linear-gradient(#080e168f, #080e16c9), var(--scene-image);
+  --scene-shade: linear-gradient(#080e168f, #080e16c9);
 }
 .session-stage .stage-clock {
   background: #080e166e;
@@ -262,15 +266,12 @@
   width: fit-content;
   max-width: 100%;
   margin: 0 auto;
+}
+#break-actions {
   padding: 8px;
   border: 1px solid #ffffff30;
   border-radius: 14px;
   background: #0b111bd4;
-}
-.session[data-phase='focus'] .session-controls {
-  padding: 0;
-  border: 0;
-  background: transparent;
 }
 .session-controls #finish,
 #break-actions #break-finish {
@@ -311,24 +312,25 @@
     backdrop-filter: blur(16px);
   }
   .workspace-nav a {
+    display: grid;
     place-items: center;
+    align-content: center;
+    gap: 2px;
     min-height: 60px;
     border: 1px solid transparent;
     border-radius: 999px;
     color: #d8e0e8;
   }
+  /* A small word under each icon, so nobody has to guess what it means */
   .nav-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    font-size: 12px;
+    line-height: 1;
     white-space: nowrap;
   }
   .nav-icon {
     display: block;
-    width: 36px;
-    height: 36px;
+    width: 30px;
+    height: 30px;
     padding: 4px;
   }
   .workspace-nav a:hover {

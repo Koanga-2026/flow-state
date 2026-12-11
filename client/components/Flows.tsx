@@ -1,12 +1,14 @@
 // Pseudocode:
 //   guest -> show the page locked, with a "sign in" message
-//   signed in -> load their flows, with loading / error messages
+//   signed in -> load their flows, with a loading message, or an error
+//     message with "Try again"
 //     -> fetch the sounds of their themes, ready for the Use click
 //     -> list them with a "New flow" button (or the empty message)
 //     -> new or edit -> show the form in place of the list
 //     -> save -> upload any new files, POST or PATCH, then back to the list
 //     -> delete -> DELETE, then announce it
-//     -> a failed save keeps the form open, so nothing typed is lost
+//     -> a failed save keeps the form open, so nothing typed is lost, and
+//        says why beside the Save button
 //   after saving, cancelling or deleting -> move focus to the heading
 
 import { useRef, useState } from 'react'
@@ -23,6 +25,7 @@ import type { Notify } from '../hooks/useToast'
 import errorMessage from '../lib/errorMessage'
 import FlowForm from './FlowForm'
 import FlowRow from './FlowRow'
+import LoadError from './LoadError'
 import LockedPanel from './LockedPanel'
 import '../styles/flows.css'
 
@@ -34,13 +37,19 @@ interface Props {
 
 function Flows({ isDisabled = false, notify, onUse }: Props) {
   const { isReady, isSignedIn } = useAccessToken()
-  const { data, isPending, isError } = useFlows()
+  const { data, isPending, isError, refetch } = useFlows()
   const addFlow = useAddFlow()
   const updateFlow = useUpdateFlow()
   const deleteFlow = useDeleteFlow()
   // null -> the list, 'new' -> an empty form, a flow -> that flow's form
   const [editing, setEditing] = useState<Flow | 'new' | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
+
+  function handleEdit(flow: Flow | 'new') {
+    setSaveError(null)
+    setEditing(flow)
+  }
 
   function handleClose() {
     setEditing(null)
@@ -57,6 +66,7 @@ function Flows({ isDisabled = false, notify, onUse }: Props) {
       handleClose()
       notify('Flow saved.')
     } catch (error) {
+      setSaveError(errorMessage(error))
       notify(errorMessage(error))
     }
   }
@@ -79,15 +89,18 @@ function Flows({ isDisabled = false, notify, onUse }: Props) {
   return (
     <section className="history flows" aria-labelledby="flows-heading">
       <h1 id="flows-heading" ref={headingRef} tabIndex={-1}>
-        {isGuest || isList ? 'My Flows' : formHeading}
+        {isGuest || isList ? 'Flows' : formHeading}
       </h1>
       <div role="status">
         {isList && isPending && <p>Loading your flows...</p>}
-        {isList && isError && (
-          <p>Flows unavailable. Check that the server is running.</p>
-        )}
         {deletingId !== null && <p className="sr-only">Deleting flow…</p>}
       </div>
+      {isList && isError && (
+        <LoadError
+          message="We couldn’t load your flows just now."
+          onRetry={() => void refetch()}
+        />
+      )}
       {isGuest && (
         <LockedPanel
           title="Sign in to make your own flows"
@@ -98,7 +111,8 @@ function Flows({ isDisabled = false, notify, onUse }: Props) {
         <>
           {data.length === 0 && (
             <p className="empty">
-              No flows yet. Save the theme and lengths you like as your first.
+              No flows yet. Choose New flow to save the theme and lengths you
+              like.
             </p>
           )}
           <ul className="history-list">
@@ -109,7 +123,7 @@ function Flows({ isDisabled = false, notify, onUse }: Props) {
                 isDisabled={isDisabled}
                 deletingId={deletingId}
                 onUse={onUse}
-                onEdit={setEditing}
+                onEdit={handleEdit}
                 onDelete={(id) => void handleDelete(id)}
               />
             ))}
@@ -117,7 +131,7 @@ function Flows({ isDisabled = false, notify, onUse }: Props) {
           <button
             type="button"
             className="primary flow-new"
-            onClick={() => setEditing('new')}
+            onClick={() => handleEdit('new')}
           >
             New flow
           </button>
@@ -127,6 +141,7 @@ function Flows({ isDisabled = false, notify, onUse }: Props) {
         <FlowForm
           flow={editing === 'new' ? undefined : editing}
           isSaving={addFlow.isPending || updateFlow.isPending}
+          error={saveError}
           onSave={(draft) => void handleSave(draft)}
           onCancel={handleClose}
         />

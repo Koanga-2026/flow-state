@@ -4,6 +4,7 @@
 //     formatTime        seconds -> 'MM:SS'
 //     wholeMinutes      seconds -> whole minutes (rounded down)
 //     formatStartedAt   ISO date -> 'Nov 25, 4:00 PM' (viewer's time zone)
+//     formatStartTime   ISO date -> '4:00 PM', for rows under a day heading
 //     pluraliseIntervals 1 -> '1 completed interval', 2 -> '2 ... intervals'
 //     formatDuration    seconds -> '45 min' or '6.5 h'
 //     formatShortLength seconds -> '6 sec' under a minute, else '25 min'
@@ -43,6 +44,18 @@ export function formatStartedAt(isoDate: string): string {
   // As toLocaleString did, rather than throwing
   if (Number.isNaN(date.getTime())) return 'Invalid Date'
   return STARTED_AT.format(date)
+}
+
+const START_TIME = new Intl.DateTimeFormat([], {
+  hour: 'numeric',
+  minute: '2-digit',
+})
+
+// '2026-11-25T03:00:00.000Z' -> '4:00 PM' in the viewer's time zone
+export function formatStartTime(isoDate: string): string {
+  const date = new Date(isoDate)
+  if (Number.isNaN(date.getTime())) return 'Invalid Date'
+  return START_TIME.format(date)
 }
 
 // 1 -> '1 completed interval', 2 -> '2 completed intervals'

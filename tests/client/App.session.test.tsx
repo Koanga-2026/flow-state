@@ -187,6 +187,36 @@ describe('finishing a session', () => {
     expect(saves()).toHaveLength(1)
   })
 
+  it.each([
+    [25, 59, false],
+    [25, 60, true],
+    // A quick demo length only has to run once
+    [0.1, 3, false],
+    [0.1, 7, true],
+  ])(
+    'with %s min focus, after %i seconds asks how it felt: %s',
+    async (focus, seconds, isAsked) => {
+      saveForReload(7, focus, seconds * 1000)
+      fakeServer([running()])
+      const user = userEvent.setup()
+      renderWithQuery(<App />)
+      await user.click(
+        await screen.findByRole('button', { name: 'Finish session' }),
+      )
+
+      if (isAsked) {
+        expect(
+          await screen.findByRole('heading', { name: 'How did that feel?' }),
+        ).toBeInTheDocument()
+      } else {
+        expect(await screen.findByText(/Session saved/)).toBeInTheDocument()
+        expect(
+          screen.queryByRole('heading', { name: 'How did that feel?' }),
+        ).not.toBeInTheDocument()
+      }
+    },
+  )
+
   it('appears in History, without a reload', async () => {
     const { user } = await restoreSession()
     await user.click(button('Finish session'))
@@ -204,7 +234,7 @@ describe('finishing a session', () => {
 
     await user.click(await screen.findByRole('link', { name: 'Insights' }))
     expect(
-      await screen.findByRole('region', { name: 'How your flows felt' }),
+      await screen.findByRole('region', { name: 'How your sessions felt' }),
     ).toHaveTextContent('5.0 out of 5 from 1 rating')
   })
 
@@ -354,9 +384,9 @@ describe('time', () => {
   it('carries on to the next interval and adds both up', async () => {
     const { saves } = await begin()
     await tick(2 * MINUTE)
-    fireEvent.click(button('Continue to next interval #2'))
+    fireEvent.click(button('Start interval 2'))
     await tick(500)
-    expect(screen.getByText('Flow 02')).toBeInTheDocument()
+    expect(screen.getByText('Interval 02')).toBeInTheDocument()
     expect(screen.getByRole('timer')).toHaveTextContent(/^(01:00|00:59)$/)
 
     await tick(MINUTE)
@@ -647,7 +677,7 @@ describe('a session that was just started', () => {
     renderWithQuery(<App />)
     await user.click(screen.getByRole('link', { name: 'History' }))
     expect(
-      await screen.findByText('No completed sessions yet.'),
+      await screen.findByText(/No completed sessions yet/),
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Session' }))

@@ -1,8 +1,8 @@
 // Pseudocode:
 //   when shown -> move keyboard focus to the numbered continue button
 //   render two buttons:
-//     "Continue to next interval #N" -> onContinue
-//     "Finish session"               -> onFinish
+//     "Start interval N" -> onContinue
+//     "Finish session"   -> onFinish
 //   disable both while a save is in progress
 //   use the same size and shape as the running session's controls
 
@@ -32,7 +32,7 @@ function ReadyActions({ isBusy, onContinue, onFinish, nextInterval }: Props) {
         disabled={isBusy}
         onClick={onContinue}
       >
-        Continue to next interval #{nextInterval}
+        Start interval {nextInterval}
       </button>
       <button
         id="break-finish"

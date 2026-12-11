@@ -9,6 +9,7 @@
 //             -> otherwise call onSave with the trimmed name, numbers and
 //                any new or removed files (undefined means no change)
 //   while saving -> disable everything
+//   a failed save -> show why beside the Save button
 
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -25,11 +26,12 @@ import ThemePicker from './ThemePicker'
 interface Props {
   flow?: Flow
   isSaving: boolean
+  error?: string | null
   onSave: (draft: FlowDraft) => void
   onCancel: () => void
 }
 
-function FlowForm({ flow, isSaving, onSave, onCancel }: Props) {
+function FlowForm({ flow, isSaving, error, onSave, onCancel }: Props) {
   const [name, setName] = useState(flow?.name ?? '')
   const [theme, setTheme] = useState<Theme>(flow?.theme ?? 'lofi')
   const [focus, setFocus] = useState(String(flow?.focus_minutes ?? 25))
@@ -130,6 +132,11 @@ function FlowForm({ flow, isSaving, onSave, onCancel }: Props) {
           onChange={setRest}
         />
       </div>
+      {error && (
+        <p className="media-error" role="alert">
+          {error}
+        </p>
+      )}
       <button type="submit" className="primary" disabled={isSaving}>
         {isSaving ? 'Saving…' : 'Save flow'}
       </button>

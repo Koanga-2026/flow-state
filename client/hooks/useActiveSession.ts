@@ -30,6 +30,10 @@ const TIMER_TICK_MS = 250
 // Every tick redraws the whole page. With no timer to show, once a minute is
 // enough to keep up with the date, for a page left open past midnight.
 const IDLE_TICK_MS = 60_000
+// A session ended within a minute was most likely started by mistake, so
+// asking how it felt would only get in the way. A focus shorter than that
+// (e.g. 0.1 min) only needs to have run once.
+const MIN_RATED_FOCUS_SECONDS = 60
 
 interface Options {
   notify: Notify
@@ -54,8 +58,9 @@ interface Options {
 //   next focus   -> start another focus interval after a break
 //   finish       -> stop the clock, save with an end time, clear the session
 //                -> deleted somewhere else: clear the session and say so
-//                -> signed in, with some focus: remember it as just finished,
-//                   so it can be rated, until closeFinished
+//                -> signed in, with a minute of focus (or one whole focus,
+//                   if that is shorter): remember it as just finished, so it
+//                   can be rated, until closeFinished
 //
 // A signed-in user's session is mirrored to localStorage so a reload can
 // pick it back up. A guest's session is never saved anywhere.
@@ -216,9 +221,12 @@ export default function useActiveSession({ notify, onRestore }: Options) {
       updateSession(null)
       if (frozen.id === GUEST_SESSION_ID) {
         notify(
-          'A little progress. A little more space. Sign in to keep your flows.',
+          'A little progress. A little more space. Sign in to keep your sessions.',
         )
-      } else if (focusSeconds(frozen) > 0) {
+      } else if (
+        focusSeconds(frozen) >=
+        Math.min(MIN_RATED_FOCUS_SECONDS, frozen.focus * 60)
+      ) {
         // The question that follows says it was saved
         setFinishedId(frozen.id)
       } else {

@@ -4,3 +4,21 @@ Source: https://github.com/StrackVibes/Offline-LoFi-Girl/blob/master/resources/V
 Original character/art: Lofi Girl / Juan Pablo Machado.
 Video remuxed without audio, with fast-start metadata for web playback.
 Full-HD still frame extracted from the video for reduced-motion display.
+
+flowstate-forest.mp4 and flowstate-forest.webp
+Rainforest footage by Edward Rode on Pexels.
+Source: https://www.pexels.com/video/a-tropical-rainforest-with-palm-trees-and-a-waterfall-16271810/
+License: https://www.pexels.com/license/
+Cropped, trimmed to a muted 8-second loop, and exported with a matching still.
+
+flowstate-ocean.mp4 and flowstate-ocean.webp
+Ocean footage by Mario Krimer on Pexels.
+Source: https://www.pexels.com/video/aerial-view-of-ocean-waves-and-sea-foam-33261000/
+License: https://www.pexels.com/license/
+Cropped, trimmed to a muted loop, and exported with a matching still.
+
+flowstate-dusk.mp4 and flowstate-dusk.webp
+Sunset footage by Valeria on Pexels.
+Source: https://www.pexels.com/video/tranquil-pink-sunset-over-serene-lake-40835235/
+License: https://www.pexels.com/license/
+Cropped, trimmed to a muted loop, and exported with a matching still.

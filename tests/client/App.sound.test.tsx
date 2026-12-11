@@ -175,7 +175,7 @@ describe.each<SoundRule>(['page', 'player'])(
       await pass(123)
       expect(browser.heard()).toEqual([])
 
-      await press(/Continue to next interval/)
+      await press(/Start interval/)
       expect(browser.heard()).toEqual([FOCUS])
     })
 
@@ -254,8 +254,8 @@ describe.each<SoundRule>(['page', 'player'])(
 
     it('plays in the next session too', async () => {
       await startMinute(rule)
+      // Under a minute, so straight back to the Session page with no rating
       await press('Finish session')
-      await press('Skip')
       for (const label of [/Focus time/, /Break time/]) {
         fireEvent.change(screen.getByLabelText(label), {
           target: { value: '1' },
@@ -270,7 +270,7 @@ describe.each<SoundRule>(['page', 'player'])(
     it('plays again in the break after the next focus', async () => {
       await startMinute(rule)
       await pass(123)
-      await press(/Continue to next interval/)
+      await press(/Start interval/)
       await pass(63)
 
       expect(browser.heard()).toEqual([BREAK_MUSIC, BREATHING])
@@ -297,7 +297,7 @@ describe('when the browser refuses break music', () => {
     browser.block(true)
     await pass(123)
     browser.block(false)
-    await press(/Continue to next interval/)
+    await press(/Start interval/)
     expect(browser.heard()).toEqual([FOCUS])
 
     await pass(63)
@@ -313,6 +313,72 @@ it('pauses and resumes break sound', async () => {
 
   await press('Resume session')
   expect(browser.heard()).toEqual([BREAK_MUSIC, BREATHING])
+})
+
+describe('the mute button', () => {
+  it('silences music, chimes and ticks until it is pressed again', async () => {
+    await startMinute('page')
+    expect(browser.heard()).toEqual([FOCUS])
+    await press('Mute sound')
+    expect(browser.heard()).toEqual([])
+    expect(
+      screen.getByRole('button', { name: 'Mute sound', pressed: true }),
+    ).toBeVisible()
+
+    await pass(63)
+    expect(browser.heard()).toEqual([])
+    expect(chimes()).toEqual([])
+    expect(browser.notes()).not.toContain(TICK_HZ)
+
+    await press('Mute sound')
+    expect(browser.heard()).toEqual([BREAK_MUSIC, BREATHING])
+  })
+
+  it('stays muted for the next interval, but not the next session', async () => {
+    await startMinute('page')
+    await press('Mute sound')
+    await pass(123)
+    await press(/Start interval/)
+    expect(browser.heard()).toEqual([])
+
+    await press('Finish session')
+    await press('Skip')
+    await press(START_BUTTON)
+    expect(browser.heard()).toEqual([FOCUS])
+  })
+
+  it('answers to the M key, and Space pauses', async () => {
+    await startMinute('page')
+    browser.click(() => fireEvent.keyDown(document.body, { key: 'm' }))
+    await pass(0.5)
+    expect(browser.heard()).toEqual([])
+    browser.click(() => fireEvent.keyDown(document.body, { key: 'M' }))
+    await pass(0.5)
+    expect(browser.heard()).toEqual([FOCUS])
+
+    browser.click(() => fireEvent.keyDown(document.body, { key: ' ' }))
+    await pass(0.5)
+    expect(screen.getByRole('button', { name: 'Resume session' })).toBeVisible()
+    expect(browser.heard()).toEqual([])
+  })
+
+  it('works while a session button has focus, as it does from the start', async () => {
+    await startMinute('page')
+    expect(screen.getByRole('button', { name: 'Pause session' })).toHaveFocus()
+    browser.click(() =>
+      fireEvent.keyDown(document.activeElement!, { key: 'm' }),
+    )
+    await pass(0.5)
+    expect(browser.heard()).toEqual([])
+
+    // Space on a focused Finish pauses, rather than ending the session
+    const finish = screen.getByRole('button', { name: 'Finish session' })
+    finish.focus()
+    browser.click(() => fireEvent.keyDown(finish, { key: ' ' }))
+    expect(fireEvent.keyUp(finish, { key: ' ' })).toBe(false)
+    await pass(0.5)
+    expect(screen.getByRole('button', { name: 'Resume session' })).toBeVisible()
+  })
 })
 
 it('still guides breathing when there is no break music', async () => {

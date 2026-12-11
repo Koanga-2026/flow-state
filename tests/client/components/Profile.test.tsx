@@ -72,7 +72,8 @@ describe('for a guest', () => {
     const { show, fetchMock } = setup()
     show()
 
-    expect(screen.getByText('Sign in to view your profile.')).toBeVisible()
+    expect(screen.getByText('Sign in to see your profile')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeVisible()
     expect(screen.queryByText('Your stats')).not.toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -93,6 +94,18 @@ describe('editing', () => {
     expect(await screen.findByText('Profile saved.')).toBeInTheDocument()
     expect(saves()).toEqual([{ display_name: 'Alice Lee', picture_url }])
     expect(screen.getByRole('heading', { name: 'Alice Lee' })).toBeVisible()
+  })
+
+  it('hides Sign out while editing, so it is not pressed by mistake', async () => {
+    const { show, user } = setup()
+    show()
+    await edit(user)
+    expect(
+      screen.queryByRole('button', { name: 'Sign out' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeVisible()
   })
 
   it('keeps everything as it was when cancelled', async () => {
@@ -292,7 +305,9 @@ describe('loading', () => {
     failures.set('sessions', { status: 500, body: { message: 'Down' } })
     show()
 
-    expect(await screen.findByText('Stats are unavailable.')).toBeVisible()
+    expect(
+      await screen.findByText('We couldn’t load your stats just now.'),
+    ).toBeVisible()
   })
 })
 

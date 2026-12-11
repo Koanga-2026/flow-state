@@ -13,6 +13,7 @@ import {
   weeklyFocus,
 } from '../lib/insights'
 import FocusChart from './FocusChart'
+import LoadError from './LoadError'
 import LockedPanel from './LockedPanel'
 import RatingInsights from './RatingInsights'
 import StatTile from './StatTile'
@@ -39,14 +40,24 @@ const PERCENT_CHANGE = new Intl.NumberFormat(undefined, {
   signDisplay: 'exceptZero',
 })
 
+// '+25%', '-8%', or 'Level' when it rounds to no change, since '0%' in a
+// full ring reads as no focus at all
+function weeklyChangeLabel(change: number | null): string {
+  if (change === null) return '—'
+  if (Math.round(change * 100) === 0) return 'Level'
+  return PERCENT_CHANGE.format(change)
+}
+
 function Insights({ now = new Date() }: Props) {
   const { isReady, isSignedIn } = useAccessToken()
-  const { data, isError } = useSessions()
+  const { data, isError, refetch } = useSessions()
   const [range, setRange] = useState<Range>('week')
   const [ref, isInView] = useInView<HTMLElement>()
   const streak = data ? currentStreak(data, now) : 0
   const { thisWeek, change: weeklyChange } = weeklyFocus(data ?? [], now)
-  const ringFill = Math.min(1, Math.abs(weeklyChange ?? 0)) * 100
+  // The ring fills as this week catches up with last week's pace: full when
+  // level or ahead, partly filled after a drop
+  const ringFill = Math.max(0, Math.min(1, 1 + (weeklyChange ?? 0))) * 100
 
   const days =
     range === 'week'
@@ -60,21 +71,25 @@ function Insights({ now = new Date() }: Props) {
       className={isInView ? 'insights is-visible' : 'insights'}
       aria-labelledby="insights-heading"
     >
-      <h1 id="insights-heading">My Flow Charts</h1>
+      <h1 id="insights-heading">Insights</h1>
       {isReady && !isSignedIn ? (
         <LockedPanel
           title="Sign in to see your rhythm"
           description="Streaks, weekly focus hours and your average session, built from your sessions."
         />
+      ) : !data && isError ? (
+        <LoadError
+          message="We couldn’t load your insights just now."
+          onRetry={() => void refetch()}
+        />
       ) : !data ? (
         <p className="insights-empty" role="status">
-          {isError
-            ? 'Focus insights are unavailable.'
-            : 'Loading focus insights…'}
+          Loading focus insights…
         </p>
       ) : !data.some((session) => session.total_focus_seconds > 0) ? (
         <p className="insights-empty">
-          Your rhythm will take shape after your first session.
+          Your rhythm will take shape after your first session.{' '}
+          <a href="#home">Start a session</a>
         </p>
       ) : (
         <>
@@ -125,7 +140,7 @@ function Insights({ now = new Date() }: Props) {
               className="insights-themes"
               aria-labelledby="favourite-themes"
             >
-              <h2 id="favourite-themes">Your Favourte Theme's</h2>
+              <h2 id="favourite-themes">Your favourite themes</h2>
               <ul className="theme-ranking" role="list">
                 {rankThemes(data).map(({ theme, count, rank }) => (
                   <li key={theme}>
@@ -155,16 +170,12 @@ function Insights({ now = new Date() }: Props) {
                     backgroundImage: `conic-gradient(var(--accent) ${ringFill}%, #ffffff1f 0)`,
                   }}
                 />
-                <span>
-                  {weeklyChange === null
-                    ? '—'
-                    : PERCENT_CHANGE.format(weeklyChange)}
-                </span>
+                <span>{weeklyChangeLabel(weeklyChange)}</span>
               </div>
               <p className="insights-weekly-caption">
                 {weeklyChange === null
-                  ? 'No focus logged last week'
-                  : 'Compared with last week'}
+                  ? 'Nothing to compare with last week yet'
+                  : 'Compared with this time last week'}
               </p>
             </section>
           </div>

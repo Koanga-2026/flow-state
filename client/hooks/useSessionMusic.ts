@@ -36,6 +36,8 @@ function playbackMessage(error: unknown): string {
 //     also readies the break player, so the break can start on its own.
 //   - If music cannot play, turn sound off and say why. The next of those
 //     clicks turns it on again.
+//   - The mute button silences everything for the rest of the session, and
+//     its next click plays again. A new session starts with sound.
 export default function useSessionMusic(
   session: ActiveSession | null,
   notify: Notify,
@@ -44,6 +46,8 @@ export default function useSessionMusic(
   ownTrackUrl?: string,
 ) {
   const [isSoundOn, setIsSoundOn] = useState(true)
+  const [isMuted, setIsMuted] = useState(false)
+  const isAudible = isSoundOn && !isMuted
   const audioRef = useRef<SessionAudio | null>(null)
   audioRef.current ??= new SessionAudio()
   const audio = audioRef.current
@@ -85,7 +89,7 @@ export default function useSessionMusic(
   useEffect(() => {
     let isCancelled = false
     async function play() {
-      if (!isSoundOn || !phase || phase === 'ready' || paused) {
+      if (!isAudible || !phase || phase === 'ready' || paused) {
         audio.stop()
         return
       }
@@ -103,17 +107,17 @@ export default function useSessionMusic(
     return () => {
       isCancelled = true
     }
-  }, [audio, isSoundOn, sessionId, phase, paused, notify, theme, ownTrackUrl])
+  }, [audio, isAudible, sessionId, phase, paused, notify, theme, ownTrackUrl])
 
   // The session clock also drives breath sounds, including pause/resume offsets.
   const restMinutes = session?.rest ?? 0
   useEffect(() => {
     const isGuidedBreathing =
-      phase === 'break' && !paused && isSoundOn && timeRemaining > 10
+      phase === 'break' && !paused && isAudible && timeRemaining > 10
     audio.setBreathingTime(
       isGuidedBreathing ? Math.max(0, restMinutes * 60 - timeRemaining) : null,
     )
-  }, [audio, sessionId, phase, paused, isSoundOn, restMinutes, timeRemaining])
+  }, [audio, sessionId, phase, paused, isAudible, restMinutes, timeRemaining])
 
   // Chime when the timer moves the same session into a break or ready
   const previous = useRef<{ id?: number; phase?: Phase }>({})
@@ -122,9 +126,9 @@ export default function useSessionMusic(
       previous.current.id === sessionId &&
       previous.current.phase !== phase &&
       (phase === 'break' || phase === 'ready')
-    if (changedOnItsOwn && isSoundOn) audio.chime()
+    if (changedOnItsOwn && isAudible) audio.chime()
     previous.current = { id: sessionId, phase }
-  }, [audio, sessionId, phase, isSoundOn])
+  }, [audio, sessionId, phase, isAudible])
 
   const seconds = session ? Math.ceil(remainingSeconds(session, now)) : 0
   const lastTick = useRef('')
@@ -134,7 +138,7 @@ export default function useSessionMusic(
       !phase ||
       phase === 'ready' ||
       paused ||
-      !isSoundOn ||
+      !isAudible ||
       seconds < 1 ||
       seconds > 10
     )
@@ -143,7 +147,7 @@ export default function useSessionMusic(
     if (lastTick.current === key) return
     lastTick.current = key
     audio.tick()
-  }, [audio, sessionId, phase, paused, isSoundOn, seconds])
+  }, [audio, sessionId, phase, paused, isAudible, seconds])
 
   useEffect(() => () => audio.stop(), [audio])
 
@@ -151,24 +155,35 @@ export default function useSessionMusic(
   // sound is passed in because a flow's only reaches this hook's arguments
   // after the click, which is too late for the browser.
   function startFresh(sound: FocusSound) {
+    setIsMuted(false)
     audio.setAtmosphere(sound.theme)
     audio.setOwnTrack(sound.ownTrackUrl)
     audio.resetTracks()
     playFromClick('focus')
   }
 
-  // Called from the numbered "Continue to next interval" click
+  // Called from the numbered "Start interval" click
   function playNextFocus() {
     audio.setFocusTimeRemaining((session?.focus ?? 25) * 60)
-    playFromClick('focus')
+    if (!isMuted) playFromClick('focus')
+  }
+
+  // Called from the mute button and the M key, so unmuting is a click or key
+  // press the browser lets play sound
+  function toggleMute() {
+    setIsMuted(!isMuted)
+    if (isMuted && session && session.phase !== 'ready' && !session.paused)
+      playFromClick(session.phase)
   }
 
   return {
     isSoundOn,
+    isMuted,
+    toggleMute,
     startFresh,
     playNextFocus,
     resumeFromClick: () => {
-      if (session?.paused && session.phase !== 'ready')
+      if (!isMuted && session?.paused && session.phase !== 'ready')
         playFromClick(session.phase)
     },
     stop: () => audio.stop(),

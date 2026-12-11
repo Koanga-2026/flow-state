@@ -6,11 +6,33 @@
 .rate-session h1:focus {
   outline: none;
 }
+.session-reflection {
+  display: grid;
+  gap: 8px;
+  width: min(460px, 100%);
+  margin: 24px auto 0;
+  text-align: left;
+  font-size: 14px;
+}
+.session-reflection textarea {
+  width: 100%;
+  padding: 12px;
+  resize: vertical;
+  border: 1px solid #ffffff40;
+  border-radius: 12px;
+  background: #0b111bd4;
+  color: inherit;
+  font: inherit;
+}
+.session-reflection textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 .rate-options {
   display: flex;
   gap: 8px;
   width: min(620px, 100%);
-  margin: 48px auto 0;
+  margin: 20px auto 0;
 }
 .rate-session .preset {
   min-height: 52px;
@@ -21,10 +43,20 @@
   min-height: 44px;
   margin-top: 16px;
 }
+.rate-session .rate-skip + .rate-skip {
+  margin-inline-start: 8px;
+}
 
 .row-rating {
   color: var(--accent);
   white-space: nowrap;
+}
+.row-reflection {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  color: var(--secondary-text);
+  white-space: pre-wrap;
 }
 
 .insights-ratings {

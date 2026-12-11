@@ -4,11 +4,14 @@
 //   -> render focus, guided breathing, or the final ten-second countdown
 //   -> if the break is over: show "next focus or finish" buttons
 //      otherwise: show pause/resume and finish buttons
-//   while sound is off: say how to turn it on, for as long as it is off
+//   while the browser keeps sound off: say how to turn it on, for as long as
+//   it is off
+//   Space pauses or resumes and M mutes, while a focus or break runs
 //   announce phase and pause changes, without reading every timer tick aloud
 //   announce the breathing pattern once as a break starts
 
 import type { ActiveSession } from '../../models/activeSession'
+import useSessionShortcuts from '../hooks/useSessionShortcuts'
 import { getPhaseCopy } from '../lib/phaseCopy'
 import SessionStage from './SessionStage'
 import ReadyActions from './ReadyActions'
@@ -20,7 +23,9 @@ interface Props {
   now: number
   isBusy: boolean
   isSoundOn?: boolean
+  isMuted?: boolean
   onPause: () => void
+  onToggleSound?: () => void
   onContinue: () => void
   onFinish: () => void
 }
@@ -30,7 +35,7 @@ const BREATHING_PATTERN =
 
 function getAnnouncement(session: ActiveSession): string {
   if (session.phase === 'ready') {
-    return `Break complete. Continue to interval ${session.intervals + 1} or finish your session.`
+    return `Break complete. Start interval ${session.intervals + 1}, or finish your session.`
   }
   const name = session.phase === 'focus' ? 'Focus' : 'Break'
   if (session.paused) return `${name} paused.`
@@ -44,11 +49,18 @@ function SessionTimer({
   now,
   isBusy,
   isSoundOn = true,
+  isMuted = false,
   onPause,
+  onToggleSound = () => {},
   onContinue,
   onFinish,
 }: Props) {
   const copy = getPhaseCopy(session)
+  useSessionShortcuts({
+    isEnabled: session.phase !== 'ready' && !isBusy,
+    onPause,
+    onToggleSound,
+  })
 
   return (
     <section
@@ -95,8 +107,10 @@ function SessionTimer({
           key={session.phase}
           isPaused={session.paused}
           isBusy={isBusy}
+          isMuted={isMuted}
           onPause={onPause}
           onFinish={onFinish}
+          onToggleSound={onToggleSound}
         />
       )}
     </section>

@@ -2,8 +2,10 @@
 //   guest -> show the section locked, with a "sign in" message
 //   signed in ->
 //   load the session log (minus abandoned 0-minute sessions)
-//   -> loading / error message while that happens
-//   -> show every saved flow under its local start date (or the empty message)
+//   -> a loading message, or an error message with "Try again"
+//   -> show saved sessions under their local start date (or the empty
+//      message), a week of days with sessions at a time, with a
+//      "Show earlier days" button while there are more
 //   deleting a row -> DELETE it; the log refreshes itself afterwards
 //   after deletion -> announce success and move focus to the history heading
 import useAccessToken from '../hooks/useAccessToken'
@@ -13,9 +15,14 @@ import type { Notify } from '../hooks/useToast'
 import errorMessage from '../lib/errorMessage'
 import { sessionsByDay } from '../lib/history'
 import EmptyHistory from './EmptyHistory'
+import LoadError from './LoadError'
 import LockedPanel from './LockedPanel'
 import SessionRow from './SessionRow'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
+import '../styles/guidance.css'
+
+// Days that have sessions, shown at a time, so a long history isn't one wall
+const DAYS_PER_PAGE = 7
 
 interface Props {
   activeId?: number
@@ -24,10 +31,11 @@ interface Props {
 
 function SessionHistory({ activeId, notify }: Props) {
   const { isReady, isSignedIn } = useAccessToken()
-  const { data, isPending, isError } = useSessions()
+  const { data, isPending, isError, refetch } = useSessions()
   const days = data && sessionsByDay(data, activeId)
   const deleteSession = useDeleteSession()
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const [shownDays, setShownDays] = useState(DAYS_PER_PAGE)
 
   async function handleDelete(id: number) {
     try {
@@ -45,24 +53,27 @@ function SessionHistory({ activeId, notify }: Props) {
   return (
     <section className="history" aria-labelledby="history-heading">
       <h1 id="history-heading" ref={headingRef} tabIndex={-1}>
-        My Flow States
+        History
       </h1>
       <div role="status">
         {!isGuest && isPending && <p>Loading your sessions...</p>}
-        {!isGuest && isError && (
-          <p>Session history unavailable. Check that the server is running.</p>
-        )}
         {deletingId !== null && <p className="sr-only">Deleting session…</p>}
       </div>
+      {!isGuest && isError && (
+        <LoadError
+          message="We couldn’t load your history just now."
+          onRetry={() => void refetch()}
+        />
+      )}
       {isGuest ? (
         <LockedPanel
-          title="Sign in to see your past flows"
-          description="Your sessions are saved to your account, so you can pick up where you left off."
+          title="Sign in to see your history"
+          description="Every session you finish is saved to your account, ready to look back on."
         />
       ) : (
         <div id="history-list" className="history-days">
           {days?.length === 0 && <EmptyHistory />}
-          {days?.map(({ date, sessions }) => (
+          {days?.slice(0, shownDays).map(({ date, sessions }) => (
             <div key={date.toDateString()}>
               <h2 className="history-day-heading">
                 {date.toLocaleDateString([], { dateStyle: 'full' })}
@@ -80,6 +91,15 @@ function SessionHistory({ activeId, notify }: Props) {
               </div>
             </div>
           ))}
+          {days && days.length > shownDays && (
+            <button
+              type="button"
+              className="quiet history-more"
+              onClick={() => setShownDays(shownDays + DAYS_PER_PAGE)}
+            >
+              Show earlier days
+            </button>
+          )}
         </div>
       )}
     </section>
